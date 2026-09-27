@@ -4,7 +4,9 @@ from model.dto.festival_dto import FestivalDTO
 from model.factory.factory_dao import DAOFactory
 from sqlalchemy.orm import Session
 from config.database import get_db
-from model.models import Espacios, Alquileres, Usuarios
+from model.entities.Espacios import Espacios
+from model.entities.Alquileres import Alquileres
+from model.entities.Usuarios import Usuarios
 
 router = APIRouter(prefix="/api/festivales", tags=["Festivales"])
 

@@ -4,7 +4,7 @@ from typing import List, Optional
 from uuid import uuid4
 
 from config.database import SessionLocal
-from model.models import Entradas
+from model.entities.Entrada import Entradas
 from model.dto.entrada_dto import EntradaDTO
 
 

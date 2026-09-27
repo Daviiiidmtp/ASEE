@@ -12,7 +12,14 @@ from datetime import datetime
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from config.database import SessionLocal, engine
-from model.models import Base, Usuarios, Festivales, Entradas, Producto, Espacios, Alquileres, ArtistasFavoritos
+from model.entities.ArtistasFavoritos import ArtistasFavoritos
+from model.entities.Alquileres import Alquileres
+from model.entities.Espacios import Espacios
+from model.entities.Producto import Producto
+from model.entities.Entrada import Entradas
+from model.entities.Festivales import Festivales
+from model.entities.Usuarios import Usuarios
+from model.entities.Base import Base
 
 # Crear todas las tablas si no existen
 Base.metadata.create_all(bind=engine)

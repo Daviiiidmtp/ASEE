@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from config.database import SessionLocal
-from model.models import Producto
+from model.entities.Producto import Producto
 from model.dto.producto_dto import ProductoDTO
 from typing import List
 
@@ -14,8 +14,6 @@ class ProductoDAO:
             db.close() # Cerramos siempre la conexión
     
     def ejecutar_compra(self, id_prod: str, cantidad: int) -> bool:
-        from config.database import SessionLocal
-        from model.models import Producto
         
         db = SessionLocal()
         try:
@@ -31,8 +29,6 @@ class ProductoDAO:
             db.close()
     
     def reducir_stock(self, id_prod: str, cantidad: int) -> bool:
-        from config.database import SessionLocal
-        from model.models import Producto
         
         db = SessionLocal()
         try:

@@ -74,7 +74,7 @@ def obtener_todos_favoritos(email: str = Depends(obtener_email)):
     """Obtiene todos los artistas favoritos del usuario en todos los festivales"""
     try:
         from config.database import SessionLocal
-        from model.models import ArtistasFavoritos
+        from model.entities.ArtistasFavoritos import ArtistasFavoritos
         
         db = SessionLocal()
         favoritos_db = db.query(ArtistasFavoritos).filter(

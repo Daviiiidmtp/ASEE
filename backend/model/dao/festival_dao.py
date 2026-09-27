@@ -1,7 +1,7 @@
 from config.database import SessionLocal
 from sqlalchemy import func, or_
-from model.models import Festivales
-from model.models import Entradas
+from model.entities.Festivales import Festivales
+from model.entities.Entrada import Entradas
 from model.dto.festival_dto import FestivalDTO
 
 class FestivalDAO:

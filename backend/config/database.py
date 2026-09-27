@@ -1,6 +1,6 @@
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
-from model.models import Base
+from model.entities.Base import Base
 
 # Creacion del motor que se conecta a SQLite
 engine = create_engine(

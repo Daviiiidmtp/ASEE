@@ -7,7 +7,9 @@ from config.database import SessionLocal
 from model.dto.alquiler_dto import SolicitudAlquilerDTO
 from model.dto.espacio_dto import EspacioDTO
 from model.dto.festival_dto import FestivalDTO
-from model.models import Alquileres, Espacios, Festivales
+from model.entities.Festivales import  Festivales
+from model.entities.Alquileres import Alquileres
+from model.entities.Espacios import Espacios
 
 
 class EspacioDAO:

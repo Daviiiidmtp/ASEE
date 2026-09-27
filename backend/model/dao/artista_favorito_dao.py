@@ -1,7 +1,7 @@
 # backend/model/dao/artista_favorito_dao.py
 from config.database import SessionLocal
 from sqlalchemy import and_, delete
-from model.models import ArtistasFavoritos
+from model.entities.ArtistasFavoritos import ArtistasFavoritos
 from model.dto.artista_favorito_dto import ArtistaFavoritoDTO, ArtistaFavoritoResponseDTO
 
 class ArtistaFavoritoDAO:

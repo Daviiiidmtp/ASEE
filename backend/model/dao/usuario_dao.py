@@ -2,7 +2,11 @@
 from firebase_admin import auth
 from config.database import SessionLocal
 from sqlalchemy import func
-from model.models import Usuarios, Entradas, Festivales, Alquileres, Espacios
+from model.entities.Espacios import Espacios
+from model.entities.Alquileres import Alquileres
+from model.entities.Festivales import Festivales
+from model.entities.Entrada import Entradas
+from model.entities.Usuarios import Usuarios
 from model.dto.usuario_dto import UsuarioDTO, AuthUserPayload, ClienteDTO, ProveedorDTO, AdminDTO
 
 class UsuarioDAO:
