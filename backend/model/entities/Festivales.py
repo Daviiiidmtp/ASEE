@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, UniqueConstraint, Float, Integer, Boolean, JSON
-from sqlalchemy.orm import declarative_base, relationship
+from sqlalchemy.orm import Mapped,declarative_base, relationship
 from datetime import datetime, timezone
 from model.entities.Base import Base
 
@@ -19,4 +19,6 @@ class Festivales(Base):
     tagsBusqueda = Column(JSON)
     precios = Column(JSON)
     servicios = Column(JSON)
-    horarios = Column(JSON)
+
+    slots: Mapped[list["Slot"]] = relationship(back_populates="festival", cascade="all, delete-orphan")
+    entradas: Mapped[list["Entradas"]] = relationship(back_populates="festival", cascade="all, delete-orphan")

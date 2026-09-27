@@ -1,8 +1,9 @@
 
 from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, UniqueConstraint, Float, Integer, Boolean, JSON
-from sqlalchemy.orm import declarative_base, relationship
+from sqlalchemy.orm import Mapped,declarative_base, relationship
 from datetime import datetime, timezone
 from model.entities.Base import Base
+
 
 # TABLA ENTRADAS
 class Entradas(Base):
@@ -10,7 +11,7 @@ class Entradas(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     id_entrada = Column(String(50), unique=True)       # identificador legible, ej: "entrada-abc12345"
-    id_festival = Column(String(100))                  # id del festival, ej: "evento-belgium"
+    id_festival = Column(String(100), ForeignKey('festivales.id', ondelete='CASCADE'), nullable=False)                  # id del festival, ej: "evento-belgium"
     evento = Column(String(255))                       # nombre del festival
     fecha = Column(String(100))                        # fechas en texto, ej: "18 – 27 Julio 2026"
     lugar = Column(String(255))                        # lugar del festival
@@ -24,5 +25,5 @@ class Entradas(Base):
     motivo_cancelacion = Column(Text, nullable=True)
 
     # relación con usuarios
-    comprador = relationship("Usuarios", back_populates="entradas")
-
+    comprador: Mapped["Usuarios"] = relationship(back_populates="entradas")
+    festival: Mapped["Festivales"] = relationship(back_populates="entradas")

@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, UniqueConstraint, Float, Integer, Boolean, JSON
-from sqlalchemy.orm import declarative_base, relationship
+from sqlalchemy.orm import Mapped, declarative_base, relationship
 from datetime import datetime, timezone
 from model.entities.Base import Base
 
@@ -25,3 +25,4 @@ class Usuarios(Base):
     alquileres = relationship("Alquileres", back_populates="proveedor", passive_deletes=True)
     artistas_favoritos = relationship("ArtistasFavoritos", back_populates="usuario", passive_deletes=True)
 
+    entradas: Mapped[list["Entradas"]] = relationship(back_populates="comprador", cascade="all, delete-orphan")

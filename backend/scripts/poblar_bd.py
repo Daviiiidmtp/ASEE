@@ -19,6 +19,8 @@ from model.entities.Producto import Producto
 from model.entities.Entrada import Entradas
 from model.entities.Festivales import Festivales
 from model.entities.Usuarios import Usuarios
+from model.entities.artista import Artista
+from model.entities.Slot import Slot
 from model.entities.Base import Base
 
 # Crear todas las tablas si no existen
@@ -71,7 +73,7 @@ try:
     print("[OK] Usuarios creados")
 
     # ─────────────────────────────────────────────
-    # FESTIVALES 
+    # FESTIVALES (Sin horarios en JSON)
     # ─────────────────────────────────────────────
     festivales = [
         Festivales(
@@ -91,24 +93,7 @@ try:
                 "Transporte lanzadera",
                 "Consigna de equipaje",
                 "Zona de descanso",
-            ],
-            horarios=[
-                {
-                    "stage": "Main Stage",
-                    "acts": [
-                        {"artist": "Martin Garrix", "time": "22:00 – 00:00"},
-                        {"artist": "Tiësto", "time": "00:00 – 02:00"},
-                        {"artist": "David Guetta", "time": "02:00 – 04:00"},
-                    ],
-                },
-                {
-                    "stage": "Trance Stage",
-                    "acts": [
-                        {"artist": "Armin van Buuren", "time": "21:00 – 23:00"},
-                        {"artist": "Above & Beyond", "time": "23:00 – 01:00"},
-                    ],
-                },
-            ],
+            ]
         ),
         Festivales(
             id="evento-thailand",
@@ -126,24 +111,7 @@ try:
                 "Servicio médico 24h",
                 "Transporte desde Bangkok",
                 "Zona de relax en la playa",
-            ],
-            horarios=[
-                {
-                    "stage": "Ocean Stage",
-                    "acts": [
-                        {"artist": "Hardwell", "time": "21:00 – 23:00"},
-                        {"artist": "Afrojack", "time": "23:00 – 01:00"},
-                        {"artist": "Steve Aoki", "time": "01:00 – 03:00"},
-                    ],
-                },
-                {
-                    "stage": "Jungle Stage",
-                    "acts": [
-                        {"artist": "Skrillex", "time": "22:00 – 00:00"},
-                        {"artist": "Diplo", "time": "00:00 – 02:00"},
-                    ],
-                },
-            ],
+            ]
         ),
         Festivales(
             id="evento-brasil",
@@ -161,17 +129,7 @@ try:
                 "Servicio médico 24h",
                 "Traslados desde el aeropuerto",
                 "Zona de acampada",
-            ],
-            horarios=[
-                {
-                    "stage": "Carnival Stage",
-                    "acts": [
-                        {"artist": "Alok", "time": "21:00 – 23:00"},
-                        {"artist": "Anitta", "time": "23:00 – 01:00"},
-                        {"artist": "David Guetta", "time": "01:00 – 03:00"},
-                    ],
-                },
-            ],
+            ]
         ),
     ]
 
@@ -184,15 +142,73 @@ try:
     print("[OK] Festivales creados")
 
     # ─────────────────────────────────────────────
+    # ARTISTAS Y SLOTS (NUEVO)
+    # ─────────────────────────────────────────────
+    nombres_artistas = [
+        "Martin Garrix", "Tiësto", "David Guetta", "Armin van Buuren", 
+        "Above & Beyond", "Hardwell", "Afrojack", "Steve Aoki", 
+        "Skrillex", "Diplo", "Alok", "Anitta"
+    ]
+    
+    artistas_db = {}
+    for nombre in nombres_artistas:
+        artista = db.query(Artista).filter(Artista.nombre == nombre).first()
+        if not artista:
+            artista = Artista(nombre=nombre)
+            db.add(artista)
+            db.flush() # Permite obtener el ID sin cerrar la transacción
+        artistas_db[nombre] = artista
+        
+    db.commit()
+    print("[OK] Artistas creados")
+
+    slots = [
+        # Subsonic Belgium
+        Slot(festival_id="evento-belgium", artista_id=artistas_db["Martin Garrix"].id, escenario="Main Stage", horario="22:00 – 00:00"),
+        Slot(festival_id="evento-belgium", artista_id=artistas_db["Tiësto"].id, escenario="Main Stage", horario="00:00 – 02:00"),
+        Slot(festival_id="evento-belgium", artista_id=artistas_db["David Guetta"].id, escenario="Main Stage", horario="02:00 – 04:00"),
+        Slot(festival_id="evento-belgium", artista_id=artistas_db["Armin van Buuren"].id, escenario="Trance Stage", horario="21:00 – 23:00"),
+        Slot(festival_id="evento-belgium", artista_id=artistas_db["Above & Beyond"].id, escenario="Trance Stage", horario="23:00 – 01:00"),
+        
+        # Subsonic Thailand
+        Slot(festival_id="evento-thailand", artista_id=artistas_db["Hardwell"].id, escenario="Ocean Stage", horario="21:00 – 23:00"),
+        Slot(festival_id="evento-thailand", artista_id=artistas_db["Afrojack"].id, escenario="Ocean Stage", horario="23:00 – 01:00"),
+        Slot(festival_id="evento-thailand", artista_id=artistas_db["Steve Aoki"].id, escenario="Ocean Stage", horario="01:00 – 03:00"),
+        Slot(festival_id="evento-thailand", artista_id=artistas_db["Skrillex"].id, escenario="Jungle Stage", horario="22:00 – 00:00"),
+        Slot(festival_id="evento-thailand", artista_id=artistas_db["Diplo"].id, escenario="Jungle Stage", horario="00:00 – 02:00"),
+
+        # Subsonic Brasil
+        Slot(festival_id="evento-brasil", artista_id=artistas_db["Alok"].id, escenario="Carnival Stage", horario="21:00 – 23:00"),
+        Slot(festival_id="evento-brasil", artista_id=artistas_db["Anitta"].id, escenario="Carnival Stage", horario="23:00 – 01:00"),
+        Slot(festival_id="evento-brasil", artista_id=artistas_db["David Guetta"].id, escenario="Carnival Stage", horario="01:00 – 03:00"),
+    ]
+
+    for s in slots:
+        existe = db.query(Slot).filter(
+            Slot.festival_id == s.festival_id,
+            Slot.artista_id == s.artista_id,
+            Slot.escenario == s.escenario
+        ).first()
+        if not existe:
+            db.add(s)
+
+    db.commit()
+    print("[OK] Slots creados")
+
+    # ─────────────────────────────────────────────
     # ENTRADAS 
     # ─────────────────────────────────────────────
+    festival_belgium = db.query(Festivales).filter(Festivales.id == "evento-belgium").first()
+    festival_thailand = db.query(Festivales).filter(Festivales.id == "evento-thailand").first()
+    festival_brasil = db.query(Festivales).filter(Festivales.id == "evento-brasil").first()
+
     entradas = [
         Entradas(
             id_entrada="entrada-test-001",
-            id_festival="evento-belgium",
-            evento="Subsonic Belgium",
-            fecha="18 – 27 Julio 2026",
-            lugar="Dreamville Grounds, Boom",
+            id_festival=festival_belgium.id if festival_belgium else "evento-belgium",
+            evento=festival_belgium.titulo if festival_belgium else "Subsonic Belgium",
+            fecha=festival_belgium.fechas if festival_belgium else "18 – 27 Julio 2026",
+            lugar=festival_belgium.ubicacion if festival_belgium else "Dreamville Grounds, Boom",
             tipo="Weekend Pass",
             precio=199.0,
             estado="activa",
@@ -203,10 +219,10 @@ try:
         ),
         Entradas(
             id_entrada="entrada-test-002",
-            id_festival="evento-thailand",
-            evento="Subsonic Thailand",
-            fecha="8 – 17 Agosto 2026",
-            lugar="Maya Festival Site, Pattaya",
+            id_festival=festival_thailand.id if festival_thailand else "evento-thailand",
+            evento=festival_thailand.titulo if festival_thailand else "Subsonic Thailand",
+            fecha=festival_thailand.fechas if festival_thailand else "8 – 17 Agosto 2026",
+            lugar=festival_thailand.ubicacion if festival_thailand else "Maya Festival Site, Pattaya",
             tipo="Day Pass",
             precio=75.0,
             estado="activa",
@@ -217,10 +233,10 @@ try:
         ),
         Entradas(
             id_entrada="entrada-test-003",
-            id_festival="evento-brasil",
-            evento="Subsonic Brasil",
-            fecha="12 – 21 Septiembre 2026",
-            lugar="Sambódromo, São Paulo",
+            id_festival=festival_brasil.id if festival_brasil else "evento-brasil",
+            evento=festival_brasil.titulo if festival_brasil else "Subsonic Brasil",
+            fecha=festival_brasil.fechas if festival_brasil else "12 – 21 Septiembre 2026",
+            lugar=festival_brasil.ubicacion if festival_brasil else "Sambódromo, São Paulo",
             tipo="Day Pass",
             precio=65.0,
             estado="cancelada",

@@ -32,6 +32,18 @@ class FestivalDAO:
     # 1. EL TRADUCTOR: Convierte el modelo de Base de Datos a DTO
     @staticmethod
     def _a_dto(festival_db: Festivales) -> FestivalDTO:
+        horarios_agrupados = {}
+        for slot in festival_db.slots:
+            if slot.escenario not in horarios_agrupados:
+                horarios_agrupados[slot.escenario] = []
+            
+            horarios_agrupados[slot.escenario].append({
+                "artist": slot.artista.nombre if slot.artista else "Desconocido",
+                "time": slot.horario
+            })
+        
+        horarios_formateados = [{"stage": k, "acts": v} for k, v in horarios_agrupados.items()]
+
         return FestivalDTO(
             id=festival_db.id,
             titulo=festival_db.titulo,
@@ -40,10 +52,10 @@ class FestivalDAO:
             fechas=festival_db.fechas,
             desc=festival_db.desc,
             img=festival_db.img,
-            tagsBusqueda=festival_db.tagsBusqueda or [], # Si es None en la BD, devuelve lista vacía
-            precios=festival_db.precios or {},
-            servicios=festival_db.servicios or [],
-            horarios=festival_db.horarios or []
+            tagsBusqueda=festival_db.tagsBusqueda,
+            precios=festival_db.precios,
+            servicios=festival_db.servicios,
+            horarios=horarios_formateados
         )
 
     # 2. OBTENER TODOS
@@ -65,16 +77,11 @@ class FestivalDAO:
             escenarios_unicos = set()
 
             for festival in festivales_db:
-                horarios = festival.horarios or []
-                for stage in horarios:
-                    stage_nombre = stage.get("stage")
-                    if stage_nombre:
-                        escenarios_unicos.add(stage_nombre)
-
-                    for act in stage.get("acts", []):
-                        artist = act.get("artist")
-                        if artist:
-                            artistas_unicos.add(artist)
+                for slot in festival.slots:
+                    if slot.escenario:
+                        escenarios_unicos.add(slot.escenario)
+                    if slot.artista and slot.artista.nombre:
+                        artistas_unicos.add(slot.artista.nombre)
 
             asistentes = (
                 db.query(Entradas)
@@ -140,13 +147,10 @@ class FestivalDAO:
     def crear(self, festival: FestivalDTO):
         db = SessionLocal()
         try:
-            # festival.dict() o festival.model_dump() extrae los datos del DTO
             nuevo_festival = Festivales(**festival.dict()) 
-            
             db.add(nuevo_festival)
             db.commit()
             db.refresh(nuevo_festival)
-            
             return self._a_dto(nuevo_festival)
         finally:
             db.close()
@@ -155,12 +159,10 @@ class FestivalDAO:
     def actualizar(self, id: str, festival: FestivalDTO):
         db = SessionLocal()
         try:
-            # Buscamos el festival en la BD
             festival_db = db.query(Festivales).filter(Festivales.id == id).first()
             if not festival_db:
                 return None
             
-            # Actualizamos todos los campos con los nuevos datos que vienen del frontend
             festival_db.titulo = festival.titulo
             festival_db.pais = festival.pais
             festival_db.ubicacion = festival.ubicacion
@@ -170,11 +172,9 @@ class FestivalDAO:
             festival_db.tagsBusqueda = festival.tagsBusqueda
             festival_db.precios = festival.precios
             festival_db.servicios = festival.servicios
-            festival_db.horarios = festival.horarios
             
             db.commit() # Guardamos los cambios
             db.refresh(festival_db)
-            
             return self._a_dto(festival_db)
         finally:
             db.close()
