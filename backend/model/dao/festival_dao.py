@@ -147,7 +147,11 @@ class FestivalDAO:
     def crear(self, festival: FestivalDTO):
         db = SessionLocal()
         try:
-            nuevo_festival = Festivales(**festival.dict()) 
+            data_dict = festival.dict()
+            data_dict.pop("horarios", None)
+            # TODO Mirar esto mas adelante DTO
+
+            nuevo_festival = Festivales(**data_dict) 
             db.add(nuevo_festival)
             db.commit()
             db.refresh(nuevo_festival)

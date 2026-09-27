@@ -8,6 +8,9 @@ from model.entities.Espacios import Espacios
 from model.entities.Alquileres import Alquileres
 from model.entities.Usuarios import Usuarios
 
+from model.dto.slot_dto import SlotDTO
+from model.dto.artista_dto import ArtistaDTO
+
 router = APIRouter(prefix="/api/festivales", tags=["Festivales"])
 
 @router.get("/", response_model=List[FestivalDTO], summary="Obtener todos los festivales")
@@ -79,21 +82,98 @@ def get_pases(id: str):
 
 @router.post("/", summary="Crear un nuevo festival (Admin)")
 def crear_festival(datos: FestivalDTO):
-    dao = DAOFactory.get_festival_dao() 
-    dao.crear(datos)
+    festival_dao = DAOFactory.get_festival_dao()
+    slot_dao = DAOFactory.get_slot_dao()
+    artista_dao = DAOFactory.get_artista_dao()
+
+    # 1. Separamos los horarios del DTO para registrar primero el festival base
+    horarios = datos.horarios
     
-    return {"mensaje": "Creado correctamente", "id": datos.id}
+    # Creamos una copia del festival con horarios vacíos para la tabla principal de festivales
+    festival_base = FestivalDTO(
+        id=datos.id,
+        titulo=datos.titulo,
+        pais=datos.pais,
+        ubicacion=datos.ubicacion,
+        fechas=datos.fechas,
+        desc=datos.desc,
+        img=datos.img,
+        tagsBusqueda=datos.tagsBusqueda,
+        precios=datos.precios,
+        servicios=datos.servicios,
+        horarios=[]
+    )
+    
+    nuevo_festival = festival_dao.crear(festival_base)
+    if not nuevo_festival:
+        raise HTTPException(status_code=400, detail="No se pudo crear el festival")
+
+    # 2. Procesamos los horarios, escenarios y artistas utilizando sus respectivos DAOs
+    if horarios:
+        for stage_info in horarios:
+            escenario_nombre = stage_info.get("stage")
+            acts = stage_info.get("acts", [])
+            for act in acts:
+                nombre_artista = act.get("artist")
+                horario_str = act.get("time")
+                if not nombre_artista:
+                    continue
+                
+                # Buscamos o creamos el artista de forma flexible
+                artista_dto = artista_dao.obtener_por_nombre(nombre_artista)
+                if not artista_dto:
+                    artista_dto = artista_dao.crear(ArtistaDTO(nombre=nombre_artista))
+                
+                # Creamos el slot asociado pasándole el SlotDTO directamente
+                slot_dao.crear(SlotDTO(
+                    festival_id=nuevo_festival.id,
+                    artista_id=artista_dto.id,
+                    escenario=escenario_nombre,
+                    horario=horario_str
+                ))
+
+    # 3. Retornamos la respuesta personalizada con el mensaje y el id
+    return {"mensaje": "Creado correctamente", "id": nuevo_festival.id}
 
 @router.put("/{id}", response_model=FestivalDTO, summary="Actualizar un festival")
 def update_festival(id: str, festival: FestivalDTO):
-    dao = DAOFactory.get_festival_dao()
-    f_actualizado = dao.actualizar(id, festival)
-    
-    if not f_actualizado:
-        raise HTTPException(status_code=404, detail="Error: Festival no encontrado para actualizar")
-        
-    return f_actualizado
+    festival_dao = DAOFactory.get_festival_dao()
+    slot_dao = DAOFactory.get_slot_dao()
+    artista_dao = DAOFactory.get_artista_dao()
 
+    # 1. Actualizamos los datos principales del festival
+    data_dict = festival.dict()
+    horarios = data_dict.pop("horarios", [])
+    
+    festival_base = FestivalDTO(**data_dict, horarios=[])
+    actualizado = festival_dao.actualizar(id, festival_base)
+    if not actualizado:
+        raise HTTPException(status_code=404, detail="Festival no encontrado para actualizar")
+
+    # 2. Limpiamos los slots antiguos e insertamos los nuevos
+    slot_dao.eliminar_por_festival(id)
+    if horarios:
+        for stage_info in horarios:
+            escenario_nombre = stage_info.get("stage")
+            acts = stage_info.get("acts", [])
+            for act in acts:
+                nombre_artista = act.get("artist")
+                horario_str = act.get("time")
+                if not nombre_artista:
+                    continue
+                
+                artista_dto = artista_dao.obtener_por_nombre(nombre_artista)
+                if not artista_dto:
+                    artista_dto = artista_dao.crear(ArtistaDTO(nombre=nombre_artista))
+                
+                slot_dao.crear(SlotDTO(
+                    festival_id=id,
+                    artista_id=artista_dto.id,
+                    escenario=escenario_nombre,
+                    horario=horario_str
+                ))
+
+    return festival_dao.obtener_por_id(id)
 @router.delete("/{id}", summary="Eliminar un festival")
 def delete_festival(id: str):
     dao = DAOFactory.get_festival_dao()

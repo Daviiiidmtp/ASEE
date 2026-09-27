@@ -8,10 +8,15 @@ from config.cors_config import configurar_cors
 
 from model.entities.Base import Base
 # Importaciones para que SQLAlchemy registre los mapeos
+from model.entities.ArtistasFavoritos import ArtistasFavoritos
+from model.entities.Alquileres import Alquileres
+from model.entities.Espacios import Espacios
+from model.entities.Producto import Producto
 from model.entities.Entrada import Entradas
 from model.entities.Festivales import Festivales
-from model.entities.Slot import Slot
+from model.entities.Usuarios import Usuarios
 from model.entities.artista import Artista
+from model.entities.Slot import Slot
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(dotenv_path=BASE_DIR / ".env")
