@@ -1,0 +1,317 @@
+openapi: 3.0.3
+info:
+  title: API de Autenticación y Gestión de Usuarios
+  description: Endpoints encargado del usuario.
+  version: 0.0.1
+servers:
+  - url: /api/auth
+    description: Es la URI base
+tags:
+  - name: Usuario
+    description: Enpoints que pueden acceder los usuarios.
+  - name: Administrador
+    description: Enpoints que solo pueden acceder los Administradores.
+paths:
+  /users:
+    get:
+      tags:
+        - Usuario
+      summary: Obtener el perfil y datos del usuario con el token actual.
+      operationId: obtener_perfil
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Perfil obtenido con éxito
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Proveedor'
+                  - $ref: '#/components/schemas/Admin'
+                  - $ref: '#/components/schemas/Cliente'
+        '404':
+          description: Usuario no encontrado
+
+    post:
+      tags:
+        - Usuario
+      summary: Registro de usuario a partir de un token e información del usuario.
+      operationId: registrar_con_firebase
+      security:
+        - HTTPBearer: []
+      requestBody:
+        description: Datos del usuario a registrar.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegisterRequest'
+      responses:
+        '200':
+          description: Registro correcto
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                    example: Registro correcto
+                  usuario:
+                    $ref: '#/components/schemas/Usuario'
+        '401':
+          description: No Autorizado
+    put:
+      tags:
+        - Usuario
+      summary: Actualización de los datos del perfil del usuario correspondiente al token actual.
+      operationId: actualizar_perfil
+      security:
+        - HTTPBearer: []
+      requestBody:
+        description: Objeto completo con los datos actualizados del perfil.
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/Proveedor'
+                - $ref: '#/components/schemas/Cliente'
+                - $ref: '#/components/schemas/Admin'
+      responses:
+        '200':
+          description: Perfil actualizado correctamente
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Proveedor'
+                  - $ref: '#/components/schemas/Cliente'
+                  - $ref: '#/components/schemas/Admin'
+    delete:
+      tags:
+        - Usuario
+      summary: Eliminar la cuenta del usuario con el token actual.
+      operationId: eliminar_cuenta
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Cuenta eliminada correctamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                    example: Cuenta eliminada correctamente
+        '404':
+          description: Usuario no encontrado
+        '500':
+          description: Error interno del servidor
+
+  /users/all:
+    get:
+      tags:
+        - Administrador
+      summary: Listado de todos los usuarios. Importante, es solo para el rol admin.
+      operationId: obtener_usuarios_todos
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Lista de usuarios obtenida exitosamente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  oneOf:
+                    - $ref: '#/components/schemas/Proveedor'
+                    - $ref: '#/components/schemas/Admin'
+                    - $ref: '#/components/schemas/Cliente'
+        '403':
+          description: Acceso denegado, requiere permisos de Administrador
+  /users/disable:
+    post:
+      tags:
+        - Usuario
+      summary: Desactivar la cuenta del usuario con el token actual.
+      operationId: desactivar_cuenta
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Cuenta desactivada correctamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                    example: Cuenta desactivada correctamente
+                  usuario:
+                    $ref: '#/components/schemas/Usuario'
+        '404':
+          description: Usuario no encontrado
+        '500':
+          description: Error interno del servidor
+
+  /users/{email}/rol:
+    put:
+      tags:
+        - Administrador
+      summary: Actualizar el rol de un usuario
+      operationId: actualizar_rol_usuario
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: email
+          in: path
+          required: true
+          schema:
+            type: string
+            format: email
+          description: Email del usuario a actualizar
+      requestBody:
+        description: Objeto que contiene el nuevo rol a asignar.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolUpdateRequest'
+      responses:
+        '200':
+          description: Rol actualizado correctamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                    example: Rol actualizado correctamente
+                  usuario:
+                    $ref: '#/components/schemas/Usuario'
+        '403':
+          description: Acceso denegado
+        '404':
+          description: Usuario no encontrado
+
+  /users/proveedores:
+    get:
+      tags:
+        - Administrador
+      summary: Obtener un resumen de todos los proveedores. Solo para Administradores.
+      operationId: obtener_proveedores_control
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Datos de control de proveedores obtenidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProveedorResumeResponse'
+
+                
+        '403':
+          description: Acceso denegado
+
+components:
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "Se debe enviar el token en la cabecera como: Authorization: Bearer {idToken}"
+      
+  schemas:
+    Usuario:
+      type: object
+      required:
+        - id
+        - nombre
+        - apellidos
+        - email
+        - rol
+      properties:
+        nombre:
+          type: string
+        apellidos:
+          type: string
+        email:
+          type: string
+          format: email
+        telefono:
+          type: string
+          nullable: true
+        direccion:
+          type: string
+          nullable: true
+        rol:
+          type: string
+          enum: [cliente, proveedor, admin]
+
+    UserRegisterRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+        apellidos:
+          type: string
+        email:
+          type: string
+        rol:
+          type: string
+          enum: [cliente, proveedor, admin]
+          nullable: true
+    ProveedorResumeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        nombre:
+          type: string
+        email:
+          type: string
+        espacio:
+          type: string
+        alquileres_activos:
+          type: number
+        estado:
+          type: string
+
+    RolUpdateRequest:
+      type: object
+      required:
+        - rol
+      properties:
+        rol:
+          type: string
+          enum: [cliente, proveedor, admin]
+          
+    Cliente:
+      allOf:
+        - $ref: '#/components/schemas/Usuario'
+
+    Admin:
+      allOf:
+        - $ref: '#/components/schemas/Usuario'
+
+    Proveedor:
+      allOf:
+        - $ref: '#/components/schemas/Usuario'
+        - type: object
+          properties:
+            tipo_servicio:
+              type: string
+              nullable: true
+            descripcion_servicio:
+              type: string
+              nullable: true
