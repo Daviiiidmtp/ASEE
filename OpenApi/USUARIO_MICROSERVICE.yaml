@@ -4,7 +4,7 @@ info:
   description: Endpoints encargado del usuario.
   version: 0.0.1
 servers:
-  - url: /api/auth
+  - url: /api
     description: Es la URI base
 tags:
   - name: Usuario
