@@ -1,0 +1,690 @@
+openapi: 3.0.3
+info:
+  title: API de Gestión de Artistas
+  description: Endpoints encargado del artista.
+  version: 0.0.1
+servers:
+  - url: /api
+    description: Es la URI base
+tags:
+  - name: Artista
+    description: Enpoints para los artistas.
+  - name: Cancion
+    description: Enpoints para las canciones de los artistas.
+  - name: Horario
+    description: Enpoints para la programación (escaleta) del festival.
+paths:
+  # ---------------------------------- Artistas
+  /artistas:
+    get: 
+      tags:
+        - Artista
+      summary: Lista de artistas registrados en el sistema.
+      operationId: obtener_artista
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Artistas obtenidos con éxito
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Artista'
+        '401':
+          description: No autorizado
+        '500':
+          description: Error interno del servidor
+    post:
+      tags:
+        - Artista
+      summary: Añade un nuevo artista. Solo administradores.
+      operationId: registrar_artista
+      security:
+        - HTTPBearer: []
+      requestBody:
+        description: Objeto con los datos del artista a registrar.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArtistaRequest'
+      responses:
+        '201':
+          description: Artista registrado con éxito
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                    example: Artista registrado con éxito
+        '400':
+          description: Solicitud incorrecta
+        '401':
+          description: No autorizado
+        '403':
+          description: Acceso denegado.
+        '500':
+          description: Error interno del servidor
+  
+  /artistas/{id_artista}:
+    get:
+      tags:
+        - Artista
+      summary: Obtiene un artista por su ID.
+      operationId: obtener_artista_por_id
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_artista
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+          description: ID del artista a obtener
+      responses:
+        '200':
+          description: Detalles del artista obtenidos con éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artista'
+        '401':
+          description: No autorizado
+        '404':
+          description: Artista no encontrado
+        '500':
+          description: Error interno del servidor
+
+    put:
+      tags:
+        - Artista
+      summary: Actualiza los datos de un artista existente. Solo administradores.
+      operationId: actualizar_artista
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_artista
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+          description: ID del artista a actualizar
+      requestBody:
+        description: Objeto con los datos del artista a actualizar.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArtistaRequest'
+      responses:
+        '200':
+          description: Artista actualizado con éxito
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                    example: Artista actualizado con éxito
+        '400':
+          description: Solicitud incorrecta
+        '401':
+          description: No autorizado
+        '403':
+          description: Acceso denegado
+        '404':
+          description: Artista no encontrado
+        '500':
+          description: Error interno del servidor
+
+    delete:
+      tags:
+        - Artista
+      summary: Elimina un artista existente. Solo administradores.
+      operationId: eliminar_artista
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_artista
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+          description: ID del artista a eliminar
+      responses:
+        '200':
+          description: Artista eliminado con exito
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                    example: Artista eliminado correctamente
+        '401':
+          description: No autorizado
+        '403':
+          description: Acceso denegado
+        '404':
+          description: Artista no encontrado
+        '500':
+          description: Error interno del servidor
+
+  /artistas/{id_artista}/canciones:
+    get:
+      tags:
+        - Cancion
+      summary: Listado de las canciones de un artista.
+      operationId: obtener_canciones_por_artista
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_artista
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+          description: ID del artista
+      responses:
+        '200':
+          description: Canciones obtenidas con éxito
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Cancion'
+        '401':
+          description: No autorizado
+        '404':
+          description: Artista no encontrado
+
+  # ---------------------------------- Canciones
+        '500':
+          description: Error interno del servidor
+  /canciones:
+    get:
+      tags:
+        - Cancion
+      summary: Listado canciones registradas.
+      operationId: obtener_cancion
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Canciones obtenidas con éxito
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Cancion'
+        '401':
+          description: No autorizado
+        '500':
+          description: Error interno del servidor
+
+    post:
+      tags:
+        - Cancion
+      summary: Añade una nueva canción a un artista. Solo administradores.
+      operationId: registrar_cancion
+      security:
+        - HTTPBearer: []
+      requestBody:
+        description: Objeto con los datos de la cancion a registrar.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancionRequest'
+      responses:
+        '201':
+          description: Canción registrada con éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cancion'
+        '400':
+          description: Solicitud incorrecta
+        '401':
+          description: No autorizado
+        '403':
+          description: Acceso denegado
+        '404':
+          description: Artista no encontrado
+        '500':
+          description: Error interno del servidor
+
+  /canciones/{id_cancion}:
+    get:
+      tags:
+        - Cancion
+      summary: Obtiene una canción por su ID.
+      operationId: obtener_cancion_por_id
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_cancion
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+          description: ID de la canción a obtener
+      responses:
+        '200':
+          description: Detalles de la canción obtenidos con éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cancion'
+        '401':
+          description: No autorizado
+        '404':
+          description: Canción no encontrada
+        '500':
+          description: Error interno del servidor
+
+    put:
+      tags:
+        - Cancion
+      summary: Actualiza los datos de una canción existente. Solo administradores.
+      operationId: actualizar_cancion
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_cancion
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+          description: ID de la canción a actualizar
+      requestBody:
+        description: Objeto con los datos de la canción a actualizar.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancionRequest'
+      responses:
+        '200':
+          description: Canción actualizada con éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cancion'
+        '400':
+          description: Solicitud incorrecta
+        '401':
+          description: No autorizado
+        '403':
+          description: Acceso denegado
+        '404':
+          description: Canción no encontrada
+        '500':
+          description: Error interno del servidor
+
+    delete:
+      tags:
+        - Cancion
+      summary: Elimina una canción existente. Solo administradores.
+      operationId: eliminar_cancion
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_cancion
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+          description: ID de la canción a eliminar
+      responses:
+        '200':
+          description: Canción eliminada con éxito
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                    example: Canción eliminada correctamente
+        '401':
+          description: No autorizado
+        '403':
+          description: Acceso denegado
+        '404':
+          description: Canción no encontrada
+
+  # ---------------------------------- Horarios
+        '500':
+          description: Error interno del servidor
+  /horarios:
+    get:
+      tags:
+        - Horario
+      summary: Listado de horarios (cartelera). Se puede filtrar por festival y zona asignada. Solo administradores.
+      operationId: obtener_horarios
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_festival
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+          description: ID del festival para filtrar los horarios
+        - name: id_artista
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+          description: ID del artista para filtrar los horarios
+      responses:
+        '200':
+          description: Horarios obtenidos con éxito
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Horario'
+        '401':
+          description: No autorizado
+        '500':
+          description: Error interno del servidor
+
+    post:
+      tags:
+        - Horario
+      summary: Registra un nuevo horario (cartelera). Solo administradores.
+      operationId: registrar_horario
+      security:
+        - HTTPBearer: []
+      requestBody:
+        description: Objeto con los datos del horario a registrar.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HorarioRequest'
+      responses:
+        '201':
+          description: Horario registrado con éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Horario'
+        '400':
+          description: Datos inválidos o conflicto de horarios (ya existe un horario para el mismo artista en el mismo festival y zona asignada)
+        '401':
+          description: No autorizado
+        '403':
+          description: Acceso denegado
+        '404':
+          description: Artista, espacio o festival no encontrado
+        '500':
+          description: Error interno del servidor
+
+  /horarios/{id_horario}:
+    get:
+      tags:
+        - Horario
+      summary: Obtiene un horario por su ID.
+      operationId: obtener_horario_por_id
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_horario
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+          description: ID del horario a obtener
+      responses:
+        '200':
+          description: Detalles del horario obtenidos con éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Horario'
+        '401':
+          description: No autorizado
+        '404':
+          description: Horario no encontrado
+        '500':
+          description: Error interno del servidor
+
+    put:
+      tags:
+        - Horario
+      summary: Actualiza los datos de un horario existente. Solo administradores.
+      operationId: actualizar_horario
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_horario
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+          description: ID del horario a actualizar
+      requestBody:
+        description: Objeto con los datos del horario a actualizar.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HorarioRequest'
+      responses:
+        '200':
+          description: Horario actualizado con éxito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Horario'
+        '400':
+          description: Datos inválidos o conflicto de horarios (ya existe un horario para el mismo artista en el mismo festival y zona asignada)
+        '401':
+          description: No autorizado
+        '403':
+          description: Acceso denegado
+        '404':
+          description: Horario no encontrado
+        '500':
+          description: Error interno del servidor
+
+    delete:
+      tags:
+        - Horario
+      summary: Elimina un horario existente. Solo administradores.
+      operationId: eliminar_horario
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_horario
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+          description: ID del horario a eliminar
+      responses:
+        '200':
+          description: Horario eliminado con éxito
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mensaje:
+                    type: string
+                    example: Horario eliminado correctamente
+        '401':
+          description: No autorizado
+        '403':
+          description: Acceso denegado
+        '404':
+          description: Horario no encontrado
+        '500':
+          description: Error interno del servidor
+
+components:
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "Token JWT para autenticación y autorización de usuarios."
+
+  schemas:
+    # -------------------- Horario
+    Horario:
+      type: object
+      required:
+        - id_horario
+        - id_festival
+        - id_espacio
+        - id_artista
+        - hora
+      properties:
+        id_horario:
+          type: integer
+          format: int32
+        id_festival:
+          type: integer
+          format: int32
+          description: ID del festival asociado al horario
+        id_espacio:
+          type: integer
+          format: int32
+          description: ID del espacio asignado al horario
+        id_artista:
+          type: integer
+          format: int32
+          description: ID del artista asignado al horario
+        hora:
+          type: string
+          example: "19:30"
+    
+    HorarioRequest:
+      type: object
+      required:
+        - id_festival
+        - id_espacio
+        - id_artista
+        - hora
+      properties:
+        id_festival:
+          type: integer
+          format: int32
+        id_espacio:
+          type: integer
+          format: int32
+        id_artista:
+          type: integer
+          format: int32
+        hora:
+          type: string
+          example: "19:30"
+
+    # -------------------- Artista
+    Artista:
+      type: object
+      required:
+        - id_artista
+        - nombre
+      properties:
+        id_artista:
+          type: integer
+          format: int32
+        nombre:
+          type: string
+        imgUrl:
+          type: string
+          nullable: true
+        redes_sociales:
+          type: array
+          items:
+            type: string
+        genero_musical:
+          type: array
+          items:
+            type: string
+
+    ArtistaRequest:
+      type: object
+      required:
+        - nombre
+      properties:
+        nombre:
+          type: string
+        imgUrl:
+          type: string
+          nullable: true
+        redes_sociales:
+          type: array
+          items:
+            type: string
+        genero_musical:
+          type: array
+          items:
+            type: string
+
+    # -------------------- Cancion
+    Cancion:
+      type: object
+      required:
+        - id_cancion
+        - titulo
+        - id_artista
+      properties:
+        id_cancion:
+          type: integer
+          format: int32
+        titulo:
+          type: string
+        videoId:
+          type: string
+          nullable: true
+        url:
+          type: string
+          nullable: true
+        id_artista:
+          type: integer
+          format: int32
+
+    CancionRequest:
+      type: object
+      required:
+        - titulo
+        - id_artista
+      properties:
+        titulo:
+          type: string
+        videoId:
+          type: string
+          nullable: true
+        url:
+          type: string
+          nullable: true
+        id_artista:
+          type: integer
+          format: int32
