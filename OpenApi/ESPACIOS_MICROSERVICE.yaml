@@ -1,0 +1,590 @@
+openapi: 3.0.3
+info:
+  title: Microservicio de Gestión de Espacios
+  description: API para gestionar espacios de festival, alquileres comerciales y servicios de instalación.
+  version: 1.0.0
+servers:
+  - url: /api
+    description: URI base del microservicio
+tags:
+  - name: Espacios
+    description: Áreas físicas disponibles dentro de los festivales.
+  - name: Alquileres
+    description: Solicitudes y contrataciones de espacios realizadas por proveedores.
+  - name: Servicios
+    description: Prestaciones de instalación asociadas a los espacios.
+paths:
+  /espacios:
+    get:
+      tags: [Espacios]
+      summary: Buscar espacios disponibles
+      operationId: buscar_espacios
+      parameters:
+        - $ref: '#/components/parameters/Tipo'
+        - $ref: '#/components/parameters/Tamano'
+        - $ref: '#/components/parameters/Ubicacion'
+        - $ref: '#/components/parameters/PrecioMin'
+        - $ref: '#/components/parameters/PrecioMax'
+        - name: id_festival
+          in: query
+          schema:
+            type: string
+          description: Filtrar por festival.
+        - name: disponibilidad
+          in: query
+          schema:
+            type: boolean
+          description: Filtrar por disponibilidad.
+      responses:
+        '200':
+          description: Espacios encontrados.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Espacio'
+
+    post:
+      tags: [Espacios]
+      summary: Crear un espacio
+      operationId: crear_espacio
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EspacioRequest'
+      responses:
+        '201':
+          description: Espacio creado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Espacio'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+
+  /espacios/{id_espacio}:
+    parameters:
+      - $ref: '#/components/parameters/IdEspacio'
+    get:
+      tags: [Espacios]
+      summary: Obtener un espacio por su identificador
+      operationId: obtener_espacio
+      responses:
+        '200':
+          description: Espacio obtenido correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Espacio'
+        '404':
+          $ref: '#/components/responses/EspacioNoEncontrado'
+
+    put:
+      tags: [Espacios]
+      summary: Actualizar un espacio
+      operationId: actualizar_espacio
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EspacioRequest'
+      responses:
+        '200':
+          description: Espacio actualizado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Espacio'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '404':
+          $ref: '#/components/responses/EspacioNoEncontrado'
+
+    delete:
+      tags: [Espacios]
+      summary: Eliminar un espacio
+      operationId: eliminar_espacio
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Espacio eliminado correctamente.
+        '404':
+          $ref: '#/components/responses/EspacioNoEncontrado'
+
+  /espacios/{id_espacio}/servicios:
+    parameters:
+      - $ref: '#/components/parameters/IdEspacio'
+    get:
+      tags: [Servicios]
+      summary: Obtener los servicios de un espacio
+      operationId: obtener_servicios_espacio
+      responses:
+        '200':
+          description: Servicios asociados al espacio.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Servicio'
+        '404':
+          $ref: '#/components/responses/EspacioNoEncontrado'
+
+    post:
+      tags: [Servicios]
+      summary: Asociar un servicio a un espacio
+      operationId: asociar_servicio_espacio
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServicioRequest'
+      responses:
+        '201':
+          description: Servicio asociado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Servicio'
+        '404':
+          $ref: '#/components/responses/EspacioNoEncontrado'
+
+  /espacios/{id_espacio}/alquileres:
+    parameters:
+      - $ref: '#/components/parameters/IdEspacio'
+    post:
+      tags: [Alquileres]
+      summary: Solicitar el alquiler de un espacio
+      operationId: solicitar_alquiler
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlquilerRequest'
+      responses:
+        '201':
+          description: Solicitud de alquiler creada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlquilerResponse'
+        '400':
+          description: Fechas inválidas o espacio no disponible.
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/EspacioNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+    get:
+      tags: [Alquileres]
+      summary: Consultar los alquileres de un espacio
+      operationId: obtener_alquileres_espacio
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Alquileres asociados al espacio.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlquilerResponse'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/EspacioNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /alquileres/{id_alquiler}:
+    parameters:
+      - $ref: '#/components/parameters/IdAlquiler'
+    get:
+      tags: [Alquileres]
+      summary: Obtener una solicitud de alquiler
+      operationId: obtener_alquiler
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Alquiler obtenido correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlquilerResponse'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/AlquilerNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+    patch:
+      tags: [Alquileres]
+      summary: Actualizar el estado de un alquiler
+      operationId: actualizar_estado_alquiler
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstadoAlquilerRequest'
+      responses:
+        '200':
+          description: Estado actualizado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlquilerResponse'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/AlquilerNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /proveedores/{id_proveedor}/alquileres:
+    get:
+      tags: [Alquileres]
+      summary: Obtener los alquileres de un proveedor
+      operationId: obtener_alquileres_proveedor
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_proveedor
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identificador o correo del proveedor.
+      responses:
+        '200':
+          description: Alquileres del proveedor.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlquilerResponse'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/AlquilerNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+components:
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token de autenticación del usuario.
+
+  parameters:
+    IdEspacio:
+      name: id_espacio
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Identificador único del espacio.
+    IdAlquiler:
+      name: id_alquiler
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+      description: Identificador del alquiler.
+    Tipo:
+      name: tipo
+      in: query
+      schema:
+        type: string
+      description: Tipo de espacio.
+    Tamano:
+      name: tamaño
+      in: query
+      schema:
+        type: string
+      description: Tamaño del espacio.
+    Ubicacion:
+      name: ubicacion
+      in: query
+      schema:
+        type: string
+      description: Ubicación del espacio.
+    PrecioMin:
+      name: precio_min
+      in: query
+      schema:
+        type: number
+        format: float
+        minimum: 0
+      description: Precio mínimo.
+    PrecioMax:
+      name: precio_max
+      in: query
+      schema:
+        type: number
+        format: float
+        minimum: 0
+      description: Precio máximo.
+
+  responses:
+    DatosInvalidos:
+      description: Los datos enviados no son válidos.
+    NoAutorizado:
+      description: Se requiere autenticación.
+    Prohibido:
+      description: El usuario autenticado no tiene permisos para realizar esta operación.
+    EspacioNoEncontrado:
+      description: Espacio no encontrado.
+    AlquilerNoEncontrado:
+      description: Alquiler no encontrado.
+    ErrorInterno:
+      description: Error interno del servidor.
+    PuertaDeEnlaceIncorrecta:
+      description: Puerta de enlace incorrecta.
+    ServicioNoDisponible:
+      description: Servicio no disponible.
+
+  schemas:
+    Espacio:
+      type: object
+      required:
+        - id
+        - tipo
+        - precio
+        - capacidad_maxima
+        - disponibilidad
+        - id_festival
+      properties:
+        id:
+          type: string
+          description: Identificador único del espacio.
+          example: espacio-001
+        espacio_id:
+          type: string
+          readOnly: true
+          example: espacio-001
+        tipo:
+          type: string
+          description: Tipo de recinto o área física.
+          example: puesto gastronómico
+        tamaño:
+          type: string
+          description: Tamaño comercial del espacio.
+          example: mediano
+        ubicacion:
+          type: string
+          example: Zona de restauración
+        dimensiones:
+          type: string
+          example: 3x3 m
+        precio:
+          type: number
+          format: float
+          minimum: 0
+          example: 350.0
+        capacidad_maxima:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Capacidad máxima de personas o puestos permitidos.
+          example: 100
+        disponibilidad:
+          type: boolean
+          default: true
+          example: true
+        id_festival:
+          type: string
+          description: Festival al que pertenece el espacio.
+          example: festival-2026
+        descripcion:
+          type: string
+          nullable: true
+        servicios:
+          type: array
+          description: Servicios de instalación disponibles en el espacio.
+          items:
+            $ref: '#/components/schemas/Servicio'
+
+    EspacioRequest:
+      allOf:
+        - $ref: '#/components/schemas/Espacio'
+      description: Datos para crear o actualizar un espacio.
+
+    Servicio:
+      type: object
+      required:
+        - id
+        - nombre
+      properties:
+        id:
+          type: string
+          example: servicio-electricidad
+        nombre:
+          type: string
+          example: Conexión eléctrica
+        descripcion:
+          type: string
+          nullable: true
+        precio:
+          type: number
+          format: float
+          minimum: 0
+          nullable: true
+          description: Coste adicional del servicio, si aplica.
+        disponible:
+          type: boolean
+          default: true
+
+    ServicioRequest:
+      type: object
+      required:
+        - nombre
+      properties:
+        nombre:
+          type: string
+        descripcion:
+          type: string
+        precio:
+          type: number
+          format: float
+          minimum: 0
+        disponible:
+          type: boolean
+          default: true
+
+    Alquiler:
+      type: object
+      required:
+        - id_alquiler
+        - proveedor_id
+        - evento_id
+        - fecha_ini
+        - fecha_fin
+        - estado
+      properties:
+        id_alquiler:
+          type: integer
+          format: int32
+          readOnly: true
+        proveedor_id:
+          type: string
+          description: Identificador o correo del proveedor.
+        evento_id:
+          type: string
+        negocio:
+          type: string
+        contacto:
+          type: string
+        fecha_ini:
+          type: string
+          format: date-time
+        fecha_fin:
+          type: string
+          format: date-time
+        comentarios:
+          type: string
+          nullable: true
+        estado:
+          type: string
+          enum: [pendiente, confirmado, cancelado, finalizado]
+          example: pendiente
+
+    ResumenEspacio:
+      type: object
+      required:
+        - precio
+        - dimensiones
+      properties:
+        precio:
+          type: number
+          format: float
+          minimum: 0
+          description: Precio del espacio alquilado.
+        dimensiones:
+          type: string
+          description: Dimensiones del espacio alquilado.
+
+    AlquilerResponse:
+      allOf:
+        - $ref: '#/components/schemas/Alquiler'
+        - type: object
+          required:
+            - resumenEspacio
+          properties:
+            resumenEspacio:
+              $ref: '#/components/schemas/ResumenEspacio'
+
+    AlquilerRequest:
+      type: object
+      required:
+        - proveedor_id
+        - evento_id
+        - fecha_ini
+        - fecha_fin
+      properties:
+        proveedor_id:
+          type: string
+        evento_id:
+          type: string
+        negocio:
+          type: string
+        contacto:
+          type: string
+        fecha_ini:
+          type: string
+          format: date-time
+        fecha_fin:
+          type: string
+          format: date-time
+        comentarios:
+          type: string
+          nullable: true
+
+    EstadoAlquilerRequest:
+      type: object
+      required:
+        - estado
+      properties:
+        estado:
+          type: string
+          enum: [pendiente, confirmado, cancelado, finalizado]

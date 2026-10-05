@@ -1,0 +1,492 @@
+openapi: 3.0.3
+info:
+  title: Microservicio de Productos y Merchandising
+  description: API para consultar el catálogo y gestionar las compras de productos de merchandising.
+  version: 1.0.0
+servers:
+  - url: /api
+    description: URI base del microservicio
+tags:
+  - name: Productos
+    description: Catálogo de productos de merchandising.
+  - name: Compras
+    description: Compras realizadas por clientes.
+  - name: Administración
+    description: Gestión administrativa de la tienda.
+  - name: Carrito
+    description: Carrito de compra del cliente autenticado.
+
+paths:
+  /productos:
+    get:
+      tags: [Productos]
+      summary: Obtener todos los productos
+      operationId: listar_productos
+      responses:
+        '200':
+          description: Productos obtenidos correctamente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Producto'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+    post:
+      tags: [Administración]
+      summary: Crear un producto
+      operationId: crear_producto
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoRequest'
+      responses:
+        '201':
+          description: Producto creado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Producto'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /productos/{id_producto}:
+    parameters:
+      - $ref: '#/components/parameters/IdProducto'
+    get:
+      tags: [Productos]
+      summary: Obtener un producto por su identificador
+      operationId: obtener_producto
+      responses:
+        '200':
+          description: Producto obtenido correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Producto'
+        '404':
+          $ref: '#/components/responses/ProductoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+    put:
+      tags: [Administración]
+      summary: Actualizar un producto
+      operationId: actualizar_producto
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoRequest'
+      responses:
+        '200':
+          description: Producto actualizado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Producto'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/ProductoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+    delete:
+      tags: [Administración]
+      summary: Eliminar un producto
+      operationId: eliminar_producto
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Producto eliminado correctamente.
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/ProductoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /carrito:
+    get:
+      tags: [Carrito]
+      summary: Obtener el carrito del cliente autenticado
+      operationId: obtener_carrito
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Carrito obtenido correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarritoResponse'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /carrito/items:
+    post:
+      tags: [Carrito]
+      summary: Añadir un producto al carrito
+      operationId: añadir_producto_carrito
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CarritoItemRequest'
+      responses:
+        '200':
+          description: Producto añadido al carrito correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarritoResponse'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/ProductoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /carrito/items/{id_producto}:
+    parameters:
+      - $ref: '#/components/parameters/IdProducto'
+    put:
+      tags: [Carrito]
+      summary: Actualizar la cantidad de un producto del carrito
+      operationId: actualizar_cantidad_carrito
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - cantidad
+              properties:
+                cantidad:
+                  type: integer
+                  format: int32
+                  minimum: 1
+      responses:
+        '200':
+          description: Cantidad actualizada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarritoResponse'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/ProductoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+    delete:
+      tags: [Carrito]
+      summary: Eliminar un producto del carrito
+      operationId: eliminar_producto_carrito
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Producto eliminado del carrito correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarritoResponse'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/ProductoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /merchandising:
+    get:
+      tags: [Productos]
+      summary: Listar el catálogo de la tienda
+      operationId: obtener_productos
+      responses:
+        '200':
+          description: Catálogo obtenido correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogoResponse'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '502':
+          $ref: '#/components/responses/PuertaDeEnlaceIncorrecta'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+
+  /merchandising/comprar:
+    post:
+      tags: [Compras]
+      summary: Realizar una compra
+      operationId: realizar_compra
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompraRequest'
+      responses:
+        '200':
+          description: Compra realizada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompraResponse'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/ProductoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '502':
+          $ref: '#/components/responses/PuertaDeEnlaceIncorrecta'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+
+components:
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token de autenticación del usuario.
+
+  parameters:
+    IdProducto:
+      name: id_producto
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Identificador del producto.
+
+  responses:
+    DatosInvalidos:
+      description: Solicitud incorrecta.
+    NoAutorizado:
+      description: No autorizado.
+    Prohibido:
+      description: Prohibido.
+    ProductoNoEncontrado:
+      description: No encontrado.
+    CarritoNoEncontrado:
+      description: No encontrado.
+    ErrorInterno:
+      description: Error interno del servidor.
+    PuertaDeEnlaceIncorrecta:
+      description: Puerta de enlace incorrecta.
+    ServicioNoDisponible:
+      description: Servicio no disponible.
+
+  schemas:
+    Producto:
+      type: object
+      required:
+        - id_producto
+        - nombre
+        - descripcion
+        - precio
+        - stock
+      properties:
+        id_producto:
+          type: string
+          description: Identificador único del producto.
+          example: M001
+        nombre:
+          type: string
+          description: Nombre del producto.
+          example: Camiseta Oficial
+        descripcion:
+          type: string
+          description: Descripción del producto.
+          example: Tallas XS, S, M, L y XL
+        precio:
+          type: number
+          format: float
+          minimum: 0
+          description: Precio del producto.
+          example: 29.99
+        imagen:
+          type: string
+          nullable: true
+          description: Nombre o URL de la imagen del producto.
+          example: camiseta.jpg
+        stock:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Unidades disponibles.
+          example: 150
+
+    ProductoRequest:
+      type: object
+      required:
+        - nombre
+        - descripcion
+        - precio
+        - stock
+      properties:
+        nombre:
+          type: string
+        descripcion:
+          type: string
+        precio:
+          type: number
+          format: float
+          minimum: 0
+        imagen:
+          type: string
+          nullable: true
+        stock:
+          type: integer
+          format: int32
+          minimum: 0
+
+    CarritoItemRequest:
+      type: object
+      required:
+        - id_producto
+        - cantidad
+      properties:
+        id_producto:
+          type: string
+        cantidad:
+          type: integer
+          format: int32
+          minimum: 1
+
+    CarritoItem:
+      type: object
+      required:
+        - producto
+        - cantidad
+        - subtotal
+      properties:
+        producto:
+          $ref: '#/components/schemas/Producto'
+        cantidad:
+          type: integer
+          format: int32
+          minimum: 1
+        subtotal:
+          type: number
+          format: float
+          minimum: 0
+
+    CarritoResponse:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CarritoItem'
+        total:
+          type: number
+          format: float
+          minimum: 0
+
+    CatalogoResponse:
+      type: object
+      required:
+        - status
+        - data
+      properties:
+        status:
+          type: string
+          example: success
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Producto'
+
+    CompraRequest:
+      type: object
+      required:
+        - id_producto
+        - cantidad
+      properties:
+        id_producto:
+          type: string
+          description: Identificador del producto que se quiere comprar.
+          example: M001
+        cantidad:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Número de unidades que se quieren comprar.
+          example: 2
+
+    CompraResponse:
+      type: object
+      required:
+        - status
+        - mensaje
+        - producto_id
+      properties:
+        status:
+          type: string
+          example: success
+        mensaje:
+          type: string
+          example: Compra realizada con éxito por David
+        producto_id:
+          type: string
+          description: Identificador del producto comprado.
+          example: M001
