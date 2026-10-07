@@ -186,7 +186,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Servicio'
+                  type: string
         '404':
           $ref: '#/components/responses/EspacioNoEncontrado'
 
@@ -209,14 +209,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ServicioRequest'
+              type: string
       responses:
         '201':
           description: Servicio asociado correctamente.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Servicio'
+                type: string
         '404':
           $ref: '#/components/responses/EspacioNoEncontrado'
 
@@ -539,54 +539,12 @@ components:
           type: array
           description: Servicios de instalación disponibles en el espacio.
           items:
-            $ref: '#/components/schemas/Servicio'
+            type: string
 
     EspacioRequest:
       allOf:
         - $ref: '#/components/schemas/Espacio'
       description: Datos para crear o actualizar un espacio.
-
-    Servicio:
-      type: object
-      required:
-        - id
-        - nombre
-      properties:
-        id:
-          type: string
-          example: servicio-electricidad
-        nombre:
-          type: string
-          example: Conexión eléctrica
-        descripcion:
-          type: string
-          nullable: true
-        precio:
-          type: number
-          format: float
-          minimum: 0
-          nullable: true
-          description: Coste adicional del servicio, si aplica.
-        disponible:
-          type: boolean
-          default: true
-
-    ServicioRequest:
-      type: object
-      required:
-        - nombre
-      properties:
-        nombre:
-          type: string
-        descripcion:
-          type: string
-        precio:
-          type: number
-          format: float
-          minimum: 0
-        disponible:
-          type: boolean
-          default: true
 
     Alquiler:
       type: object

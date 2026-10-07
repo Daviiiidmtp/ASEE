@@ -1,7 +1,13 @@
 openapi: 3.0.3
 info:
   title: Microservicio de Productos y Merchandising
-  description: API para consultar el catálogo y gestionar las compras de productos de merchandising.
+  description: |
+    API del microservicio de Productos, responsable del catálogo de
+    merchandising, el carrito del cliente y las compras. Las consultas del
+    catálogo son públicas; las operaciones de gestión requieren permisos de
+    administrador y las operaciones del carrito y compra requieren un cliente
+    autenticado. Para validar la identidad y el rol en las operaciones
+    protegidas, Productos consulta al microservicio de Usuario.
   version: 1.0.0
 servers:
   - url: /api
@@ -21,6 +27,7 @@ paths:
     get:
       tags: [Productos]
       summary: Obtener todos los productos
+      description: Consulta el catálogo de productos de merchandising disponible para los clientes. No requiere autenticación.
       operationId: listar_productos
       responses:
         '200':
@@ -37,6 +44,14 @@ paths:
     post:
       tags: [Administración]
       summary: Crear un producto
+      description: |
+        Registra un producto nuevo en el catálogo, propiedad de Productos.
+        Antes de crearlo, valida con Usuario la identidad y el rol de
+        administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Productos -> Usuario -> GET /users
       operationId: crear_producto
       security:
         - HTTPBearer: []
@@ -68,6 +83,7 @@ paths:
     get:
       tags: [Productos]
       summary: Obtener un producto por su identificador
+      description: Consulta los detalles de un producto del catálogo mediante su identificador. No requiere autenticación.
       operationId: obtener_producto
       responses:
         '200':
@@ -84,6 +100,14 @@ paths:
     put:
       tags: [Administración]
       summary: Actualizar un producto
+      description: |
+        Actualiza la información de un producto propiedad de Productos. Antes
+        de modificarlo, valida con Usuario la identidad y el rol de
+        administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Productos -> Usuario -> GET /users
       operationId: actualizar_producto
       security:
         - HTTPBearer: []
@@ -114,6 +138,13 @@ paths:
     delete:
       tags: [Administración]
       summary: Eliminar un producto
+      description: |
+        Elimina un producto del catálogo de Productos. Antes de borrarlo,
+        valida con Usuario la identidad y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Productos -> Usuario -> GET /users
       operationId: eliminar_producto
       security:
         - HTTPBearer: []
@@ -133,6 +164,14 @@ paths:
     get:
       tags: [Carrito]
       summary: Obtener el carrito del cliente autenticado
+      description: |
+        Devuelve los artículos y el total del carrito asociado al cliente. El
+        carrito pertenece a Productos; Usuario valida la identidad y el rol de
+        cliente a partir del token.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Productos -> Usuario -> GET /users
       operationId: obtener_carrito
       security:
         - HTTPBearer: []
@@ -154,6 +193,14 @@ paths:
     post:
       tags: [Carrito]
       summary: Añadir un producto al carrito
+      description: |
+        Añade al carrito del cliente el producto y la cantidad indicados. El
+        carrito y el catálogo pertenecen a Productos; Usuario valida la
+        identidad y el rol de cliente.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Productos -> Usuario -> GET /users
       operationId: añadir_producto_carrito
       security:
         - HTTPBearer: []
@@ -187,6 +234,14 @@ paths:
     put:
       tags: [Carrito]
       summary: Actualizar la cantidad de un producto del carrito
+      description: |
+        Cambia la cantidad de un producto que ya está en el carrito del
+        cliente. Usuario valida la identidad y el rol de cliente antes de
+        aplicar el cambio.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Productos -> Usuario -> GET /users
       operationId: actualizar_cantidad_carrito
       security:
         - HTTPBearer: []
@@ -224,6 +279,13 @@ paths:
     delete:
       tags: [Carrito]
       summary: Eliminar un producto del carrito
+      description: |
+        Quita del carrito del cliente el producto indicado en la ruta. Usuario
+        valida la identidad y el rol de cliente antes de aplicar el cambio.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Productos -> Usuario -> GET /users
       operationId: eliminar_producto_carrito
       security:
         - HTTPBearer: []
@@ -247,6 +309,7 @@ paths:
     get:
       tags: [Productos]
       summary: Listar el catálogo de la tienda
+      description: Devuelve el catálogo de merchandising en el formato de respuesta de la tienda. Es una consulta pública.
       operationId: obtener_productos
       responses:
         '200':
@@ -266,6 +329,14 @@ paths:
     post:
       tags: [Compras]
       summary: Realizar una compra
+      description: |
+        Registra la compra del producto y la cantidad solicitados, y actualiza
+        el stock en Productos. Antes de realizarla, valida con Usuario la
+        identidad y el rol de cliente.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Productos -> Usuario -> GET /users
       operationId: realizar_compra
       security:
         - HTTPBearer: []

@@ -1,7 +1,13 @@
 openapi: 3.0.3
 info:
   title: API de Utilidades, Estadísticas y Soporte
-  description: Microservicio para gestionar métricas, reportes de rendimiento y tickets de soporte del festival.
+  description: |
+    API del microservicio de Utilidades, responsable de ofrecer estadísticas
+    operativas y administrativas del festival y gestionar las consultas de
+    soporte. Sus endpoints permiten consultar métricas generales, resumir
+    información por festival y dar seguimiento al estado de las solicitudes
+    de atención. Para construir los informes, Utilidades consulta datos de
+    Eventos, Artista, Espacios y Usuario mediante llamadas síncronas.
   version: 0.0.1
 servers:
   - url: /api
@@ -9,9 +15,9 @@ servers:
 
 tags:
   - name: Estadísticas
-    description: Endpoints para consultar métricas y datos de rendimiento.
+    description: Consultas de métricas generales, administrativas y agrupadas por festival.
   - name: Soporte
-    description: Endpoints para gestión de consultas y atención al cliente.
+    description: Creación, consulta y seguimiento de solicitudes de soporte.
 
 paths:
   /estadisticas:
@@ -19,6 +25,16 @@ paths:
       tags:
         - Estadísticas
       summary: Obtener el listado de estadísticas del festival.
+      description: |
+        Devuelve las métricas generales de festivales, como visitas y volumen
+        de ventas e ingresos. Para obtener los datos de festivales y entradas,
+        Utilidades consulta al microservicio de Eventos.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Utilidades -> Eventos -> GET /festivales
+
+        Utilidades -> Eventos -> GET /entradas
       operationId: obtener_estadisticas
       security:
         - HTTPBearer: []
@@ -39,6 +55,7 @@ paths:
       tags:
         - Estadísticas
       summary: Obtener una estadística concreta por su ID.
+      description: Recupera una métrica propiedad de Utilidades mediante su identificador. No requiere consultar otros microservicios.
       operationId: obtener_estadistica_por_id
       security:
         - HTTPBearer: []
@@ -63,10 +80,24 @@ paths:
     get:
       tags:
         - Estadísticas
-      summary: Obtener las cantidades de elementos del festival.
+      summary: Obtener públicamente las cantidades de elementos del festival.
+      description: |
+        Devuelve cantidades agregadas de festivales, artistas, asistentes y
+        escenarios. Estos datos no incluyen información económica, por lo que
+        la consulta es pública y no requiere autenticación. Utilidades obtiene
+        la información de festivales y entradas en Eventos y los datos de
+        artistas y horarios en Artista.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Utilidades -> Eventos -> GET /festivales
+
+        Utilidades -> Eventos -> GET /entradas
+
+        Utilidades -> Artista -> GET /artistas
+
+        Utilidades -> Artista -> GET /horarios
       operationId: obtener_estadisticas_festivales
-      security:
-        - HTTPBearer: []
       responses:
         '200':
           description: Estadísticas obtenidas correctamente.
@@ -76,14 +107,28 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/EstadisticasFestival'
-        '401':
-          description: No autorizado.
-
   /estadisticas/administrativas: ##########################
     get:
       tags:
         - Estadísticas
       summary: Obtener las estadísticas administrativas del festival.
+      description: |
+        Devuelve indicadores administrativos de visitas, ventas e ingresos,
+        proveedores activos y eventos registrados. Utilidades consulta los
+        dominios responsables de los eventos, las entradas, los alquileres y
+        los perfiles de proveedores.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Utilidades -> Eventos -> GET /festivales
+
+        Utilidades -> Eventos -> GET /entradas
+
+        Utilidades -> Espacios -> GET /espacios
+
+        Utilidades -> Espacios -> GET /espacios/{id_espacio}/alquileres
+
+        Utilidades -> Usuario -> GET /users/proveedores
       operationId: obtener_estadisticas_admin
       security:
         - HTTPBearer: []
@@ -104,6 +149,16 @@ paths:
       tags:
         - Estadísticas
       summary: Obtener datos de los eventos del festival.
+      description: |
+        Devuelve métricas de visitas y ventas e ingresos agrupadas por
+        festival. Utilidades consulta a Eventos para obtener los festivales y
+        las entradas asociadas.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Utilidades -> Eventos -> GET /festivales
+
+        Utilidades -> Eventos -> GET /entradas
       operationId: obtener_estadisticas_eventos
       security:
         - HTTPBearer: []
@@ -124,6 +179,14 @@ paths:
       tags:
         - Soporte
       summary: Obtener todas las consultas de soporte.
+      description: |
+        Lista las consultas de soporte con su usuario, categoría y estado.
+        Utilidades consulta a Usuario para validar y completar los datos del
+        usuario asociado.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Utilidades -> Usuario -> GET /users
       operationId: obtener_consultas_soporte
       security:
         - HTTPBearer: []
@@ -143,6 +206,14 @@ paths:
       tags:
         - Soporte
       summary: Crear una nueva consulta de soporte.
+      description: |
+        Registra una consulta de soporte con el mensaje y la categoría
+        indicados, asociándola al usuario correspondiente. Antes de crearla,
+        consulta a Usuario para validar la identidad del usuario.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Utilidades -> Usuario -> GET /users
       operationId: crear_consulta_soporte
       security:
         - HTTPBearer: []
@@ -167,6 +238,14 @@ paths:
       tags:
         - Soporte
       summary: Obtener una consulta de soporte por su ID.
+      description: |
+        Recupera una consulta de soporte concreta, incluidos el usuario
+        asociado, su estado y su contenido. Utilidades consulta a Usuario para
+        resolver los datos del usuario.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Utilidades -> Usuario -> GET /users
       operationId: obtener_consulta_soporte_por_id
       security:
         - HTTPBearer: []
@@ -192,6 +271,7 @@ paths:
       tags:
         - Soporte
       summary: Actualizar el estado de una consulta de soporte.
+      description: Actualiza el estado, mensaje o categoría de una consulta de soporte propiedad de Utilidades. No requiere consultar otros microservicios.
       operationId: actualizar_consulta_soporte
       security:
         - HTTPBearer: []

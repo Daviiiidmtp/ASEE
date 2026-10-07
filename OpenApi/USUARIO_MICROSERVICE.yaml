@@ -1,22 +1,33 @@
 openapi: 3.0.3
 info:
   title: API de Autenticación y Gestión de Usuarios
-  description: Endpoints encargado del usuario.
+  description: |
+    API del microservicio de Usuario, responsable de la autenticación, los
+    perfiles y la gestión de roles. Valida los tokens y mantiene
+    los datos de usuario y sus permisos. Cada usuario puede consultar y
+    actualizar su propio perfil; las consultas y operaciones administrativas
+    requieren el rol correspondiente. Otros microservicios consultan Usuario
+    para validar la identidad y los permisos antes de completar sus operaciones.
   version: 0.0.1
 servers:
   - url: /api
     description: Es la URI base
 tags:
   - name: Usuario
-    description: Enpoints que pueden acceder los usuarios.
+    description: Operaciones de autenticación y gestión de la cuenta propia.
   - name: Administrador
-    description: Enpoints que solo pueden acceder los Administradores.
+    description: Consultas y cambios de usuarios disponibles solo para administradores.
 paths:
   /users:
     get:
       tags:
         - Usuario
       summary: Obtener el perfil y datos del usuario con el token actual.
+      description: |
+        Valida el token de acceso y devuelve el perfil asociado a la sesión
+        autenticada, incluyendo los datos propios del rol del usuario. Este
+        endpoint también se utiliza para validar identidad y permisos desde
+        otros microservicios.
       operationId: obtener_perfil
       security:
         - HTTPBearer: []
@@ -37,7 +48,8 @@ paths:
       tags:
         - Usuario
       summary: Registro de usuario a partir de un token e información del usuario.
-      operationId: registrar_con_firebase
+      description: Valida el token y crea o completa el perfil local con los datos proporcionados durante el registro.
+      operationId: registrar_con_token
       security:
         - HTTPBearer: []
       requestBody:
@@ -66,6 +78,7 @@ paths:
       tags:
         - Usuario
       summary: Actualización de los datos del perfil del usuario correspondiente al token actual.
+      description: Actualiza los datos del perfil autenticado. El tipo de perfil enviado debe corresponder al rol del usuario.
       operationId: actualizar_perfil
       security:
         - HTTPBearer: []
@@ -93,6 +106,7 @@ paths:
       tags:
         - Usuario
       summary: Eliminar la cuenta del usuario con el token actual.
+      description: Elimina la cuenta asociada a la sesión actual y sus datos de usuario. Requiere un token válido.
       operationId: eliminar_cuenta
       security:
         - HTTPBearer: []
@@ -117,6 +131,7 @@ paths:
       tags:
         - Administrador
       summary: Listado de todos los usuarios. Importante, es solo para el rol admin.
+      description: Devuelve los perfiles registrados para tareas de administración. Requiere autenticación y permisos de administrador.
       operationId: obtener_usuarios_todos
       security:
         - HTTPBearer: []
@@ -139,6 +154,7 @@ paths:
       tags:
         - Usuario
       summary: Desactivar la cuenta del usuario con el token actual.
+      description: Desactiva la cuenta asociada al token actual e impide que vuelva a iniciar sesión. Requiere autenticación.
       operationId: desactivar_cuenta
       security:
         - HTTPBearer: []
@@ -165,6 +181,7 @@ paths:
       tags:
         - Administrador
       summary: Actualizar el rol de un usuario
+      description: Cambia el rol asociado al usuario identificado por su correo. Solo un administrador puede realizar esta operación.
       operationId: actualizar_rol_usuario
       security:
         - HTTPBearer: []
@@ -206,6 +223,9 @@ paths:
       tags:
         - Administrador
       summary: Obtener un resumen de todos los proveedores. Solo para Administradores.
+      description: |
+        Devuelve información resumida de los proveedores para tareas de
+        control administrativo. Requiere permisos de administrador.
       operationId: obtener_proveedores_control
       security:
         - HTTPBearer: []
