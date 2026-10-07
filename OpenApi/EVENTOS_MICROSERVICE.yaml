@@ -1,26 +1,36 @@
 openapi: 3.0.3
 info:
-  title: API de Autenticación y Gestión de Festivales
-  description: Endpoints encargado del festival.
-  version: 0.0.1
+  title: API del Microservicio de Eventos
+  description: |
+    API del microservicio de Eventos, propietario de festivales, pases y
+    entradas. Cuando una operación necesita datos propiedad de otro dominio,
+    Eventos se comunica con el microservicio responsable mediante una llamada
+    síncrona de consulta o comando. Los límites documentados son Usuario
+    (usuarios y proveedores), Artista (artistas, escenarios, horarios y
+    canciones), Espacios (espacios y alquileres) y Utilidades (estadísticas
+    y soporte).
+  version: 1.0.0
 servers:
   - url: /api
     description: Es la URI base
 tags:
   - name: Pases
-    description: Enpoints para los pases.
-  - name: producto
-    description: Enpoints para los productos.
+    description: Operaciones relacionadas con los pases.
+  - name: Entrada
+    description: Operaciones relacionadas con las entradas.
+  - name: Festival
+    description: Consulta y gestión de festivales.
+  - name: YouTube
+    description: Búsqueda de música de artistas del festival en YouTube.
 paths:
   # ---------------------------------- Pases
   /pases:
     get:
       tags:
         - Pases
-      summary: Listado de todos los pases para los festivales. Solo para el rol admin.
+      summary: Listado público de los pases disponibles para los festivales.
+      description: Consulta los pases disponibles, propiedad del microservicio de Eventos.
       operationId: obtener_pases
-      security:
-        - HTTPBearer: []
       responses:
         '200':
           description: Pases obtenidos correctamente
@@ -30,13 +40,20 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Pase'
-        '403':
-          description: Acceso denegado (Requiere permisos de Administrador)
 
     post:
       tags:
         - Pases
       summary: Añade un nuevo pase a un festival. Solo para el rol admin.
+      description: |
+        Crea un pase, propiedad de Eventos.
+
+        Antes de crearlo, Eventos consulta al microservicio de Usuario mediante
+        GET /users para validar la identidad y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
       operationId: crear_pase
       security:
         - HTTPBearer: []
@@ -62,9 +79,8 @@ paths:
       tags:
         - Pases
       summary: Obtener un pase específico por su ID.
+      description: Consulta un pase propiedad de Eventos; no requiere invocar otro microservicio.
       operationId: obtener_pase_por_id
-      security:
-        - HTTPBearer: []
       parameters:
         - name: id_pase
           in: path
@@ -87,6 +103,14 @@ paths:
       tags:
         - Pases
       summary: Actualiza los datos de un pase existente. Solo para el rol admin.
+      description: |
+        Actualiza un pase propiedad de Eventos. Eventos consulta al
+        microservicio de Usuario mediante GET /users para validar la identidad
+        y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
       operationId: actualizar_pase
       security:
         - HTTPBearer: []
@@ -121,6 +145,14 @@ paths:
       tags:
         - Pases
       summary: Eliminar un pase existente. Solo para el rol admin.
+      description: |
+        Elimina un pase propiedad de Eventos. Eventos consulta al
+        microservicio de Usuario mediante GET /users para validar la identidad
+        y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
       operationId: eliminar_pase
       security:
         - HTTPBearer: []
@@ -148,146 +180,20 @@ paths:
         '404':
           description: Pase no encontrado
 
-  # ---------------------------------- Productos
-  /productos:
-    get:
-      tags:
-        - producto
-      summary: Listado de todos los productos disponibles.
-      operationId: obtener_productos
-      security:
-        - HTTPBearer: []
-      responses:
-        '200':
-          description: Productos obtenidos correctamente
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Producto'
-
-    post:
-      tags:
-        - producto
-      summary: Añade un nuevo producto. Solo para el rol admin.
-      operationId: crear_producto
-      security:
-        - HTTPBearer: []
-      requestBody:
-        description: Objeto con los datos del nuevo producto.
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ProductoRequest'
-      responses:
-        '201':
-          description: Producto creado correctamente
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Producto'
-        '403':
-          description: Acceso denegado
-
-  /productos/{id_producto}:
-    get:
-      tags:
-        - producto
-      summary: Obtener un producto específico por su ID.
-      operationId: obtener_producto_por_id
-      security:
-        - HTTPBearer: []
-      parameters:
-        - name: id_producto
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int32
-          description: ID del producto a obtener
-      responses:
-        '200':
-          description: Detalles del producto obtenidos correctamente
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Producto'
-        '404':
-          description: Producto no encontrado
-
-    put:
-      tags:
-        - producto
-      summary: Actualiza los datos de un producto existente. Solo para el rol admin.
-      operationId: actualizar_producto
-      security:
-        - HTTPBearer: []
-      parameters:
-        - name: id_producto
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int32
-          description: ID del producto a actualizar
-      requestBody:
-        description: Objeto con los datos actualizados del producto.
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ProductoRequest'
-      responses:
-        '200':
-          description: Producto actualizado correctamente
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Producto'
-        '403':
-          description: Acceso denegado
-        '404':
-          description: Producto no encontrado
-
-    delete:
-      tags:
-        - producto
-      summary: Eliminar un producto existente. Solo para el rol admin.
-      operationId: eliminar_producto
-      security:
-        - HTTPBearer: []
-      parameters:
-        - name: id_producto
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int32
-          description: ID del producto a eliminar
-      responses:
-        '200':
-          description: Producto eliminado correctamente
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  mensaje:
-                    type: string
-                    example: Producto eliminado correctamente
-        '403':
-          description: Acceso denegado
-        '404':
-          description: Producto no encontrado
-
   # ---------------------------------- Entradas
   /entradas:
     get:
       tags:
         - Entrada
       summary: Listado de todas las entradas. Solo para el rol admin.
+      description: |
+        Las entradas pertenecen a Eventos. Eventos consulta al microservicio
+        de Usuario mediante GET /users para validar la identidad y el rol de
+        administrador antes de devolverlas.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
       operationId: obtener_entradas
       security:
         - HTTPBearer: []
@@ -307,6 +213,15 @@ paths:
       tags:
         - Entrada
       summary: Crear una nueva entrada.
+      description: |
+        Crea una entrada, propiedad de Eventos. Antes de completar la compra,
+        Eventos consulta al microservicio de Usuario mediante GET /users para
+        comprobar la identidad y el estado del comprador. El festival y el pase
+        son propiedad de Eventos y se consultan localmente.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
       operationId: crear_entrada
       security:
         - HTTPBearer: []
@@ -332,6 +247,14 @@ paths:
       tags:
         - Entrada
       summary: Obtener una entrada específica por su ID.
+      description: |
+        Devuelve una entrada propiedad de Eventos. Para validar al usuario
+        solicitante y resolver los datos del comprador, Eventos consulta al
+        microservicio de Usuario mediante GET /users.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
       operationId: obtener_entrada_por_id
       security:
         - HTTPBearer: []
@@ -356,6 +279,14 @@ paths:
       tags:
         - Entrada
       summary: Actualiza los datos de una entrada existente. Solo para el rol admin.
+      description: |
+        Actualiza una entrada propiedad de Eventos. Eventos consulta al
+        microservicio de Usuario mediante GET /users para validar la identidad
+        y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
       operationId: actualizar_entrada
       security:
         - HTTPBearer: []
@@ -389,6 +320,14 @@ paths:
       tags:
         - Entrada
       summary: Eliminar una entrada existente. Solo para el rol admin.
+      description: |
+        Elimina una entrada propiedad de Eventos. Eventos consulta al
+        microservicio de Usuario mediante GET /users para validar la identidad
+        y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
       operationId: eliminar_entrada
       security:
         - HTTPBearer: []
@@ -421,9 +360,17 @@ paths:
       tags:
         - Festival
       summary: Listado de todos los festivales.
+      description: |
+        Devuelve festivales propiedad de Eventos. Si la respuesta incluye
+        escenarios, artistas u horarios, Eventos consulta al microservicio de
+        Artista mediante GET /horarios y, cuando necesita los datos del artista,
+        GET /artistas/{id_artista}.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Artista -> GET /horarios
+        Eventos -> Artista -> GET /artistas/{id_artista}
       operationId: obtener_festivales
-      security:
-        - HTTPBearer: []
       responses:
         '200':
           description: Lista de festivales obtenida correctamente
@@ -438,6 +385,19 @@ paths:
       tags:
         - Festival
       summary: Crear un nuevo festival. Solo para el rol admin.
+      description: |
+        Crea un festival propiedad de Eventos. Antes, consulta al microservicio
+        de Usuario mediante GET /users para validar la identidad y el rol de
+        administrador. Si la solicitud incluye horarios, Eventos los registra
+        en Artista mediante POST /horarios.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
+
+        Comunicación SÍNCRONA de tipo COMANDO:
+
+        Eventos -> Artista -> POST /horarios
       operationId: crear_festival
       security:
         - HTTPBearer: []
@@ -463,9 +423,16 @@ paths:
       tags:
         - Festival
       summary: Obtener un festival específico por su ID.
+      description: |
+        Devuelve un festival propiedad de Eventos. Para incluir escenarios,
+        artistas u horarios, consulta al microservicio de Artista mediante
+        GET /horarios?id_festival={id_festival} y GET /artistas/{id_artista}.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Artista -> GET /horarios?id_festival={id_festival}
+        Eventos -> Artista -> GET /artistas/{id_artista}
       operationId: obtener_festival_por_id
-      security:
-        - HTTPBearer: []
       parameters:
         - name: id_festival
           in: path
@@ -488,6 +455,19 @@ paths:
       tags:
         - Festival
       summary: Actualiza los datos de un festival existente. Solo para el rol admin.
+      description: |
+        Actualiza un festival propiedad de Eventos. Antes, consulta al
+        microservicio de Usuario mediante GET /users para validar la identidad
+        y el rol de administrador. Si se modifican horarios, los actualiza en
+        Artista mediante PUT /horarios/{id_horario}.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
+
+        Comunicación SÍNCRONA de tipo COMANDO:
+
+        Eventos -> Artista -> PUT /horarios/{id_horario}
       operationId: actualizar_festival
       security:
         - HTTPBearer: []
@@ -522,6 +502,14 @@ paths:
       tags:
         - Festival
       summary: Eliminar un festival existente. Solo para el rol admin.
+      description: |
+        Elimina un festival propiedad de Eventos. Antes, consulta al
+        microservicio de Usuario mediante GET /users para validar la identidad
+        y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
       operationId: eliminar_festival
       security:
         - HTTPBearer: []
@@ -553,6 +541,7 @@ paths:
       tags:
         - Festival
       summary: Obtener el calendario de festivales
+      description: Devuelve fechas de festivales propiedad de Eventos; no requiere consultar otros microservicios.
       operationId: get_calendario
       responses:
         '200':
@@ -576,6 +565,15 @@ paths:
       tags:
         - Festival
       summary: Obtener listado de artistas de un festival
+      description: |
+        Eventos consulta al microservicio de Artista para obtener los artistas
+        asociados al festival mediante GET /horarios?id_festival={id_festival}
+        y obtiene sus datos mediante GET /artistas/{id_artista}.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Artista -> GET /horarios?id_festival={id_festival}
+        Eventos -> Artista -> GET /artistas/{id_artista}
       operationId: get_artistas
       parameters:
         - name: id_festival
@@ -601,6 +599,13 @@ paths:
       tags:
         - Festival
       summary: Obtener la escaleta, es decir horarios de un festival
+      description: |
+        Eventos consulta al microservicio de Artista, propietario de escenarios
+        y horarios, mediante GET /horarios?id_festival={id_festival}.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Artista -> GET /horarios?id_festival={id_festival}
       operationId: get_horarios
       parameters:
         - name: id_festival
@@ -619,7 +624,7 @@ paths:
                   horarios:
                     type: array
                     items:
-                      $ref: '#/components/schemas/Stage'
+                      $ref: '#/components/schemas/Horario'
         '404':
           description: Festival no encontrado
 
@@ -628,6 +633,15 @@ paths:
       tags:
         - Festival
       summary: Obtener los servicios de un festival
+      description: |
+        Eventos obtiene los espacios del festival mediante GET /espacios?id_festival={id_festival}
+        y, para cada espacio, consulta sus servicios mediante
+        GET /espacios/{id_espacio}/servicios en el microservicio de Espacios.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Espacios -> GET /espacios?id_festival={id_festival}
+        Eventos -> Espacios -> GET /espacios/{id_espacio}/servicios
       operationId: get_servicios
       parameters:
         - name: id_festival
@@ -655,6 +669,10 @@ paths:
       tags:
         - Festival
       summary: Obtener pases y precios del festival
+      description: |
+        Devuelve los pases y precios asociados al festival. Los pases son
+        propiedad de Eventos, por lo que no requiere consultar otros
+        microservicios.
       operationId: get_pases
       parameters:
         - name: id_festival
@@ -679,6 +697,16 @@ paths:
       tags:
         - Festival
       summary: Obtener los proveedores aprobados del evento
+      description: |
+        Obtiene los proveedores con alquiler aprobado. Eventos consulta los
+        espacios asociados al festival y sus alquileres en Espacios. Después,
+        obtiene los datos de los proveedores en Usuario.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Espacios -> GET /espacios?id_festival={id_festival}
+        Eventos -> Espacios -> GET /espacios/{id_espacio}/alquileres
+        Eventos -> Usuario -> GET /users/proveedores
       operationId: obtener_proveedores_del_evento
       parameters:
         - name: id_festival
@@ -710,6 +738,7 @@ paths:
       tags:
         - Festival
       summary: Buscar festivales por filtros (texto, fecha y ubicación)
+      description: Busca festivales, propiedad de Eventos; no requiere consultar otro microservicio.
       operationId: buscar_festivales
       parameters:
         - name: q
@@ -770,43 +799,6 @@ components:
         precio:
           type: number
           format: float
-
-    # ---------------------------------- Producto
-    Producto:
-      type: object
-      properties:
-        id_producto:
-          type: integer
-          format: int32
-        nombre:
-          type: string
-        tipo:
-          type: string
-          description: "Categoría o tipo de producto (ej. merch, camiseta, disco, etc.)"
-        precio:
-          type: number
-          format: float
-        disponibilidad:
-          type: boolean
-
-    ProductoRequest:
-      type: object
-      required:
-        - nombre
-        - tipo
-        - precio
-        - disponibilidad
-      properties:
-        nombre:
-          type: string
-        tipo:
-          type: string
-          description: "Categoría o tipo de producto (ej. merch, camiseta, disco, etc.)"
-        precio:
-          type: number
-          format: float
-        disponibilidad:
-          type: boolean
 
     # ---------------------------------- Entrada
     Entrada:
@@ -912,7 +904,7 @@ components:
         horarios:
           type: array
           items:
-            $ref: '#/components/schemas/Stage'
+            $ref: '#/components/schemas/Horario'
         patrocinadores:
           type: array
           items:
@@ -950,7 +942,7 @@ components:
         horarios:
           type: array
           items:
-            $ref: '#/components/schemas/Stage'
+            $ref: '#/components/schemas/Horario'
         id_patrocinador:
           type: string
           description: ID del usuario patrocinador asociado
@@ -986,7 +978,7 @@ components:
         nombre:
           type: string
 
-    # ---------------------------------- Horario y stage
+    # ---------------------------------- Horario
     Horario:
       type: object
       properties:
@@ -996,14 +988,6 @@ components:
         time:
           type: string
           example: 22:00 – 00:00
-
-    Stage:
-      type: object
-      properties:
         stage:
           type: string
           example: Main Stage
-        acts:
-          type: array
-          items:
-            $ref: '#/components/schemas/Horario'
