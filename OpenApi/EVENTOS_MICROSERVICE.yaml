@@ -7,8 +7,8 @@ info:
     Eventos se comunica con el microservicio responsable mediante una llamada
     síncrona de consulta o comando. Los límites documentados son Usuario
     (usuarios y proveedores), Artista (artistas, escenarios, horarios y
-    canciones), Espacios (espacios y alquileres), Productos (productos y
-    compras) y Utilidades (estadísticas y soporte).
+    canciones), Espacios (espacios y alquileres) y Utilidades (estadísticas
+    y soporte).
   version: 1.0.0
 servers:
   - url: /api
@@ -16,8 +16,6 @@ servers:
 tags:
   - name: Pases
     description: Operaciones relacionadas con los pases.
-  - name: Producto
-    description: Operaciones relacionadas con los productos.
   - name: Entrada
     description: Operaciones relacionadas con las entradas.
   - name: Festival
@@ -181,190 +179,6 @@ paths:
           description: Acceso denegado
         '404':
           description: Pase no encontrado
-
-  # ---------------------------------- Productos
-  /productos:
-    get:
-      tags:
-        - Producto
-      summary: Listado público de todos los productos disponibles.
-      description: >
-        Esta ruta funciona como fachada: Eventos solicita el catálogo al
-        microservicio de Productos, propietario de los productos, mediante
-        GET /productos.
-
-        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
-
-        Eventos -> Productos -> GET /productos
-      operationId: obtener_productos
-      responses:
-        '200':
-          description: Productos obtenidos correctamente
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Producto'
-
-    post:
-      tags:
-        - Producto
-      summary: Añade un nuevo producto. Solo para el rol admin.
-      description: >
-        Registra un producto en el microservicio de Productos mediante
-        POST /productos. Antes, Eventos consulta al microservicio de Usuario
-        mediante GET /users para validar la identidad y el rol de administrador.
-
-        Comunicación SÍNCRONA de tipo CONSULTA:
-
-        Eventos -> Usuario -> GET /users
-
-        Comunicación SÍNCRONA de tipo COMANDO:
-
-        Eventos -> Productos -> POST /productos
-      operationId: crear_producto
-      security:
-        - HTTPBearer: []
-      requestBody:
-        description: Objeto con los datos del nuevo producto.
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ProductoRequest'
-      responses:
-        '201':
-          description: Producto creado correctamente
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Producto'
-        '403':
-          description: Acceso denegado
-
-  /productos/{id_producto}:
-    get:
-      tags:
-        - Producto
-      summary: Obtener un producto específico por su ID.
-      description: >
-        Esta ruta funciona como fachada: Eventos consulta al microservicio de
-        Productos, propietario del producto, mediante GET
-        /productos/{id_producto}.
-
-        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
-
-        Eventos -> Productos -> GET /productos/{id_producto}
-      operationId: obtener_producto_por_id
-      parameters:
-        - name: id_producto
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int32
-          description: ID del producto a obtener
-      responses:
-        '200':
-          description: Detalles del producto obtenidos correctamente
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Producto'
-        '404':
-          description: Producto no encontrado
-
-    put:
-      tags:
-        - Producto
-      summary: Actualiza los datos de un producto existente. Solo para el rol admin.
-      description: >
-        Actualiza el producto en el microservicio de Productos mediante
-        PUT /productos/{id_producto}. Antes, Eventos consulta al microservicio
-        de Usuario mediante GET /users para validar la identidad y el rol de
-        administrador.
-
-        Comunicación SÍNCRONA de tipo CONSULTA:
-
-        Eventos -> Usuario -> GET /users
-
-        Comunicación SÍNCRONA de tipo COMANDO:
-
-        Eventos -> Productos -> PUT /productos/{id_producto}
-      operationId: actualizar_producto
-      security:
-        - HTTPBearer: []
-      parameters:
-        - name: id_producto
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int32
-          description: ID del producto a actualizar
-      requestBody:
-        description: Objeto con los datos actualizados del producto.
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ProductoRequest'
-      responses:
-        '200':
-          description: Producto actualizado correctamente
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Producto'
-        '403':
-          description: Acceso denegado
-        '404':
-          description: Producto no encontrado
-
-    delete:
-      tags:
-        - Producto
-      summary: Eliminar un producto existente. Solo para el rol admin.
-      description: >
-        Elimina el producto del microservicio de Productos mediante
-        DELETE /productos/{id_producto}. Antes, Eventos consulta al
-        microservicio de Usuario mediante GET /users para validar la identidad
-        y el rol de administrador.
-
-        Comunicación SÍNCRONA de tipo CONSULTA:
-
-        Eventos -> Usuario -> GET /users
-
-        Comunicación SÍNCRONA de tipo COMANDO:
-
-        Eventos -> Productos -> DELETE /productos/{id_producto}
-      operationId: eliminar_producto
-      security:
-        - HTTPBearer: []
-      parameters:
-        - name: id_producto
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int32
-          description: ID del producto a eliminar
-      responses:
-        '200':
-          description: Producto eliminado correctamente
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  mensaje:
-                    type: string
-                    example: Producto eliminado correctamente
-        '403':
-          description: Acceso denegado
-        '404':
-          description: Producto no encontrado
 
   # ---------------------------------- Entradas
   /entradas:
@@ -810,7 +624,7 @@ paths:
                   horarios:
                     type: array
                     items:
-                      $ref: '#/components/schemas/Stage'
+                      $ref: '#/components/schemas/Horario'
         '404':
           description: Festival no encontrado
 
@@ -857,8 +671,8 @@ paths:
       summary: Obtener pases y precios del festival
       description: >
         Devuelve los pases y precios asociados al festival. Los pases son
-        propiedad de Eventos, por lo que no se consulta al microservicio de
-        Productos.
+        propiedad de Eventos, por lo que no requiere consultar otros
+        microservicios.
       operationId: get_pases
       parameters:
         - name: id_festival
@@ -986,43 +800,6 @@ components:
           type: number
           format: float
 
-    # ---------------------------------- Producto
-    Producto:
-      type: object
-      properties:
-        id_producto:
-          type: integer
-          format: int32
-        nombre:
-          type: string
-        tipo:
-          type: string
-          description: "Categoría o tipo de producto (ej. merch, camiseta, disco, etc.)"
-        precio:
-          type: number
-          format: float
-        disponibilidad:
-          type: boolean
-
-    ProductoRequest:
-      type: object
-      required:
-        - nombre
-        - tipo
-        - precio
-        - disponibilidad
-      properties:
-        nombre:
-          type: string
-        tipo:
-          type: string
-          description: "Categoría o tipo de producto (ej. merch, camiseta, disco, etc.)"
-        precio:
-          type: number
-          format: float
-        disponibilidad:
-          type: boolean
-
     # ---------------------------------- Entrada
     Entrada:
         type: object
@@ -1127,7 +904,7 @@ components:
         horarios:
           type: array
           items:
-            $ref: '#/components/schemas/Stage'
+            $ref: '#/components/schemas/Horario'
         patrocinadores:
           type: array
           items:
@@ -1165,7 +942,7 @@ components:
         horarios:
           type: array
           items:
-            $ref: '#/components/schemas/Stage'
+            $ref: '#/components/schemas/Horario'
         id_patrocinador:
           type: string
           description: ID del usuario patrocinador asociado
@@ -1201,7 +978,7 @@ components:
         nombre:
           type: string
 
-    # ---------------------------------- Horario y stage
+    # ---------------------------------- Horario
     Horario:
       type: object
       properties:
@@ -1211,14 +988,6 @@ components:
         time:
           type: string
           example: 22:00 – 00:00
-
-    Stage:
-      type: object
-      properties:
         stage:
           type: string
           example: Main Stage
-        acts:
-          type: array
-          items:
-            $ref: '#/components/schemas/Horario'

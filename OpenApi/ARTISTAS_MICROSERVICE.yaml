@@ -16,13 +16,15 @@ tags:
 paths:
   # ---------------------------------- Artistas
   /artistas:
-    get: 
+    get:
       tags:
         - Artista
-      summary: Lista de artistas registrados en el sistema.
-      operationId: obtener_artista
-      security:
-        - HTTPBearer: []
+      summary: Listado público de artistas registrados en el sistema.
+      description: >
+        Consulta el catálogo de artistas propiedad del microservicio de Artista.
+        Esta información es pública y no requiere autenticación porque forma
+        parte del contenido general del festival.
+      operationId: obtener_artistas
       responses:
         '200':
           description: Artistas obtenidos con éxito
@@ -32,14 +34,22 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Artista'
-        '401':
-          description: No autorizado
         '500':
           description: Error interno del servidor
+
     post:
       tags:
         - Artista
       summary: Añade un nuevo artista. Solo administradores.
+      description: >
+        Registra un artista en el microservicio de Artista.
+
+        Antes de crearlo, Artista consulta al microservicio de Usuario mediante
+        GET /users para validar la identidad y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
       operationId: registrar_artista
       security:
         - HTTPBearer: []
@@ -69,15 +79,17 @@ paths:
           description: Acceso denegado.
         '500':
           description: Error interno del servidor
-  
+
   /artistas/{id_artista}:
     get:
       tags:
         - Artista
       summary: Obtiene un artista por su ID.
+      description: >
+        Consulta un artista propiedad del microservicio de Artista.
+        Esta lectura es pública y no requiere invocar otro microservicio,
+        porque los datos del artista están almacenados directamente en su dominio.
       operationId: obtener_artista_por_id
-      security:
-        - HTTPBearer: []
       parameters:
         - name: id_artista
           in: path
@@ -93,8 +105,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Artista'
-        '401':
-          description: No autorizado
         '404':
           description: Artista no encontrado
         '500':
@@ -104,6 +114,15 @@ paths:
       tags:
         - Artista
       summary: Actualiza los datos de un artista existente. Solo administradores.
+      description: >
+        Actualiza un artista propiedad del microservicio de Artista.
+
+        Antes de modificarlo, Artista consulta al microservicio de Usuario
+        mediante GET /users para validar la identidad y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
       operationId: actualizar_artista
       security:
         - HTTPBearer: []
@@ -148,6 +167,15 @@ paths:
       tags:
         - Artista
       summary: Elimina un artista existente. Solo administradores.
+      description: >
+        Elimina un artista propiedad del microservicio de Artista.
+
+        Antes de borrarlo, Artista consulta al microservicio de Usuario mediante
+        GET /users para validar la identidad y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
       operationId: eliminar_artista
       security:
         - HTTPBearer: []
@@ -183,10 +211,11 @@ paths:
     get:
       tags:
         - Cancion
-      summary: Listado de las canciones de un artista.
+      summary: Listado público de las canciones de un artista.
+      description: >
+        Consulta las canciones pertenecientes a un artista, propiedad del
+        microservicio de Artista. Es una lectura pública del catálogo del artista.
       operationId: obtener_canciones_por_artista
-      security:
-        - HTTPBearer: []
       parameters:
         - name: id_artista
           in: path
@@ -204,22 +233,21 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Cancion'
-        '401':
-          description: No autorizado
         '404':
           description: Artista no encontrado
-
-  # ---------------------------------- Canciones
         '500':
           description: Error interno del servidor
+
+  # ---------------------------------- Canciones
   /canciones:
     get:
       tags:
         - Cancion
-      summary: Listado canciones registradas.
-      operationId: obtener_cancion
-      security:
-        - HTTPBearer: []
+      summary: Listado público de canciones registradas.
+      description: >
+        Consulta el catálogo musical de Artista. Esta información es pública
+        porque forma parte del repertorio y la promoción del festival.
+      operationId: obtener_canciones
       responses:
         '200':
           description: Canciones obtenidas con éxito
@@ -229,8 +257,6 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Cancion'
-        '401':
-          description: No autorizado
         '500':
           description: Error interno del servidor
 
@@ -238,6 +264,15 @@ paths:
       tags:
         - Cancion
       summary: Añade una nueva canción a un artista. Solo administradores.
+      description: >
+        Registra una canción en el dominio de Artista.
+
+        Antes de crearlo, Artista consulta al microservicio de Usuario mediante
+        GET /users para validar la identidad y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
       operationId: registrar_cancion
       security:
         - HTTPBearer: []
@@ -271,9 +306,10 @@ paths:
       tags:
         - Cancion
       summary: Obtiene una canción por su ID.
+      description: >
+        Consulta una canción propiedad del microservicio de Artista.
+        Es una lectura pública del catálogo musical del festival.
       operationId: obtener_cancion_por_id
-      security:
-        - HTTPBearer: []
       parameters:
         - name: id_cancion
           in: path
@@ -289,8 +325,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Cancion'
-        '401':
-          description: No autorizado
         '404':
           description: Canción no encontrada
         '500':
@@ -300,6 +334,15 @@ paths:
       tags:
         - Cancion
       summary: Actualiza los datos de una canción existente. Solo administradores.
+      description: >
+        Actualiza una canción propiedad del microservicio de Artista.
+
+        Antes de modificarla, Artista consulta al microservicio de Usuario
+        mediante GET /users para validar la identidad y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
       operationId: actualizar_cancion
       security:
         - HTTPBearer: []
@@ -340,6 +383,15 @@ paths:
       tags:
         - Cancion
       summary: Elimina una canción existente. Solo administradores.
+      description: >
+        Elimina una canción propiedad del microservicio de Artista.
+
+        Antes de borrarla, Artista consulta al microservicio de Usuario mediante
+        GET /users para validar la identidad y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
       operationId: eliminar_cancion
       security:
         - HTTPBearer: []
@@ -368,18 +420,27 @@ paths:
           description: Acceso denegado
         '404':
           description: Canción no encontrada
-
-  # ---------------------------------- Horarios
         '500':
           description: Error interno del servidor
+
+  # ---------------------------------- Horarios
   /horarios:
     get:
       tags:
         - Horario
-      summary: Listado de horarios (cartelera). Se puede filtrar por festival y zona asignada. Solo administradores.
+      summary: Listado público de horarios del cartelera del festival.
+      description: >
+        Consulta la programación de artistas y espacios del festival.
+        Es una lectura pública del catálogo del evento, pero este microservicio
+        puede complementar la información consultando a Eventos y Espacios para
+        completar festival y ubicación.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Eventos -> GET /festivales
+
+        Artista -> Espacios -> GET /espacios
       operationId: obtener_horarios
-      security:
-        - HTTPBearer: []
       parameters:
         - name: id_festival
           in: query
@@ -404,8 +465,6 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Horario'
-        '401':
-          description: No autorizado
         '500':
           description: Error interno del servidor
 
@@ -413,6 +472,21 @@ paths:
       tags:
         - Horario
       summary: Registra un nuevo horario (cartelera). Solo administradores.
+      description: >
+        Registra un horario en el microservicio de Artista.
+
+        Antes de crearlo, Artista valida la identidad y el rol de administrador
+        consultando al microservicio de Usuario mediante GET /users.
+        Además, puede comprobar la existencia del festival y del espacio con
+        llamadas a Eventos y Espacios.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
+
+        Artista -> Eventos -> GET /festivales/{id_festival}
+
+        Artista -> Espacios -> GET /espacios/{id_espacio}
       operationId: registrar_horario
       security:
         - HTTPBearer: []
@@ -446,9 +520,12 @@ paths:
       tags:
         - Horario
       summary: Obtiene un horario por su ID.
+      description: >
+        Consulta un horario concreto de la programación del festival.
+        Es una lectura pública de la cartelera del evento, aunque el cliente
+        puede completar la información con otros dominios si necesita detalles
+        adicionales del espacio o del festival.
       operationId: obtener_horario_por_id
-      security:
-        - HTTPBearer: []
       parameters:
         - name: id_horario
           in: path
@@ -464,8 +541,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Horario'
-        '401':
-          description: No autorizado
         '404':
           description: Horario no encontrado
         '500':
@@ -475,6 +550,21 @@ paths:
       tags:
         - Horario
       summary: Actualiza los datos de un horario existente. Solo administradores.
+      description: >
+        Actualiza un horario propiedad del microservicio de Artista.
+
+        Antes de modificarlo, Artista valida la identidad y el rol de
+        administrador consultando al microservicio de Usuario mediante
+        GET /users. También puede verificar la existencia del festival y el
+        espacio consultando a Eventos y Espacios.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
+
+        Artista -> Eventos -> GET /festivales/{id_festival}
+
+        Artista -> Espacios -> GET /espacios/{id_espacio}
       operationId: actualizar_horario
       security:
         - HTTPBearer: []
@@ -515,6 +605,16 @@ paths:
       tags:
         - Horario
       summary: Elimina un horario existente. Solo administradores.
+      description: >
+        Elimina un horario propiedad del microservicio de Artista.
+
+        Antes de borrarlo, Artista valida la identidad y el rol de
+        administrador consultando al microservicio de Usuario mediante
+        GET /users.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
       operationId: eliminar_horario
       security:
         - HTTPBearer: []
@@ -563,6 +663,7 @@ components:
         - id_festival
         - id_espacio
         - id_artista
+        - stage
         - hora
       properties:
         id_horario:
@@ -580,16 +681,21 @@ components:
           type: integer
           format: int32
           description: ID del artista asignado al horario
+        stage:
+          type: string
+          description: Nombre del stage asociado al horario
+          example: "Main Stage"
         hora:
           type: string
           example: "19:30"
-    
+
     HorarioRequest:
       type: object
       required:
         - id_festival
         - id_espacio
         - id_artista
+        - stage
         - hora
       properties:
         id_festival:
@@ -601,6 +707,10 @@ components:
         id_artista:
           type: integer
           format: int32
+        stage:
+          type: string
+          description: Nombre del stage asociado al horario
+          example: "Main Stage"
         hora:
           type: string
           example: "19:30"
