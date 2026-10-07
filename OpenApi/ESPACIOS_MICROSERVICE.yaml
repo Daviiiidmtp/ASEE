@@ -1,7 +1,13 @@
 openapi: 3.0.3
 info:
   title: Microservicio de Gestión de Espacios
-  description: API para gestionar espacios de festival, alquileres comerciales y servicios de instalación.
+  description: |
+    API del microservicio de Espacios, propietario de los espacios físicos,
+    sus servicios de instalación y las solicitudes de alquiler. Cuando una
+    operación necesita datos propiedad de otro dominio, Espacios se comunica
+    con el microservicio responsable mediante una llamada síncrona de consulta
+    o comando. Los límites documentados son Usuario (usuarios y proveedores)
+    y Eventos (festivales).
   version: 1.0.0
 servers:
   - url: /api
@@ -18,6 +24,14 @@ paths:
     get:
       tags: [Espacios]
       summary: Buscar espacios disponibles
+      description: |
+        Consulta el catálogo público de espacios, propiedad del microservicio de
+        Espacios. Al filtrar por festival, consulta los datos del festival en
+        Eventos.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Eventos -> GET /festivales
       operationId: buscar_espacios
       parameters:
         - $ref: '#/components/parameters/Tipo'
@@ -48,6 +62,16 @@ paths:
     post:
       tags: [Espacios]
       summary: Crear un espacio
+      description: |
+        Registra un espacio en el microservicio de Espacios. Antes de crearlo,
+        valida la identidad y los permisos del usuario en Usuario, y comprueba
+        el festival asociado en Eventos.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
+
+        Espacios -> Eventos -> GET /festivales/{id_festival}
       operationId: crear_espacio
       security:
         - HTTPBearer: []
@@ -75,6 +99,10 @@ paths:
     get:
       tags: [Espacios]
       summary: Obtener un espacio por su identificador
+      description: |
+        Consulta un espacio propiedad del microservicio de Espacios. La
+        información se obtiene de este dominio y no requiere consultar otros
+        microservicios.
       operationId: obtener_espacio
       responses:
         '200':
@@ -89,6 +117,16 @@ paths:
     put:
       tags: [Espacios]
       summary: Actualizar un espacio
+      description: |
+        Actualiza un espacio propiedad de Espacios. Antes de modificarlo,
+        valida la identidad y los permisos del usuario en Usuario, y comprueba
+        el festival asociado en Eventos.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
+
+        Espacios -> Eventos -> GET /festivales/{id_festival}
       operationId: actualizar_espacio
       security:
         - HTTPBearer: []
@@ -113,6 +151,13 @@ paths:
     delete:
       tags: [Espacios]
       summary: Eliminar un espacio
+      description: |
+        Elimina un espacio propiedad del microservicio de Espacios. Antes de
+        borrarlo, valida la identidad y los permisos del usuario en Usuario.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
       operationId: eliminar_espacio
       security:
         - HTTPBearer: []
@@ -128,6 +173,10 @@ paths:
     get:
       tags: [Servicios]
       summary: Obtener los servicios de un espacio
+      description: |
+        Consulta los servicios asociados a un espacio. Estos datos pertenecen
+        al microservicio de Espacios y no requieren consultar otros
+        microservicios.
       operationId: obtener_servicios_espacio
       responses:
         '200':
@@ -144,6 +193,14 @@ paths:
     post:
       tags: [Servicios]
       summary: Asociar un servicio a un espacio
+      description: |
+        Asocia un servicio al espacio en el microservicio de Espacios. Antes de
+        modificar los datos, valida la identidad y los permisos del usuario en
+        Usuario.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
       operationId: asociar_servicio_espacio
       security:
         - HTTPBearer: []
@@ -169,6 +226,16 @@ paths:
     post:
       tags: [Alquileres]
       summary: Solicitar el alquiler de un espacio
+      description: |
+        Registra una solicitud de alquiler en Espacios. Antes de crearla,
+        valida la identidad y los datos del proveedor en Usuario, y comprueba
+        el festival asociado en Eventos.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
+
+        Espacios -> Eventos -> GET /festivales/{id_festival}
       operationId: solicitar_alquiler
       security:
         - HTTPBearer: []
@@ -199,6 +266,13 @@ paths:
     get:
       tags: [Alquileres]
       summary: Consultar los alquileres de un espacio
+      description: |
+        Consulta los alquileres asociados a un espacio, propiedad de Espacios.
+        La operación valida la identidad y los permisos del usuario en Usuario.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
       operationId: obtener_alquileres_espacio
       security:
         - HTTPBearer: []
@@ -226,6 +300,13 @@ paths:
     get:
       tags: [Alquileres]
       summary: Obtener una solicitud de alquiler
+      description: |
+        Consulta una solicitud de alquiler propiedad de Espacios. Antes de
+        devolverla, valida la identidad y los permisos del usuario en Usuario.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
       operationId: obtener_alquiler
       security:
         - HTTPBearer: []
@@ -248,6 +329,14 @@ paths:
     patch:
       tags: [Alquileres]
       summary: Actualizar el estado de un alquiler
+      description: |
+        Actualiza el estado de una solicitud de alquiler propiedad de Espacios.
+        Antes de modificarla, valida la identidad y los permisos del usuario en
+        Usuario.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
       operationId: actualizar_estado_alquiler
       security:
         - HTTPBearer: []
@@ -279,6 +368,13 @@ paths:
     get:
       tags: [Alquileres]
       summary: Obtener los alquileres de un proveedor
+      description: |
+        Consulta los alquileres asociados al proveedor en Espacios. Valida la
+        identidad del solicitante y obtiene los datos del proveedor en Usuario.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
       operationId: obtener_alquileres_proveedor
       security:
         - HTTPBearer: []
