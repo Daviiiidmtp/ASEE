@@ -72,8 +72,6 @@ paths:
           $ref: '#/components/responses/DatosInvalidos'
         '401':
           $ref: '#/components/responses/NoAutorizado'
-        '403':
-          $ref: '#/components/responses/Prohibido'
         '500':
           $ref: '#/components/responses/ErrorInterno'
 
@@ -128,8 +126,6 @@ paths:
           $ref: '#/components/responses/DatosInvalidos'
         '401':
           $ref: '#/components/responses/NoAutorizado'
-        '403':
-          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/ProductoNoEncontrado'
         '500':
@@ -153,8 +149,6 @@ paths:
           description: Producto eliminado correctamente.
         '401':
           $ref: '#/components/responses/NoAutorizado'
-        '403':
-          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/ProductoNoEncontrado'
         '500':
@@ -184,8 +178,6 @@ paths:
                 $ref: '#/components/schemas/CarritoResponse'
         '401':
           $ref: '#/components/responses/NoAutorizado'
-        '403':
-          $ref: '#/components/responses/Prohibido'
         '500':
           $ref: '#/components/responses/ErrorInterno'
 
@@ -221,8 +213,6 @@ paths:
           $ref: '#/components/responses/DatosInvalidos'
         '401':
           $ref: '#/components/responses/NoAutorizado'
-        '403':
-          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/ProductoNoEncontrado'
         '500':
@@ -269,8 +259,6 @@ paths:
           $ref: '#/components/responses/DatosInvalidos'
         '401':
           $ref: '#/components/responses/NoAutorizado'
-        '403':
-          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/ProductoNoEncontrado'
         '500':
@@ -298,8 +286,6 @@ paths:
                 $ref: '#/components/schemas/CarritoResponse'
         '401':
           $ref: '#/components/responses/NoAutorizado'
-        '403':
-          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/ProductoNoEncontrado'
         '500':
@@ -357,8 +343,6 @@ paths:
           $ref: '#/components/responses/DatosInvalidos'
         '401':
           $ref: '#/components/responses/NoAutorizado'
-        '403':
-          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/ProductoNoEncontrado'
         '500':
@@ -390,8 +374,6 @@ components:
       description: Solicitud incorrecta.
     NoAutorizado:
       description: No autorizado.
-    Prohibido:
-      description: Prohibido.
     ProductoNoEncontrado:
       description: No encontrado.
     CarritoNoEncontrado:

@@ -13,6 +13,7 @@ class ProductoDAO:
         finally:
             db.close() # Cerramos siempre la conexión
     
+    ####ESTA FUNCION NO SE USA, ESTA DUPLICADA CON reducir_stock.!!!
     def ejecutar_compra(self, id_prod: str, cantidad: int) -> bool:
         
         db = SessionLocal()
