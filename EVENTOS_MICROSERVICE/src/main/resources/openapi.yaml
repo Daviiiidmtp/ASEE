@@ -1,0 +1,1213 @@
+openapi: 3.0.3
+info:
+  description: |
+    API del microservicio de Eventos, propietario de festivales, pases y
+    entradas. Cuando una operación necesita datos propiedad de otro dominio,
+    Eventos se comunica con el microservicio responsable mediante una llamada
+    síncrona de consulta o comando. Los límites documentados son Usuario
+    (usuarios y proveedores), Artista (artistas, escenarios, horarios y
+    canciones), Espacios (espacios y alquileres) y Utilidades (estadísticas
+    y soporte).
+  title: API del Microservicio de Eventos
+  version: 1.0.0
+servers:
+- description: Es la URI base
+  url: /api
+tags:
+- description: Operaciones relacionadas con los pases.
+  name: Pases
+- description: Operaciones relacionadas con las entradas.
+  name: Entrada
+- description: Consulta y gestión de festivales.
+  name: Festival
+- description: Búsqueda de música de artistas del festival en YouTube.
+  name: YouTube
+paths:
+  /pases:
+    get:
+      description: "Consulta los pases disponibles, propiedad del microservicio de\
+        \ Eventos."
+      operationId: obtener_pases
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Pase"
+                type: array
+          description: Pases obtenidos correctamente
+      summary: Listado público de los pases disponibles para los festivales.
+      tags:
+      - Pases
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Pases
+    post:
+      description: |
+        Crea un pase, propiedad de Eventos.
+
+        Antes de crearlo, Eventos consulta al microservicio de Usuario mediante
+        GET /users para validar la identidad y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
+      operationId: crear_pase
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaseRequest"
+        description: Objeto con los datos del nuevo pase
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pase"
+          description: Pase creado correctamente
+        "403":
+          description: Acceso denegado (Requiere permisos de Administrador)
+      security:
+      - HTTPBearer: []
+      summary: Añade un nuevo pase a un festival. Solo para el rol admin.
+      tags:
+      - Pases
+      x-content-type: application/json
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Pases
+  /pases/{id_pase}:
+    delete:
+      description: |
+        Elimina un pase propiedad de Eventos. Eventos consulta al
+        microservicio de Usuario mediante GET /users para validar la identidad
+        y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
+      operationId: eliminar_pase
+      parameters:
+      - description: ID del pase a eliminar
+        explode: false
+        in: path
+        name: id_pase
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/eliminar_pase_200_response"
+          description: Pase eliminado correctamente
+        "403":
+          description: Acceso denegado
+        "404":
+          description: Pase no encontrado
+      security:
+      - HTTPBearer: []
+      summary: Eliminar un pase existente. Solo para el rol admin.
+      tags:
+      - Pases
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Pases
+    get:
+      description: Consulta un pase propiedad de Eventos; no requiere invocar otro
+        microservicio.
+      operationId: obtener_pase_por_id
+      parameters:
+      - description: ID del pase a obtener
+        explode: false
+        in: path
+        name: id_pase
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pase"
+          description: Detalles del pase obtenidos correctamente
+        "404":
+          description: Pase no encontrado
+      summary: Obtener un pase específico por su ID.
+      tags:
+      - Pases
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Pases
+    put:
+      description: |
+        Actualiza un pase propiedad de Eventos. Eventos consulta al
+        microservicio de Usuario mediante GET /users para validar la identidad
+        y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
+      operationId: actualizar_pase
+      parameters:
+      - description: ID del pase a actualizar
+        explode: false
+        in: path
+        name: id_pase
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaseRequest"
+        description: Objeto con los datos actualizados del pase.
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pase"
+          description: Pase actualizado correctamente
+        "403":
+          description: Acceso denegado
+        "404":
+          description: Pase no encontrado
+      security:
+      - HTTPBearer: []
+      summary: Actualiza los datos de un pase existente. Solo para el rol admin.
+      tags:
+      - Pases
+      x-content-type: application/json
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Pases
+  /entradas:
+    get:
+      description: |
+        Las entradas pertenecen a Eventos. Eventos consulta al microservicio
+        de Usuario mediante GET /users para validar la identidad y el rol de
+        administrador antes de devolverlas.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
+      operationId: obtener_entradas
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Entrada"
+                type: array
+          description: Entradas obtenidas correctamente
+        "403":
+          description: Acceso denegado (Requiere permisos de Administrador)
+      security:
+      - HTTPBearer: []
+      summary: Listado de todas las entradas. Solo para el rol admin.
+      tags:
+      - Entrada
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Entrada
+    post:
+      description: |
+        Crea una entrada, propiedad de Eventos. Antes de completar la compra,
+        Eventos consulta al microservicio de Usuario mediante GET /users para
+        comprobar la identidad y el estado del comprador. El festival y el pase
+        son propiedad de Eventos y se consultan localmente.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
+      operationId: crear_entrada
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EntradaRequest"
+        description: Objeto con los datos de la nueva entrada.
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Entrada"
+          description: Entrada creada correctamente
+        "403":
+          description: Acceso denegado
+      security:
+      - HTTPBearer: []
+      summary: Crear una nueva entrada.
+      tags:
+      - Entrada
+      x-content-type: application/json
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Entrada
+  /entradas/{id_entrada}:
+    delete:
+      description: |
+        Elimina una entrada propiedad de Eventos. Eventos consulta al
+        microservicio de Usuario mediante GET /users para validar la identidad
+        y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
+      operationId: eliminar_entrada
+      parameters:
+      - description: ID de la entrada a eliminar
+        explode: false
+        in: path
+        name: id_entrada
+        required: true
+        schema:
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/eliminar_entrada_200_response"
+          description: Entrada eliminada correctamente
+        "403":
+          description: Acceso denegado
+        "404":
+          description: Entrada no encontrada
+      security:
+      - HTTPBearer: []
+      summary: Eliminar una entrada existente. Solo para el rol admin.
+      tags:
+      - Entrada
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Entrada
+    get:
+      description: |
+        Devuelve una entrada propiedad de Eventos. Para validar al usuario
+        solicitante y resolver los datos del comprador, Eventos consulta al
+        microservicio de Usuario mediante GET /users.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
+      operationId: obtener_entrada_por_id
+      parameters:
+      - description: ID de la entrada a obtener
+        explode: false
+        in: path
+        name: id_entrada
+        required: true
+        schema:
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Entrada"
+          description: Detalles de la entrada obtenidos correctamente
+        "404":
+          description: Entrada no encontrada
+      security:
+      - HTTPBearer: []
+      summary: Obtener una entrada específica por su ID.
+      tags:
+      - Entrada
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Entrada
+    put:
+      description: |
+        Actualiza una entrada propiedad de Eventos. Eventos consulta al
+        microservicio de Usuario mediante GET /users para validar la identidad
+        y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
+      operationId: actualizar_entrada
+      parameters:
+      - description: ID de la entrada a actualizar
+        explode: false
+        in: path
+        name: id_entrada
+        required: true
+        schema:
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EntradaRequest"
+        description: Objeto con los datos actualizados de la entrada.
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Entrada"
+          description: Entrada actualizada correctamente
+        "403":
+          description: Acceso denegado
+        "404":
+          description: Entrada no encontrada
+      security:
+      - HTTPBearer: []
+      summary: Actualiza los datos de una entrada existente. Solo para el rol admin.
+      tags:
+      - Entrada
+      x-content-type: application/json
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Entrada
+  /festivales:
+    get:
+      description: |
+        Devuelve festivales propiedad de Eventos. Si la respuesta incluye
+        escenarios, artistas u horarios, Eventos consulta al microservicio de
+        Artista mediante GET /horarios y, cuando necesita los datos del artista,
+        GET /artistas/{id_artista}.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Artista -> GET /horarios
+        Eventos -> Artista -> GET /artistas/{id_artista}
+      operationId: obtener_festivales
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Festival"
+                type: array
+          description: Lista de festivales obtenida correctamente
+      summary: Listado de todos los festivales.
+      tags:
+      - Festival
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Festival
+    post:
+      description: |
+        Crea un festival propiedad de Eventos. Antes, consulta al microservicio
+        de Usuario mediante GET /users para validar la identidad y el rol de
+        administrador. Si la solicitud incluye horarios, Eventos los registra
+        en Artista mediante POST /horarios.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
+
+        Comunicación SÍNCRONA de tipo COMANDO:
+
+        Eventos -> Artista -> POST /horarios
+      operationId: crear_festival
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FestivalRequest"
+        description: Objeto con los datos del nuevo festival.
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Festival"
+          description: Festival creado correctamente
+        "403":
+          description: Acceso denegado
+      security:
+      - HTTPBearer: []
+      summary: Crear un nuevo festival. Solo para el rol admin.
+      tags:
+      - Festival
+      x-content-type: application/json
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Festival
+  /festivales/{id_festival}:
+    delete:
+      description: |
+        Elimina un festival propiedad de Eventos. Antes, consulta al
+        microservicio de Usuario mediante GET /users para validar la identidad
+        y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
+      operationId: eliminar_festival
+      parameters:
+      - description: ID del festival a eliminar
+        explode: false
+        in: path
+        name: id_festival
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/eliminar_festival_200_response"
+          description: Festival eliminado correctamente
+        "403":
+          description: Acceso denegado
+        "404":
+          description: Festival no encontrado
+      security:
+      - HTTPBearer: []
+      summary: Eliminar un festival existente. Solo para el rol admin.
+      tags:
+      - Festival
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Festival
+    get:
+      description: |
+        Devuelve un festival propiedad de Eventos. Para incluir escenarios,
+        artistas u horarios, consulta al microservicio de Artista mediante
+        GET /horarios?id_festival={id_festival} y GET /artistas/{id_artista}.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Artista -> GET /horarios?id_festival={id_festival}
+        Eventos -> Artista -> GET /artistas/{id_artista}
+      operationId: obtener_festival_por_id
+      parameters:
+      - description: ID del festival a obtener
+        explode: false
+        in: path
+        name: id_festival
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Festival"
+          description: Detalles del festival obtenidos correctamente
+        "404":
+          description: Festival no encontrado
+      summary: Obtener un festival específico por su ID.
+      tags:
+      - Festival
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Festival
+    put:
+      description: |
+        Actualiza un festival propiedad de Eventos. Antes, consulta al
+        microservicio de Usuario mediante GET /users para validar la identidad
+        y el rol de administrador. Si se modifican horarios, los actualiza en
+        Artista mediante PUT /horarios/{id_horario}.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
+
+        Comunicación SÍNCRONA de tipo COMANDO:
+
+        Eventos -> Artista -> PUT /horarios/{id_horario}
+      operationId: actualizar_festival
+      parameters:
+      - description: ID del festival a actualizar
+        explode: false
+        in: path
+        name: id_festival
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FestivalRequest"
+        description: Objeto con los datos actualizados del festival.
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Festival"
+          description: Festival actualizado correctamente
+        "403":
+          description: Acceso denegado
+        "404":
+          description: Festival no encontrado
+      security:
+      - HTTPBearer: []
+      summary: Actualiza los datos de un festival existente. Solo para el rol admin.
+      tags:
+      - Festival
+      x-content-type: application/json
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Festival
+  /festivales/calendario:
+    get:
+      description: Devuelve fechas de festivales propiedad de Eventos; no requiere
+        consultar otros microservicios.
+      operationId: get_calendario
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/get_calendario_200_response_inner"
+                type: array
+          description: Calendario obtenido correctamente
+      summary: Obtener el calendario de festivales
+      tags:
+      - Festival
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Festival
+  /festivales/{id_festival}/artistas:
+    get:
+      description: |
+        Eventos consulta al microservicio de Artista para obtener los artistas
+        asociados al festival mediante GET /horarios?id_festival={id_festival}
+        y obtiene sus datos mediante GET /artistas/{id_artista}.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Artista -> GET /horarios?id_festival={id_festival}
+        Eventos -> Artista -> GET /artistas/{id_artista}
+      operationId: get_artistas
+      parameters:
+      - description: ID del festival
+        explode: false
+        in: path
+        name: id_festival
+        required: true
+        schema:
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/ArtistaResumeResponse"
+                type: array
+          description: Lista de artistas obtenida correctamente
+        "404":
+          description: Festival no encontrado
+      summary: Obtener listado de artistas de un festival
+      tags:
+      - Festival
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Festival
+  /festivales/{id_festival}/horarios:
+    get:
+      description: |
+        Eventos consulta al microservicio de Artista, propietario de escenarios
+        y horarios, mediante GET /horarios?id_festival={id_festival}.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Artista -> GET /horarios?id_festival={id_festival}
+      operationId: get_horarios
+      parameters:
+      - explode: false
+        in: path
+        name: id_festival
+        required: true
+        schema:
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/get_horarios_200_response"
+          description: Horarios del festival obtenidos
+        "404":
+          description: Festival no encontrado
+      summary: "Obtener la escaleta, es decir horarios de un festival"
+      tags:
+      - Festival
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Festival
+  /festivales/{id_festival}/servicios:
+    get:
+      description: |
+        Eventos obtiene los espacios del festival mediante GET /espacios?id_festival={id_festival}
+        y, para cada espacio, consulta sus servicios mediante
+        GET /espacios/{id_espacio}/servicios en el microservicio de Espacios.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Espacios -> GET /espacios?id_festival={id_festival}
+        Eventos -> Espacios -> GET /espacios/{id_espacio}/servicios
+      operationId: get_servicios
+      parameters:
+      - explode: false
+        in: path
+        name: id_festival
+        required: true
+        schema:
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/get_servicios_200_response"
+          description: Servicios del festival obtenidos
+        "404":
+          description: Festival no encontrado
+      summary: Obtener los servicios de un festival
+      tags:
+      - Festival
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Festival
+  /festivales/{id_festival}/pases:
+    get:
+      description: |
+        Devuelve los pases y precios asociados al festival. Los pases son
+        propiedad de Eventos, por lo que no requiere consultar otros
+        microservicios.
+      operationId: get_pases
+      parameters:
+      - explode: false
+        in: path
+        name: id_festival
+        required: true
+        schema:
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Pase"
+                type: array
+          description: Pases y precios obtenidos correctamente
+        "404":
+          description: Festival no encontrado
+      summary: Obtener pases y precios del festival
+      tags:
+      - Festival
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Festival
+  /festivales/{id_festival}/proveedores:
+    get:
+      description: |
+        Obtiene los proveedores con alquiler aprobado. Eventos consulta los
+        espacios asociados al festival y sus alquileres en Espacios. Después,
+        obtiene los datos de los proveedores en Usuario.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Espacios -> GET /espacios?id_festival={id_festival}
+        Eventos -> Espacios -> GET /espacios/{id_espacio}/alquileres
+        Eventos -> Usuario -> GET /users/proveedores
+      operationId: obtener_proveedores_del_evento
+      parameters:
+      - explode: false
+        in: path
+        name: id_festival
+        required: true
+        schema:
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/obtener_proveedores_del_evento_200_response_inner"
+                type: array
+          description: Proveedores obtenidos correctamente
+      summary: Obtener los proveedores aprobados del evento
+      tags:
+      - Festival
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Festival
+  /festivales/busqueda:
+    get:
+      description: "Busca festivales, propiedad de Eventos; no requiere consultar\
+        \ otro microservicio."
+      operationId: buscar_festivales
+      parameters:
+      - description: Texto de búsqueda
+        explode: true
+        in: query
+        name: q
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: Fecha de búsqueda
+        explode: true
+        in: query
+        name: fecha
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: Ubicación de búsqueda
+        explode: true
+        in: query
+        name: ubicacion
+        required: false
+        schema:
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Festival"
+                type: array
+          description: Lista de festivales que coinciden con la búsqueda
+      summary: "Buscar festivales por filtros (texto, fecha y ubicación)"
+      tags:
+      - Festival
+      x-accepts:
+      - application/json
+      x-tags:
+      - tag: Festival
+components:
+  schemas:
+    Pase:
+      example:
+        id_pase: 0
+        nombre: nombre
+        precio: 6.0274563
+      properties:
+        id_pase:
+          format: int32
+          type: integer
+        nombre:
+          type: string
+        precio:
+          format: float
+          type: number
+      type: object
+    PaseRequest:
+      example:
+        nombre: nombre
+        precio: 0.8008282
+      properties:
+        nombre:
+          type: string
+        precio:
+          format: float
+          type: number
+      required:
+      - nombre
+      - precio
+      type: object
+    Entrada:
+      example:
+        id_entrada: entrada-test-001
+        id_festival: evento-belgium
+        evento: Subsonic Belgium
+        fecha: 18 – 27 Julio 2026
+        lugar: "Dreamville Grounds, Boom"
+        tipo: Weekend Pass
+        precio: 199.0
+        estado: activa
+        comprador_nombre: David García López
+        comprador_email: cliente@subsonic.com
+        codigo_qr: QR-BE2026-001
+        solicitud_cancelacion: false
+      properties:
+        id_entrada:
+          example: entrada-test-001
+          type: string
+        id_festival:
+          example: evento-belgium
+          type: string
+        evento:
+          example: Subsonic Belgium
+          type: string
+        fecha:
+          example: 18 – 27 Julio 2026
+          type: string
+        lugar:
+          example: "Dreamville Grounds, Boom"
+          type: string
+        tipo:
+          example: Weekend Pass
+          type: string
+        precio:
+          example: 199.0
+          format: float
+          type: number
+        estado:
+          example: activa
+          type: string
+        comprador_nombre:
+          example: David García López
+          type: string
+        comprador_email:
+          example: cliente@subsonic.com
+          format: email
+          type: string
+        codigo_qr:
+          example: QR-BE2026-001
+          type: string
+        solicitud_cancelacion:
+          example: false
+          type: boolean
+      type: object
+    EntradaRequest:
+      example:
+        id_festival: id_festival
+        evento: evento
+        fecha: fecha
+        lugar: lugar
+        tipo: tipo
+        precio: 0.8008282
+        estado: estado
+        comprador_nombre: comprador_nombre
+        comprador_email: comprador_email
+        solicitud_cancelacion: false
+      properties:
+        id_festival:
+          description: ID del festival asociado
+          type: string
+        evento:
+          type: string
+        fecha:
+          type: string
+        lugar:
+          type: string
+        tipo:
+          type: string
+        precio:
+          format: float
+          type: number
+        estado:
+          description: "Estado de la entrada (ej. activa, cancelada)"
+          type: string
+        comprador_nombre:
+          type: string
+        comprador_email:
+          format: email
+          type: string
+        solicitud_cancelacion:
+          default: false
+          type: boolean
+      required:
+      - comprador_email
+      - comprador_nombre
+      - evento
+      - fecha
+      - id_festival
+      - lugar
+      - precio
+      - tipo
+      type: object
+    Festival:
+      example:
+        id_festival: 0
+        nombre_evento: nombre_evento
+        fecha_inicio: 2000-01-23T04:56:07.000+00:00
+        fecha_fin: 2000-01-23T04:56:07.000+00:00
+        ubicacion: ubicacion
+        espacios_utilizados: espacios_utilizados
+        horarios:
+        - artist: Martin Garrix
+          time: 22:00 – 00:00
+          stage: Main Stage
+        - artist: Martin Garrix
+          time: 22:00 – 00:00
+          stage: Main Stage
+        patrocinadores:
+        - Nombre de marca
+        - Nombre de marca
+        descripcion: descripcion
+        url_imagen: url_imagen
+        pases:
+        - id_pase: 0
+          nombre: nombre
+          precio: 6.0274563
+        - id_pase: 0
+          nombre: nombre
+          precio: 6.0274563
+      properties:
+        id_festival:
+          format: int32
+          type: integer
+        nombre_evento:
+          type: string
+        fecha_inicio:
+          format: date-time
+          type: string
+        fecha_fin:
+          format: date-time
+          type: string
+        ubicacion:
+          type: string
+        espacios_utilizados:
+          type: string
+        horarios:
+          items:
+            $ref: "#/components/schemas/Horario"
+          type: array
+        patrocinadores:
+          items:
+            example: Nombre de marca
+            type: string
+          type: array
+        descripcion:
+          type: string
+        url_imagen:
+          type: string
+        pases:
+          items:
+            $ref: "#/components/schemas/Pase"
+          type: array
+      type: object
+    FestivalRequest:
+      example:
+        nombre_evento: nombre_evento
+        fecha_inicio: 2000-01-23T04:56:07.000+00:00
+        fecha_fin: 2000-01-23T04:56:07.000+00:00
+        ubicacion: ubicacion
+        espacios_utilizados: espacios_utilizados
+        horarios:
+        - artist: Martin Garrix
+          time: 22:00 – 00:00
+          stage: Main Stage
+        - artist: Martin Garrix
+          time: 22:00 – 00:00
+          stage: Main Stage
+        id_patrocinador: id_patrocinador
+        descripcion: descripcion
+        url_imagen: url_imagen
+        ids_pases:
+        - 0
+        - 0
+      properties:
+        nombre_evento:
+          type: string
+        fecha_inicio:
+          format: date-time
+          type: string
+        fecha_fin:
+          format: date-time
+          type: string
+        ubicacion:
+          type: string
+        espacios_utilizados:
+          type: string
+        horarios:
+          items:
+            $ref: "#/components/schemas/Horario"
+          type: array
+        id_patrocinador:
+          description: ID del usuario patrocinador asociado
+          type: string
+        descripcion:
+          type: string
+        url_imagen:
+          type: string
+        ids_pases:
+          description: Lista de IDs de los pases asociados al festival
+          items:
+            format: int32
+            type: integer
+          type: array
+      required:
+      - fecha_fin
+      - fecha_inicio
+      - nombre_evento
+      - ubicacion
+      type: object
+    Usuario:
+      properties:
+        nombre:
+          type: string
+        apellidos:
+          type: string
+        email:
+          format: email
+          type: string
+      type: object
+    ArtistaResumeResponse:
+      example:
+        id: 0
+        nombre: nombre
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+      type: object
+    Horario:
+      example:
+        artist: Martin Garrix
+        time: 22:00 – 00:00
+        stage: Main Stage
+      properties:
+        artist:
+          example: Martin Garrix
+          type: string
+        time:
+          example: 22:00 – 00:00
+          type: string
+        stage:
+          example: Main Stage
+          type: string
+      type: object
+    eliminar_pase_200_response:
+      example:
+        mensaje: Pase eliminado correctamente
+      properties:
+        mensaje:
+          example: Pase eliminado correctamente
+          type: string
+      type: object
+    eliminar_entrada_200_response:
+      example:
+        mensaje: Entrada eliminada correctamente
+      properties:
+        mensaje:
+          example: Entrada eliminada correctamente
+          type: string
+      type: object
+    eliminar_festival_200_response:
+      example:
+        mensaje: Festival eliminado correctamente
+      properties:
+        mensaje:
+          example: Festival eliminado correctamente
+          type: string
+      type: object
+    get_calendario_200_response_inner:
+      example:
+        id: id
+        titulo: titulo
+        fechas: fechas
+      properties:
+        id:
+          type: string
+        titulo:
+          type: string
+        fechas:
+          type: string
+      type: object
+    get_horarios_200_response:
+      example:
+        horarios:
+        - artist: Martin Garrix
+          time: 22:00 – 00:00
+          stage: Main Stage
+        - artist: Martin Garrix
+          time: 22:00 – 00:00
+          stage: Main Stage
+      properties:
+        horarios:
+          items:
+            $ref: "#/components/schemas/Horario"
+          type: array
+      type: object
+    get_servicios_200_response:
+      example:
+        servicios:
+        - servicios
+        - servicios
+      properties:
+        servicios:
+          items:
+            type: string
+          type: array
+      type: object
+    obtener_proveedores_del_evento_200_response_inner:
+      example:
+        proveedor_nombre: proveedor_nombre
+        servicio_tipo: servicio_tipo
+        descripcion: descripcion
+        ubicacion_parcela: ubicacion_parcela
+      properties:
+        proveedor_nombre:
+          type: string
+        servicio_tipo:
+          type: string
+        descripcion:
+          type: string
+        ubicacion_parcela:
+          type: string
+      type: object
+  securitySchemes:
+    HTTPBearer:
+      bearerFormat: JWT
+      description: "Se debe enviar el token en la cabecera como: Authorization: Bearer\
+        \ {idToken}"
+      scheme: bearer
+      type: http
