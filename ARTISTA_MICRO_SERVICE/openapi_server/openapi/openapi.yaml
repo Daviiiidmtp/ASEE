@@ -1,0 +1,923 @@
+openapi: 3.0.3
+info:
+  description: Endpoints encargado del artista.
+  title: API de Gestión de Artistas
+  version: 0.0.1
+servers:
+- description: Es la URI base
+  url: /api
+tags:
+- description: Enpoints para los artistas.
+  name: Artista
+- description: Enpoints para las canciones de los artistas.
+  name: Cancion
+- description: Enpoints para la programación (escaleta) del festival.
+  name: Horario
+paths:
+  /artistas:
+    get:
+      description: |
+        Consulta el catálogo de artistas propiedad del microservicio de Artista.
+        Esta información es pública y no requiere autenticación porque forma
+        parte del contenido general del festival.
+      operationId: obtener_artistas
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Artista"
+                type: array
+          description: Artistas obtenidos con éxito
+        "500":
+          description: Error interno del servidor
+      summary: Listado público de artistas registrados en el sistema.
+      tags:
+      - Artista
+      x-openapi-router-controller: openapi_server.controllers.artista_controller
+    post:
+      description: |
+        Registra un artista en el microservicio de Artista.
+
+        Antes de crearlo, Artista consulta al microservicio de Usuario mediante
+        GET /users para validar la identidad y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
+      operationId: registrar_artista
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArtistaRequest"
+        description: Objeto con los datos del artista a registrar.
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/registrar_artista_201_response"
+          description: Artista registrado con éxito
+        "400":
+          description: Solicitud incorrecta
+        "401":
+          description: No autorizado
+        "403":
+          description: Acceso denegado.
+        "500":
+          description: Error interno del servidor
+      security:
+      - HTTPBearer: []
+      summary: Añade un nuevo artista. Solo administradores.
+      tags:
+      - Artista
+      x-openapi-router-controller: openapi_server.controllers.artista_controller
+  /artistas/{id_artista}:
+    delete:
+      description: |
+        Elimina un artista propiedad del microservicio de Artista.
+
+        Antes de borrarlo, Artista consulta al microservicio de Usuario mediante
+        GET /users para validar la identidad y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
+      operationId: eliminar_artista
+      parameters:
+      - description: ID del artista a eliminar
+        explode: false
+        in: path
+        name: id_artista
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/eliminar_artista_200_response"
+          description: Artista eliminado con exito
+        "401":
+          description: No autorizado
+        "403":
+          description: Acceso denegado
+        "404":
+          description: Artista no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+      - HTTPBearer: []
+      summary: Elimina un artista existente. Solo administradores.
+      tags:
+      - Artista
+      x-openapi-router-controller: openapi_server.controllers.artista_controller
+    get:
+      description: |
+        Consulta un artista propiedad del microservicio de Artista.
+        Esta lectura es pública y no requiere invocar otro microservicio,
+        porque los datos del artista están almacenados directamente en su dominio.
+      operationId: obtener_artista_por_id
+      parameters:
+      - description: ID del artista a obtener
+        explode: false
+        in: path
+        name: id_artista
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Artista"
+          description: Detalles del artista obtenidos con éxito
+        "404":
+          description: Artista no encontrado
+        "500":
+          description: Error interno del servidor
+      summary: Obtiene un artista por su ID.
+      tags:
+      - Artista
+      x-openapi-router-controller: openapi_server.controllers.artista_controller
+    put:
+      description: |
+        Actualiza un artista propiedad del microservicio de Artista.
+
+        Antes de modificarlo, Artista consulta al microservicio de Usuario
+        mediante GET /users para validar la identidad y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
+      operationId: actualizar_artista
+      parameters:
+      - description: ID del artista a actualizar
+        explode: false
+        in: path
+        name: id_artista
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArtistaRequest"
+        description: Objeto con los datos del artista a actualizar.
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/actualizar_artista_200_response"
+          description: Artista actualizado con éxito
+        "400":
+          description: Solicitud incorrecta
+        "401":
+          description: No autorizado
+        "403":
+          description: Acceso denegado
+        "404":
+          description: Artista no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+      - HTTPBearer: []
+      summary: Actualiza los datos de un artista existente. Solo administradores.
+      tags:
+      - Artista
+      x-openapi-router-controller: openapi_server.controllers.artista_controller
+  /artistas/{id_artista}/canciones:
+    get:
+      description: |
+        Consulta las canciones pertenecientes a un artista, propiedad del
+        microservicio de Artista. Es una lectura pública del catálogo del artista.
+      operationId: obtener_canciones_por_artista
+      parameters:
+      - description: ID del artista
+        explode: false
+        in: path
+        name: id_artista
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Cancion"
+                type: array
+          description: Canciones obtenidas con éxito
+        "404":
+          description: Artista no encontrado
+        "500":
+          description: Error interno del servidor
+      summary: Listado público de las canciones de un artista.
+      tags:
+      - Cancion
+      x-openapi-router-controller: openapi_server.controllers.cancion_controller
+  /canciones:
+    get:
+      description: |
+        Consulta el catálogo musical de Artista. Esta información es pública
+        porque forma parte del repertorio y la promoción del festival.
+      operationId: obtener_canciones
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Cancion"
+                type: array
+          description: Canciones obtenidas con éxito
+        "500":
+          description: Error interno del servidor
+      summary: Listado público de canciones registradas.
+      tags:
+      - Cancion
+      x-openapi-router-controller: openapi_server.controllers.cancion_controller
+    post:
+      description: |
+        Registra una canción en el dominio de Artista.
+
+        Antes de crearlo, Artista consulta al microservicio de Usuario mediante
+        GET /users para validar la identidad y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
+      operationId: registrar_cancion
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancionRequest"
+        description: Objeto con los datos de la cancion a registrar.
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cancion"
+          description: Canción registrada con éxito
+        "400":
+          description: Solicitud incorrecta
+        "401":
+          description: No autorizado
+        "403":
+          description: Acceso denegado
+        "404":
+          description: Artista no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+      - HTTPBearer: []
+      summary: Añade una nueva canción a un artista. Solo administradores.
+      tags:
+      - Cancion
+      x-openapi-router-controller: openapi_server.controllers.cancion_controller
+  /canciones/{id_cancion}:
+    delete:
+      description: |
+        Elimina una canción propiedad del microservicio de Artista.
+
+        Antes de borrarla, Artista consulta al microservicio de Usuario mediante
+        GET /users para validar la identidad y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
+      operationId: eliminar_cancion
+      parameters:
+      - description: ID de la canción a eliminar
+        explode: false
+        in: path
+        name: id_cancion
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/eliminar_cancion_200_response"
+          description: Canción eliminada con éxito
+        "401":
+          description: No autorizado
+        "403":
+          description: Acceso denegado
+        "404":
+          description: Canción no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+      - HTTPBearer: []
+      summary: Elimina una canción existente. Solo administradores.
+      tags:
+      - Cancion
+      x-openapi-router-controller: openapi_server.controllers.cancion_controller
+    get:
+      description: |
+        Consulta una canción propiedad del microservicio de Artista.
+        Es una lectura pública del catálogo musical del festival.
+      operationId: obtener_cancion_por_id
+      parameters:
+      - description: ID de la canción a obtener
+        explode: false
+        in: path
+        name: id_cancion
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cancion"
+          description: Detalles de la canción obtenidos con éxito
+        "404":
+          description: Canción no encontrada
+        "500":
+          description: Error interno del servidor
+      summary: Obtiene una canción por su ID.
+      tags:
+      - Cancion
+      x-openapi-router-controller: openapi_server.controllers.cancion_controller
+    put:
+      description: |
+        Actualiza una canción propiedad del microservicio de Artista.
+
+        Antes de modificarla, Artista consulta al microservicio de Usuario
+        mediante GET /users para validar la identidad y el rol de administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
+      operationId: actualizar_cancion
+      parameters:
+      - description: ID de la canción a actualizar
+        explode: false
+        in: path
+        name: id_cancion
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancionRequest"
+        description: Objeto con los datos de la canción a actualizar.
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cancion"
+          description: Canción actualizada con éxito
+        "400":
+          description: Solicitud incorrecta
+        "401":
+          description: No autorizado
+        "403":
+          description: Acceso denegado
+        "404":
+          description: Canción no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+      - HTTPBearer: []
+      summary: Actualiza los datos de una canción existente. Solo administradores.
+      tags:
+      - Cancion
+      x-openapi-router-controller: openapi_server.controllers.cancion_controller
+  /horarios:
+    get:
+      description: |
+        Consulta la programación de artistas y espacios del festival.
+        Es una lectura pública del catálogo del evento, pero este microservicio
+        puede complementar la información consultando a Eventos y Espacios para
+        completar festival y ubicación.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Eventos -> GET /festivales
+
+        Artista -> Espacios -> GET /espacios
+      operationId: obtener_horarios
+      parameters:
+      - description: ID del festival para filtrar los horarios
+        explode: true
+        in: query
+        name: id_festival
+        required: false
+        schema:
+          format: int32
+          type: integer
+        style: form
+      - description: ID del artista para filtrar los horarios
+        explode: true
+        in: query
+        name: id_artista
+        required: false
+        schema:
+          format: int32
+          type: integer
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Horario"
+                type: array
+          description: Horarios obtenidos con éxito
+        "500":
+          description: Error interno del servidor
+      summary: Listado público de horarios del cartelera del festival.
+      tags:
+      - Horario
+      x-openapi-router-controller: openapi_server.controllers.horario_controller
+    post:
+      description: |
+        Registra un horario en el microservicio de Artista.
+
+        Antes de crearlo, Artista valida la identidad y el rol de administrador
+        consultando al microservicio de Usuario mediante GET /users.
+        Además, puede comprobar la existencia del festival y del espacio con
+        llamadas a Eventos y Espacios.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
+
+        Artista -> Eventos -> GET /festivales/{id_festival}
+
+        Artista -> Espacios -> GET /espacios/{id_espacio}
+      operationId: registrar_horario
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HorarioRequest"
+        description: Objeto con los datos del horario a registrar.
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Horario"
+          description: Horario registrado con éxito
+        "400":
+          description: Datos inválidos o conflicto de horarios (ya existe un horario
+            para el mismo artista en el mismo festival y zona asignada)
+        "401":
+          description: No autorizado
+        "403":
+          description: Acceso denegado
+        "404":
+          description: "Artista, espacio o festival no encontrado"
+        "500":
+          description: Error interno del servidor
+      security:
+      - HTTPBearer: []
+      summary: Registra un nuevo horario (cartelera). Solo administradores.
+      tags:
+      - Horario
+      x-openapi-router-controller: openapi_server.controllers.horario_controller
+  /horarios/{id_horario}:
+    delete:
+      description: |
+        Elimina un horario propiedad del microservicio de Artista.
+
+        Antes de borrarlo, Artista valida la identidad y el rol de
+        administrador consultando al microservicio de Usuario mediante
+        GET /users.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
+      operationId: eliminar_horario
+      parameters:
+      - description: ID del horario a eliminar
+        explode: false
+        in: path
+        name: id_horario
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/eliminar_horario_200_response"
+          description: Horario eliminado con éxito
+        "401":
+          description: No autorizado
+        "403":
+          description: Acceso denegado
+        "404":
+          description: Horario no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+      - HTTPBearer: []
+      summary: Elimina un horario existente. Solo administradores.
+      tags:
+      - Horario
+      x-openapi-router-controller: openapi_server.controllers.horario_controller
+    get:
+      description: |
+        Consulta un horario concreto de la programación del festival.
+        Es una lectura pública de la cartelera del evento, aunque el cliente
+        puede completar la información con otros dominios si necesita detalles
+        adicionales del espacio o del festival.
+      operationId: obtener_horario_por_id
+      parameters:
+      - description: ID del horario a obtener
+        explode: false
+        in: path
+        name: id_horario
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Horario"
+          description: Detalles del horario obtenidos con éxito
+        "404":
+          description: Horario no encontrado
+        "500":
+          description: Error interno del servidor
+      summary: Obtiene un horario por su ID.
+      tags:
+      - Horario
+      x-openapi-router-controller: openapi_server.controllers.horario_controller
+    put:
+      description: |
+        Actualiza un horario propiedad del microservicio de Artista.
+
+        Antes de modificarlo, Artista valida la identidad y el rol de
+        administrador consultando al microservicio de Usuario mediante
+        GET /users. También puede verificar la existencia del festival y el
+        espacio consultando a Eventos y Espacios.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Artista -> Usuario -> GET /users
+
+        Artista -> Eventos -> GET /festivales/{id_festival}
+
+        Artista -> Espacios -> GET /espacios/{id_espacio}
+      operationId: actualizar_horario
+      parameters:
+      - description: ID del horario a actualizar
+        explode: false
+        in: path
+        name: id_horario
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HorarioRequest"
+        description: Objeto con los datos del horario a actualizar.
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Horario"
+          description: Horario actualizado con éxito
+        "400":
+          description: Datos inválidos o conflicto de horarios (ya existe un horario
+            para el mismo artista en el mismo festival y zona asignada)
+        "401":
+          description: No autorizado
+        "403":
+          description: Acceso denegado
+        "404":
+          description: Horario no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+      - HTTPBearer: []
+      summary: Actualiza los datos de un horario existente. Solo administradores.
+      tags:
+      - Horario
+      x-openapi-router-controller: openapi_server.controllers.horario_controller
+components:
+  schemas:
+    Horario:
+      example:
+        id_horario: 0
+        id_festival: 6
+        id_espacio: 1
+        id_artista: 5
+        stage: Main Stage
+        hora: 19:30
+      properties:
+        id_horario:
+          format: int32
+          title: id_horario
+          type: integer
+        id_festival:
+          description: ID del festival asociado al horario
+          format: int32
+          title: id_festival
+          type: integer
+        id_espacio:
+          description: ID del espacio asignado al horario
+          format: int32
+          title: id_espacio
+          type: integer
+        id_artista:
+          description: ID del artista asignado al horario
+          format: int32
+          title: id_artista
+          type: integer
+        stage:
+          description: Nombre del stage asociado al horario
+          example: Main Stage
+          title: stage
+          type: string
+        hora:
+          example: 19:30
+          title: hora
+          type: string
+      required:
+      - hora
+      - id_artista
+      - id_espacio
+      - id_festival
+      - id_horario
+      - stage
+      title: Horario
+      type: object
+    HorarioRequest:
+      example:
+        id_festival: 0
+        id_espacio: 6
+        id_artista: 1
+        stage: Main Stage
+        hora: 19:30
+      properties:
+        id_festival:
+          format: int32
+          title: id_festival
+          type: integer
+        id_espacio:
+          format: int32
+          title: id_espacio
+          type: integer
+        id_artista:
+          format: int32
+          title: id_artista
+          type: integer
+        stage:
+          description: Nombre del stage asociado al horario
+          example: Main Stage
+          title: stage
+          type: string
+        hora:
+          example: 19:30
+          title: hora
+          type: string
+      required:
+      - hora
+      - id_artista
+      - id_espacio
+      - id_festival
+      - stage
+      title: HorarioRequest
+      type: object
+    Artista:
+      example:
+        id_artista: 0
+        nombre: nombre
+        imgUrl: imgUrl
+        redes_sociales:
+        - redes_sociales
+        - redes_sociales
+        genero_musical:
+        - genero_musical
+        - genero_musical
+      properties:
+        id_artista:
+          format: int32
+          title: id_artista
+          type: integer
+        nombre:
+          title: nombre
+          type: string
+        imgUrl:
+          nullable: true
+          title: imgUrl
+          type: string
+        redes_sociales:
+          items:
+            type: string
+          title: redes_sociales
+          type: array
+        genero_musical:
+          items:
+            type: string
+          title: genero_musical
+          type: array
+      required:
+      - id_artista
+      - nombre
+      title: Artista
+      type: object
+    ArtistaRequest:
+      example:
+        nombre: nombre
+        imgUrl: imgUrl
+        redes_sociales:
+        - redes_sociales
+        - redes_sociales
+        genero_musical:
+        - genero_musical
+        - genero_musical
+      properties:
+        nombre:
+          title: nombre
+          type: string
+        imgUrl:
+          nullable: true
+          title: imgUrl
+          type: string
+        redes_sociales:
+          items:
+            type: string
+          title: redes_sociales
+          type: array
+        genero_musical:
+          items:
+            type: string
+          title: genero_musical
+          type: array
+      required:
+      - nombre
+      title: ArtistaRequest
+      type: object
+    Cancion:
+      example:
+        id_cancion: 0
+        titulo: titulo
+        videoId: videoId
+        url: url
+        id_artista: 6
+      properties:
+        id_cancion:
+          format: int32
+          title: id_cancion
+          type: integer
+        titulo:
+          title: titulo
+          type: string
+        videoId:
+          nullable: true
+          title: videoId
+          type: string
+        url:
+          nullable: true
+          title: url
+          type: string
+        id_artista:
+          format: int32
+          title: id_artista
+          type: integer
+      required:
+      - id_artista
+      - id_cancion
+      - titulo
+      title: Cancion
+      type: object
+    CancionRequest:
+      example:
+        titulo: titulo
+        videoId: videoId
+        url: url
+        id_artista: 0
+      properties:
+        titulo:
+          title: titulo
+          type: string
+        videoId:
+          nullable: true
+          title: videoId
+          type: string
+        url:
+          nullable: true
+          title: url
+          type: string
+        id_artista:
+          format: int32
+          title: id_artista
+          type: integer
+      required:
+      - id_artista
+      - titulo
+      title: CancionRequest
+      type: object
+    registrar_artista_201_response:
+      example:
+        mensaje: Artista registrado con éxito
+      properties:
+        mensaje:
+          example: Artista registrado con éxito
+          title: mensaje
+          type: string
+      title: registrar_artista_201_response
+      type: object
+    actualizar_artista_200_response:
+      example:
+        mensaje: Artista actualizado con éxito
+      properties:
+        mensaje:
+          example: Artista actualizado con éxito
+          title: mensaje
+          type: string
+      title: actualizar_artista_200_response
+      type: object
+    eliminar_artista_200_response:
+      example:
+        mensaje: Artista eliminado correctamente
+      properties:
+        mensaje:
+          example: Artista eliminado correctamente
+          title: mensaje
+          type: string
+      title: eliminar_artista_200_response
+      type: object
+    eliminar_cancion_200_response:
+      example:
+        mensaje: Canción eliminada correctamente
+      properties:
+        mensaje:
+          example: Canción eliminada correctamente
+          title: mensaje
+          type: string
+      title: eliminar_cancion_200_response
+      type: object
+    eliminar_horario_200_response:
+      example:
+        mensaje: Horario eliminado correctamente
+      properties:
+        mensaje:
+          example: Horario eliminado correctamente
+          title: mensaje
+          type: string
+      title: eliminar_horario_200_response
+      type: object
+  securitySchemes:
+    HTTPBearer:
+      bearerFormat: JWT
+      description: Token JWT para autenticación y autorización de usuarios.
+      scheme: bearer
+      type: http
+      x-bearerInfoFunc: openapi_server.controllers.security_controller.info_from_HTTPBearer
