@@ -1,93 +1,130 @@
-import flask
-from typing import Dict
-from typing import Tuple
-from typing import Union
-
-from openapi_server.models.cancion import Cancion  # noqa: E501
-from openapi_server.models.cancion_request import CancionRequest  # noqa: E501
-from openapi_server.models.eliminar_cancion200_response import EliminarCancion200Response  # noqa: E501
-from openapi_server import util
+from openapi_server.controllers._helpers import (
+    admin_required,
+    close_connection,
+    request_json,
+    row_song,
+)
+from openapi_server.persistence import connection
 
 
-def actualizar_cancion(id_cancion, body):  # noqa: E501
-    """Actualiza los datos de una canción existente. Solo administradores.
-
-    Actualiza una canción propiedad del microservicio de Artista.  Antes de modificarla, Artista consulta al microservicio de Usuario mediante GET /users para validar la identidad y el rol de administrador.  Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:  Artista -&gt; Usuario -&gt; GET /users  # noqa: E501
-
-    :param id_cancion: ID de la canción a actualizar
-    :type id_cancion: int
-    :param cancion_request: Objeto con los datos de la canción a actualizar.
-    :type cancion_request: dict | bytes
-
-    :rtype: Union[Cancion, Tuple[Cancion, int], Tuple[Cancion, int, Dict[str, str]]
-    """
-    cancion_request = body
-    if flask.request.is_json:
-        cancion_request = CancionRequest.from_dict(flask.request.get_json())  # noqa: E501
-    return 'do some magic!'
+def obtener_canciones():
+    db = connection()
+    try:
+        return [row_song(row) for row in db.execute(
+            "SELECT * FROM canciones ORDER BY id_cancion"
+        )]
+    finally:
+        close_connection(db)
 
 
-def eliminar_cancion(id_cancion):  # noqa: E501
-    """Elimina una canción existente. Solo administradores.
-
-    Elimina una canción propiedad del microservicio de Artista.  Antes de borrarla, Artista consulta al microservicio de Usuario mediante GET /users para validar la identidad y el rol de administrador.  Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:  Artista -&gt; Usuario -&gt; GET /users  # noqa: E501
-
-    :param id_cancion: ID de la canción a eliminar
-    :type id_cancion: int
-
-    :rtype: Union[EliminarCancion200Response, Tuple[EliminarCancion200Response, int], Tuple[EliminarCancion200Response, int, Dict[str, str]]
-    """
-    return 'do some magic!'
+def obtener_cancion_por_id(id_cancion):
+    db = connection()
+    try:
+        row = db.execute(
+            "SELECT * FROM canciones WHERE id_cancion = ?", (id_cancion,)
+        ).fetchone()
+        return row_song(row) if row else ({"mensaje": "Canción no encontrada"}, 404)
+    finally:
+        close_connection(db)
 
 
-def obtener_cancion_por_id(id_cancion):  # noqa: E501
-    """Obtiene una canción por su ID.
-
-    Consulta una canción propiedad del microservicio de Artista. Es una lectura pública del catálogo musical del festival.  # noqa: E501
-
-    :param id_cancion: ID de la canción a obtener
-    :type id_cancion: int
-
-    :rtype: Union[Cancion, Tuple[Cancion, int], Tuple[Cancion, int, Dict[str, str]]
-    """
-    return 'do some magic!'
-
-
-def obtener_canciones():  # noqa: E501
-    """Listado público de canciones registradas.
-
-    Consulta el catálogo musical de Artista. Esta información es pública porque forma parte del repertorio y la promoción del festival.  # noqa: E501
+def obtener_canciones_por_artista(id_artista):
+    db = connection()
+    try:
+        if not db.execute(
+            "SELECT 1 FROM artistas WHERE id_artista = ?", (id_artista,)
+        ).fetchone():
+            return {"mensaje": "Artista no encontrado"}, 404
+        return [row_song(row) for row in db.execute(
+            "SELECT * FROM canciones WHERE id_artista = ? ORDER BY id_cancion",
+            (id_artista,),
+        )]
+    finally:
+        close_connection(db)
 
 
-    :rtype: Union[List[Cancion], Tuple[List[Cancion], int], Tuple[List[Cancion], int, Dict[str, str]]
-    """
-    return 'do some magic!'
+@admin_required
+def registrar_cancion(body):
+    payload, error = request_json(["titulo", "id_artista"])
+    if error:
+        return error
+    if not isinstance(payload["titulo"], str) or not payload["titulo"].strip():
+        return {"mensaje": "El título es obligatorio"}, 400
+    db = connection()
+    try:
+        if not db.execute(
+            "SELECT 1 FROM artistas WHERE id_artista = ?", (payload["id_artista"],)
+        ).fetchone():
+            return {"mensaje": "Artista no encontrado"}, 404
+        cursor = db.execute(
+            """
+            INSERT INTO canciones (titulo, video_id, url, id_artista)
+            VALUES (?, ?, ?, ?)
+            """,
+            (
+                payload["titulo"].strip(),
+                payload.get("videoId"),
+                payload.get("url"),
+                payload["id_artista"],
+            ),
+        )
+        db.commit()
+        row = db.execute(
+            "SELECT * FROM canciones WHERE id_cancion = ?", (cursor.lastrowid,)
+        ).fetchone()
+        return row_song(row), 201
+    finally:
+        close_connection(db)
 
 
-def obtener_canciones_por_artista(id_artista):  # noqa: E501
-    """Listado público de las canciones de un artista.
+@admin_required
+def actualizar_cancion(id_cancion, body):
+    payload, error = request_json(["titulo", "id_artista"])
+    if error:
+        return error
+    if not isinstance(payload["titulo"], str) or not payload["titulo"].strip():
+        return {"mensaje": "El título es obligatorio"}, 400
+    db = connection()
+    try:
+        if not db.execute(
+            "SELECT 1 FROM artistas WHERE id_artista = ?", (payload["id_artista"],)
+        ).fetchone():
+            return {"mensaje": "Artista no encontrado"}, 404
+        cursor = db.execute(
+            """
+            UPDATE canciones
+            SET titulo = ?, video_id = ?, url = ?, id_artista = ?
+            WHERE id_cancion = ?
+            """,
+            (
+                payload["titulo"].strip(),
+                payload.get("videoId"),
+                payload.get("url"),
+                payload["id_artista"],
+                id_cancion,
+            ),
+        )
+        if cursor.rowcount == 0:
+            return {"mensaje": "Canción no encontrada"}, 404
+        db.commit()
+        row = db.execute(
+            "SELECT * FROM canciones WHERE id_cancion = ?", (id_cancion,)
+        ).fetchone()
+        return row_song(row)
+    finally:
+        close_connection(db)
 
-    Consulta las canciones pertenecientes a un artista, propiedad del microservicio de Artista. Es una lectura pública del catálogo del artista.  # noqa: E501
 
-    :param id_artista: ID del artista
-    :type id_artista: int
-
-    :rtype: Union[List[Cancion], Tuple[List[Cancion], int], Tuple[List[Cancion], int, Dict[str, str]]
-    """
-    return 'do some magic!'
-
-
-def registrar_cancion(body):  # noqa: E501
-    """Añade una nueva canción a un artista. Solo administradores.
-
-    Registra una canción en el dominio de Artista.  Antes de crearlo, Artista consulta al microservicio de Usuario mediante GET /users para validar la identidad y el rol de administrador.  Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:  Artista -&gt; Usuario -&gt; GET /users  # noqa: E501
-
-    :param cancion_request: Objeto con los datos de la cancion a registrar.
-    :type cancion_request: dict | bytes
-
-    :rtype: Union[Cancion, Tuple[Cancion, int], Tuple[Cancion, int, Dict[str, str]]
-    """
-    cancion_request = body
-    if flask.request.is_json:
-        cancion_request = CancionRequest.from_dict(flask.request.get_json())  # noqa: E501
-    return 'do some magic!'
+@admin_required
+def eliminar_cancion(id_cancion):
+    db = connection()
+    try:
+        cursor = db.execute(
+            "DELETE FROM canciones WHERE id_cancion = ?", (id_cancion,)
+        )
+        if cursor.rowcount == 0:
+            return {"mensaje": "Canción no encontrada"}, 404
+        db.commit()
+        return {"mensaje": "Canción eliminada correctamente"}
+    finally:
+        close_connection(db)

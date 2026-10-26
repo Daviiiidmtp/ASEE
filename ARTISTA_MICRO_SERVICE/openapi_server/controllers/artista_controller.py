@@ -1,82 +1,107 @@
-import flask
-from typing import Dict
-from typing import Tuple
-from typing import Union
+import sqlite3
 
-from openapi_server.models.actualizar_artista200_response import ActualizarArtista200Response  # noqa: E501
-from openapi_server.models.artista import Artista  # noqa: E501
-from openapi_server.models.artista_request import ArtistaRequest  # noqa: E501
-from openapi_server.models.eliminar_artista200_response import EliminarArtista200Response  # noqa: E501
-from openapi_server.models.registrar_artista201_response import RegistrarArtista201Response  # noqa: E501
-from openapi_server import util
-
-
-def actualizar_artista(id_artista, body):  # noqa: E501
-    """Actualiza los datos de un artista existente. Solo administradores.
-
-    Actualiza un artista propiedad del microservicio de Artista.  Antes de modificarlo, Artista consulta al microservicio de Usuario mediante GET /users para validar la identidad y el rol de administrador.  Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:  Artista -&gt; Usuario -&gt; GET /users  # noqa: E501
-
-    :param id_artista: ID del artista a actualizar
-    :type id_artista: int
-    :param artista_request: Objeto con los datos del artista a actualizar.
-    :type artista_request: dict | bytes
-
-    :rtype: Union[ActualizarArtista200Response, Tuple[ActualizarArtista200Response, int], Tuple[ActualizarArtista200Response, int, Dict[str, str]]
-    """
-    artista_request = body
-    if flask.request.is_json:
-        artista_request = ArtistaRequest.from_dict(flask.request.get_json())  # noqa: E501
-    return 'do some magic!'
+from openapi_server.controllers._helpers import (
+    admin_required,
+    close_connection,
+    json_list,
+    request_json,
+    row_artist,
+)
+from openapi_server.persistence import connection
 
 
-def eliminar_artista(id_artista):  # noqa: E501
-    """Elimina un artista existente. Solo administradores.
-
-    Elimina un artista propiedad del microservicio de Artista.  Antes de borrarlo, Artista consulta al microservicio de Usuario mediante GET /users para validar la identidad y el rol de administrador.  Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:  Artista -&gt; Usuario -&gt; GET /users  # noqa: E501
-
-    :param id_artista: ID del artista a eliminar
-    :type id_artista: int
-
-    :rtype: Union[EliminarArtista200Response, Tuple[EliminarArtista200Response, int], Tuple[EliminarArtista200Response, int, Dict[str, str]]
-    """
-    return 'do some magic!'
+def obtener_artistas():
+    db = connection()
+    try:
+        return [row_artist(row) for row in db.execute(
+            "SELECT * FROM artistas ORDER BY id_artista"
+        )]
+    finally:
+        close_connection(db)
 
 
-def obtener_artista_por_id(id_artista):  # noqa: E501
-    """Obtiene un artista por su ID.
-
-    Consulta un artista propiedad del microservicio de Artista. Esta lectura es pública y no requiere invocar otro microservicio, porque los datos del artista están almacenados directamente en su dominio.  # noqa: E501
-
-    :param id_artista: ID del artista a obtener
-    :type id_artista: int
-
-    :rtype: Union[Artista, Tuple[Artista, int], Tuple[Artista, int, Dict[str, str]]
-    """
-    return 'do some magic!'
+def obtener_artista_por_id(id_artista):
+    db = connection()
+    try:
+        row = db.execute(
+            "SELECT * FROM artistas WHERE id_artista = ?", (id_artista,)
+        ).fetchone()
+        return row_artist(row) if row else ({"mensaje": "Artista no encontrado"}, 404)
+    finally:
+        close_connection(db)
 
 
-def obtener_artistas():  # noqa: E501
-    """Listado público de artistas registrados en el sistema.
+@admin_required
+def registrar_artista(body):
+    payload, error = request_json(["nombre"])
+    if error:
+        return error
+    if not isinstance(payload["nombre"], str) or not payload["nombre"].strip():
+        return {"mensaje": "El nombre es obligatorio"}, 400
+    if not isinstance(payload.get("redes_sociales", []), list) or not isinstance(
+        payload.get("genero_musical", []), list
+    ):
+        return {"mensaje": "Las listas del artista no son válidas"}, 400
 
-    Consulta el catálogo de artistas propiedad del microservicio de Artista. Esta información es pública y no requiere autenticación porque forma parte del contenido general del festival.  # noqa: E501
+    db = connection()
+    try:
+        cursor = db.execute(
+            """
+            INSERT INTO artistas (nombre, img_url, redes_sociales, genero_musical)
+            VALUES (?, ?, ?, ?)
+            """,
+            (
+                payload["nombre"].strip(),
+                payload.get("imgUrl"),
+                json_list(payload.get("redes_sociales", [])),
+                json_list(payload.get("genero_musical", [])),
+            ),
+        )
+        db.commit()
+        return {"mensaje": "Artista registrado con éxito", "id_artista": cursor.lastrowid}, 201
+    finally:
+        close_connection(db)
 
 
-    :rtype: Union[List[Artista], Tuple[List[Artista], int], Tuple[List[Artista], int, Dict[str, str]]
-    """
-    return 'do some magic!'
+@admin_required
+def actualizar_artista(id_artista, body):
+    payload, error = request_json(["nombre"])
+    if error:
+        return error
+    if not isinstance(payload["nombre"], str) or not payload["nombre"].strip():
+        return {"mensaje": "El nombre es obligatorio"}, 400
+    db = connection()
+    try:
+        cursor = db.execute(
+            """
+            UPDATE artistas
+            SET nombre = ?, img_url = ?, redes_sociales = ?, genero_musical = ?
+            WHERE id_artista = ?
+            """,
+            (
+                payload["nombre"].strip(),
+                payload.get("imgUrl"),
+                json_list(payload.get("redes_sociales", [])),
+                json_list(payload.get("genero_musical", [])),
+                id_artista,
+            ),
+        )
+        if cursor.rowcount == 0:
+            return {"mensaje": "Artista no encontrado"}, 404
+        db.commit()
+        return {"mensaje": "Artista actualizado con éxito"}
+    finally:
+        close_connection(db)
 
 
-def registrar_artista(body):  # noqa: E501
-    """Añade un nuevo artista. Solo administradores.
-
-    Registra un artista en el microservicio de Artista.  Antes de crearlo, Artista consulta al microservicio de Usuario mediante GET /users para validar la identidad y el rol de administrador.  Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:  Artista -&gt; Usuario -&gt; GET /users  # noqa: E501
-
-    :param artista_request: Objeto con los datos del artista a registrar.
-    :type artista_request: dict | bytes
-
-    :rtype: Union[RegistrarArtista201Response, Tuple[RegistrarArtista201Response, int], Tuple[RegistrarArtista201Response, int, Dict[str, str]]
-    """
-    artista_request = body
-    if flask.request.is_json:
-        artista_request = ArtistaRequest.from_dict(flask.request.get_json())  # noqa: E501
-    return 'do some magic!'
+@admin_required
+def eliminar_artista(id_artista):
+    db = connection()
+    try:
+        cursor = db.execute("DELETE FROM artistas WHERE id_artista = ?", (id_artista,))
+        if cursor.rowcount == 0:
+            return {"mensaje": "Artista no encontrado"}, 404
+        db.commit()
+        return {"mensaje": "Artista eliminado correctamente"}
+    finally:
+        close_connection(db)

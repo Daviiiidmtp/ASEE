@@ -12,7 +12,9 @@ VERSION = "1.0.0"
 # http://pypi.python.org/pypi/setuptools
 
 REQUIRES = [
-    "connexion>=2.0.2,<=2.14.2",
+    "connexion[flask,swagger-ui,uvicorn]>=3.3.0",
+    "Flask>=2.3.3,<3",
+    "Werkzeug>=2.3.7,<3",
     "swagger-ui-bundle>=0.0.2",
     "python_dateutil>=2.6.0"
 ]
@@ -34,4 +36,3 @@ setup(
     Endpoints encargado del artista.
     """
 )
-

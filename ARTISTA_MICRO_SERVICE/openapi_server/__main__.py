@@ -2,12 +2,9 @@
 
 import connexion
 
-from openapi_server import encoder
-
 
 def main():
     app = connexion.App(__name__, specification_dir='./openapi/')
-    app.app.json_encoder = encoder.JSONEncoder
     app.add_api('openapi.yaml',
                 arguments={'title': 'API de Gestión de Artistas'},
                 pythonic_params=True)
