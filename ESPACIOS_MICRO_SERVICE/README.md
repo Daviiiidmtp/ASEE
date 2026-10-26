@@ -19,3 +19,7 @@ You can view the api documentation in swagger-ui by pointing to
 http://localhost:8080/swagger-ui.html
 
 Change default port value in application.properties
+
+Espacios persists spaces, associated services, and rental requests in SQLite.
+By default, the database is created as `espacios.db` in the service's working
+directory. Set `ESPACIOS_DATABASE` to use a different database file.

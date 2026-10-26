@@ -1,6 +1,7 @@
 package org.openapitools.api;
 
 import org.openapitools.model.AlquilerResponse;
+import org.openapitools.persistence.EspaciosRepository;
 
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,10 +33,12 @@ import jakarta.annotation.Generated;
 public class ProveedoresApiController implements ProveedoresApi {
 
     private final NativeWebRequest request;
+    private final EspaciosRepository repository;
 
     @Autowired
-    public ProveedoresApiController(NativeWebRequest request) {
+    public ProveedoresApiController(NativeWebRequest request, EspaciosRepository repository) {
         this.request = request;
+        this.repository = repository;
     }
 
     @Override
@@ -43,4 +46,11 @@ public class ProveedoresApiController implements ProveedoresApi {
         return Optional.ofNullable(request);
     }
 
+    @Override
+    public ResponseEntity<List<AlquilerResponse>> obtenerAlquileresProveedor(String idProveedor) {
+        if (idProveedor == null || idProveedor.isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(repository.findAlquileresPorProveedor(idProveedor));
+    }
 }

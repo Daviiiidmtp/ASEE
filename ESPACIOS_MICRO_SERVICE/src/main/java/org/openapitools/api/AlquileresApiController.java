@@ -2,6 +2,7 @@ package org.openapitools.api;
 
 import org.openapitools.model.AlquilerResponse;
 import org.openapitools.model.EstadoAlquilerRequest;
+import org.openapitools.persistence.EspaciosRepository;
 
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,10 +34,12 @@ import jakarta.annotation.Generated;
 public class AlquileresApiController implements AlquileresApi {
 
     private final NativeWebRequest request;
+    private final EspaciosRepository repository;
 
     @Autowired
-    public AlquileresApiController(NativeWebRequest request) {
+    public AlquileresApiController(NativeWebRequest request, EspaciosRepository repository) {
         this.request = request;
+        this.repository = repository;
     }
 
     @Override
@@ -44,4 +47,23 @@ public class AlquileresApiController implements AlquileresApi {
         return Optional.ofNullable(request);
     }
 
+    @Override
+    public ResponseEntity<AlquilerResponse> actualizarEstadoAlquiler(
+            Integer idAlquiler, EstadoAlquilerRequest estadoAlquilerRequest) {
+        if (estadoAlquilerRequest == null || estadoAlquilerRequest.getEstado() == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        AlquilerResponse.EstadoEnum estado =
+                AlquilerResponse.EstadoEnum.fromValue(estadoAlquilerRequest.getEstado().getValue());
+        return repository.updateEstadoAlquiler(idAlquiler, estado)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @Override
+    public ResponseEntity<AlquilerResponse> obtenerAlquiler(Integer idAlquiler) {
+        return repository.findAlquiler(idAlquiler)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
 }

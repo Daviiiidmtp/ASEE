@@ -1,0 +1,3 @@
+org\openapitools\api\EspaciosApiControllerTest.class
+org\openapitools\persistence\EspaciosRepositoryTest.class
+org\openapitools\OpenApiGeneratorApplicationTests.class
