@@ -42,7 +42,9 @@ paths:
         - name: id_festival
           in: query
           schema:
-            type: string
+            type: integer
+            format: int32
+            minimum: 1
           description: Filtrar por festival.
         - name: disponibilidad
           in: query
@@ -529,9 +531,11 @@ components:
           default: true
           example: true
         id_festival:
-          type: string
-          description: Festival al que pertenece el espacio.
-          example: festival-2026
+          type: integer
+          format: int32
+          minimum: 1
+          description: Festival al que pertenece el espacio (id_festival del microservicio de Eventos).
+          example: 1
         descripcion:
           type: string
           nullable: true
@@ -564,7 +568,10 @@ components:
           type: string
           description: Identificador o correo del proveedor.
         evento_id:
-          type: string
+          type: integer
+          format: int32
+          minimum: 1
+          description: Festival del alquiler (id_festival del microservicio de Eventos).
         negocio:
           type: string
         contacto:
@@ -619,7 +626,10 @@ components:
         proveedor_id:
           type: string
         evento_id:
-          type: string
+          type: integer
+          format: int32
+          minimum: 1
+          description: Festival del alquiler (id_festival del microservicio de Eventos).
         negocio:
           type: string
         contacto:

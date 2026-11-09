@@ -778,15 +778,22 @@ components:
     # ---------------------------------- Pase
     Pase:
       type: object
+      required:
+        - id_pase
+        - nombre
+        - precio
       properties:
         id_pase:
           type: integer
           format: int32
+          minimum: 1
         nombre:
           type: string
+          minLength: 1
         precio:
           type: number
           format: float
+          minimum: 0
 
     PaseRequest:
       type: object
@@ -796,20 +803,31 @@ components:
       properties:
         nombre:
           type: string
+          minLength: 1
         precio:
           type: number
           format: float
+          minimum: 0
 
     # ---------------------------------- Entrada
     Entrada:
         type: object
+        required:
+          - id_entrada
+          - id_festival
+          - tipo
+          - precio
+          - estado
+          - comprador_email
         properties:
           id_entrada:
             type: string
             example: "entrada-test-001"
           id_festival:
-            type: string
-            example: "evento-belgium"
+            type: integer
+            format: int32
+            minimum: 1
+            example: 1
           evento:
             type: string
             example: "Subsonic Belgium"
@@ -825,9 +843,11 @@ components:
           precio:
             type: number
             format: float
+            minimum: 0
             example: 199.0
           estado:
             type: string
+            enum: [activa, cancelacion_solicitada, cancelada]
             example: "activa"
           comprador_nombre:
             type: string
@@ -856,7 +876,9 @@ components:
           - comprador_email
         properties:
           id_festival:
-            type: string
+            type: integer
+            format: int32
+            minimum: 1
             description: "ID del festival asociado"
           evento:
             type: string
@@ -869,9 +891,12 @@ components:
           precio:
             type: number
             format: float
+            minimum: 0
           estado:
             type: string
-            description: "Estado de la entrada (ej. activa, cancelada)"
+            enum: [activa, cancelacion_solicitada, cancelada]
+            default: activa
+            description: "Estado de la entrada"
           comprador_nombre:
             type: string
           comprador_email:
@@ -885,10 +910,17 @@ components:
 
     Festival:
       type: object
+      required:
+        - id_festival
+        - nombre_evento
+        - fecha_inicio
+        - fecha_fin
+        - ubicacion
       properties:
         id_festival:
           type: integer
           format: int32
+          minimum: 1
         nombre_evento:
           type: string
         fecha_inicio:
@@ -939,10 +971,6 @@ components:
           type: string
         espacios_utilizados:
           type: string
-        horarios:
-          type: array
-          items:
-            $ref: '#/components/schemas/Horario'
         id_patrocinador:
           type: string
           description: ID del usuario patrocinador asociado
@@ -960,6 +988,10 @@ components:
     # ---------------------------------- Usuario
     Usuario:
       type: object
+      required:
+        - nombre
+        - apellidos
+        - email
       properties:
         nombre:
           type: string
@@ -969,25 +1001,59 @@ components:
           type: string
           format: email
 
-      # ---------------------------------- Artista
+    # ---------------------------------- Artista
     ArtistaResumeResponse:
       type: object
+      required:
+        - id_artista
+        - nombre
       properties:
-        id:
+        id_artista:
           type: integer
+          format: int32
+          minimum: 1
         nombre:
           type: string
 
     # ---------------------------------- Horario
     Horario:
       type: object
+      description: >
+        Franja horaria de actuación. Esquema idéntico al definido en el
+        microservicio de Artistas, propietario de los horarios.
+      required:
+        - id_horario
+        - id_festival
+        - id_espacio
+        - id_artista
+        - stage
+        - hora
       properties:
-        artist:
+        id_horario:
+          type: integer
+          format: int32
+          minimum: 1
+        id_festival:
+          type: integer
+          format: int32
+          minimum: 1
+          description: ID del festival asociado al horario
+        id_espacio:
           type: string
-          example: Martin Garrix
-        time:
-          type: string
-          example: 22:00 – 00:00
+          description: ID del espacio asignado al horario
+          example: espacio-001
+        id_artista:
+          type: integer
+          format: int32
+          minimum: 1
+          description: ID del artista asignado al horario
         stage:
           type: string
-          example: Main Stage
+          minLength: 1
+          description: Nombre del stage asociado al horario
+          example: "Main Stage"
+        hora:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          description: Hora de inicio en formato HH:MM
+          example: "19:30"
