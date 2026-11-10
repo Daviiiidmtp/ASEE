@@ -40,6 +40,24 @@ Documentación interactiva: http://localhost:8081/docs
 Para probar sin Firebase, poner `AUTH_DEV=1` en el `.env`: el token que se envía en
 `Authorization: Bearer <token>` es directamente el email del usuario.
 
+## Datos de prueba
+
+Para tener un usuario de cada rol en la base de datos, con el entorno activado:
+
+```powershell
+python scripts/poblar_bd.py
+```
+
+| Email | Rol |
+|---|---|
+| `cliente@subsonic.com` | cliente |
+| `proveedor@subsonic.com` | proveedor (`food-truck`) |
+| `admin@subsonic.com` | admin |
+
+Se puede ejecutar varias veces: no duplica los usuarios que ya existen.
+Con `AUTH_DEV=1` se puede usar cualquiera de estos emails directamente como token.
+Con Firebase real, las cuentas deben existir en Firebase con el mismo email.
+
 ## Configuración (.env)
 
 | Variable | Descripción |
