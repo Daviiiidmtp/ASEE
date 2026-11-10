@@ -1,0 +1,9 @@
+[project]
+name = "usuario-microservice"
+version = "0.0.1"
+description = "Microservicio de Usuario de Subsonic Festival: autenticación, perfiles y roles."
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

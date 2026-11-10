@@ -39,8 +39,13 @@ paths:
               schema:
                 oneOf:
                   - $ref: '#/components/schemas/Proveedor'
-                  - $ref: '#/components/schemas/Admin'
-                  - $ref: '#/components/schemas/Cliente'
+                  - $ref: '#/components/schemas/Usuario'
+                discriminator:
+                  propertyName: rol
+                  mapping:
+                    proveedor: '#/components/schemas/Proveedor'
+                    cliente: '#/components/schemas/Usuario'
+                    admin: '#/components/schemas/Usuario'
         '404':
           description: Usuario no encontrado
 
@@ -90,8 +95,13 @@ paths:
             schema:
               oneOf:
                 - $ref: '#/components/schemas/Proveedor'
-                - $ref: '#/components/schemas/Cliente'
-                - $ref: '#/components/schemas/Admin'
+                - $ref: '#/components/schemas/Usuario'
+              discriminator:
+                propertyName: rol
+                mapping:
+                  proveedor: '#/components/schemas/Proveedor'
+                  cliente: '#/components/schemas/Usuario'
+                  admin: '#/components/schemas/Usuario'
       responses:
         '200':
           description: Perfil actualizado correctamente
@@ -100,8 +110,13 @@ paths:
               schema:
                 oneOf:
                   - $ref: '#/components/schemas/Proveedor'
-                  - $ref: '#/components/schemas/Cliente'
-                  - $ref: '#/components/schemas/Admin'
+                  - $ref: '#/components/schemas/Usuario'
+                discriminator:
+                  propertyName: rol
+                  mapping:
+                    proveedor: '#/components/schemas/Proveedor'
+                    cliente: '#/components/schemas/Usuario'
+                    admin: '#/components/schemas/Usuario'
     delete:
       tags:
         - Usuario
@@ -145,8 +160,13 @@ paths:
                 items:
                   oneOf:
                     - $ref: '#/components/schemas/Proveedor'
-                    - $ref: '#/components/schemas/Admin'
-                    - $ref: '#/components/schemas/Cliente'
+                    - $ref: '#/components/schemas/Usuario'
+                  discriminator:
+                    propertyName: rol
+                    mapping:
+                      proveedor: '#/components/schemas/Proveedor'
+                      cliente: '#/components/schemas/Usuario'
+                      admin: '#/components/schemas/Usuario'
         '403':
           description: Acceso denegado, requiere permisos de Administrador
   /users/disable:
@@ -316,14 +336,6 @@ components:
           type: string
           enum: [cliente, proveedor, admin]
           
-    Cliente:
-      allOf:
-        - $ref: '#/components/schemas/Usuario'
-
-    Admin:
-      allOf:
-        - $ref: '#/components/schemas/Usuario'
-
     Proveedor:
       allOf:
         - $ref: '#/components/schemas/Usuario'
