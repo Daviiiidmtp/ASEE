@@ -46,7 +46,7 @@ public class EspacioRequest {
 
   private Boolean disponibilidad = true;
 
-  private String idFestival;
+  private Integer idFestival;
 
   private JsonNullable<String> descripcion = JsonNullable.<String>undefined();
 
@@ -59,7 +59,7 @@ public class EspacioRequest {
   /**
    * Constructor with only required parameters
    */
-  public EspacioRequest(String id, String tipo, Float precio, Integer capacidadMaxima, Boolean disponibilidad, String idFestival) {
+  public EspacioRequest(String id, String tipo, Float precio, Integer capacidadMaxima, Boolean disponibilidad, Integer idFestival) {
     this.id = id;
     this.tipo = tipo;
     this.precio = precio;
@@ -259,24 +259,25 @@ public class EspacioRequest {
     this.disponibilidad = disponibilidad;
   }
 
-  public EspacioRequest idFestival(String idFestival) {
+  public EspacioRequest idFestival(Integer idFestival) {
     this.idFestival = idFestival;
     return this;
   }
 
   /**
-   * Festival al que pertenece el espacio.
+   * Festival al que pertenece el espacio (id_festival del microservicio de Eventos).
+   * minimum: 1
    * @return idFestival
    */
-  @NotNull 
-  @Schema(name = "id_festival", example = "festival-2026", description = "Festival al que pertenece el espacio.", requiredMode = Schema.RequiredMode.REQUIRED)
+  @NotNull @Min(value = 1) 
+  @Schema(name = "id_festival", example = "1", description = "Festival al que pertenece el espacio (id_festival del microservicio de Eventos).", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("id_festival")
-  public String getIdFestival() {
+  public Integer getIdFestival() {
     return idFestival;
   }
 
   @JsonProperty("id_festival")
-  public void setIdFestival(String idFestival) {
+  public void setIdFestival(Integer idFestival) {
     this.idFestival = idFestival;
   }
 

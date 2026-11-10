@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS canciones (
 CREATE TABLE IF NOT EXISTS horarios (
     id_horario INTEGER PRIMARY KEY AUTOINCREMENT,
     id_festival INTEGER NOT NULL,
-    id_espacio INTEGER NOT NULL,
+    id_espacio TEXT NOT NULL,
     id_artista INTEGER NOT NULL,
     stage TEXT NOT NULL,
     hora TEXT NOT NULL,

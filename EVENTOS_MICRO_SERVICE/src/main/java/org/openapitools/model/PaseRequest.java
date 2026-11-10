@@ -47,7 +47,7 @@ public class PaseRequest {
    * Get nombre
    * @return nombre
    */
-  @NotNull 
+  @NotNull @Size(min = 1) 
   @Schema(name = "nombre", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("nombre")
   public String getNombre() {
@@ -66,9 +66,10 @@ public class PaseRequest {
 
   /**
    * Get precio
+   * minimum: 0
    * @return precio
    */
-  @NotNull 
+  @NotNull @DecimalMin(value = "0") 
   @Schema(name = "precio", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("precio")
   public Float getPrecio() {

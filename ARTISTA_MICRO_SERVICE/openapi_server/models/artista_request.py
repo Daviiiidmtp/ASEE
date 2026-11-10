@@ -74,6 +74,8 @@ class ArtistaRequest(Model):
         """
         if nombre is None:
             raise ValueError("Invalid value for `nombre`, must not be `None`")  # noqa: E501
+        if nombre is not None and len(nombre) < 1:
+            raise ValueError("Invalid value for `nombre`, length must be greater than or equal to `1`")  # noqa: E501
 
         self._nombre = nombre
 

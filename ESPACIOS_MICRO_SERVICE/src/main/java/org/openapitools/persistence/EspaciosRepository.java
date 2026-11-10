@@ -40,7 +40,7 @@ public class EspaciosRepository {
                 precio REAL NOT NULL CHECK (precio >= 0),
                 capacidad_maxima INTEGER NOT NULL CHECK (capacidad_maxima > 0),
                 disponibilidad INTEGER NOT NULL,
-                id_festival TEXT NOT NULL,
+                id_festival INTEGER NOT NULL CHECK (id_festival > 0),
                 descripcion TEXT
             );
             CREATE TABLE IF NOT EXISTS servicios (
@@ -54,7 +54,7 @@ public class EspaciosRepository {
                 id_alquiler INTEGER PRIMARY KEY AUTOINCREMENT,
                 id_espacio TEXT NOT NULL,
                 proveedor_id TEXT NOT NULL,
-                evento_id TEXT NOT NULL,
+                evento_id INTEGER NOT NULL CHECK (evento_id > 0),
                 negocio TEXT,
                 contacto TEXT,
                 fecha_ini TEXT NOT NULL,
@@ -102,7 +102,7 @@ public class EspaciosRepository {
 
     public List<Espacio> findEspacios(
             String tipo, String tamaño, String ubicacion, Float precioMin, Float precioMax,
-            String idFestival, Boolean disponibilidad) {
+            Integer idFestival, Boolean disponibilidad) {
         StringBuilder sql = new StringBuilder("SELECT * FROM espacios WHERE 1 = 1");
         List<Object> parameters = new ArrayList<>();
         addTextFilter(sql, parameters, "tipo", tipo);
@@ -116,7 +116,10 @@ public class EspaciosRepository {
             sql.append(" AND precio <= ?");
             parameters.add(precioMax);
         }
-        addTextFilter(sql, parameters, "id_festival", idFestival);
+        if (idFestival != null) {
+            sql.append(" AND id_festival = ?");
+            parameters.add(idFestival);
+        }
         if (disponibilidad != null) {
             sql.append(" AND disponibilidad = ?");
             parameters.add(disponibilidad ? 1 : 0);
@@ -277,7 +280,7 @@ public class EspaciosRepository {
                         """, Statement.RETURN_GENERATED_KEYS)) {
                     statement.setString(1, idEspacio);
                     statement.setString(2, alquiler.getProveedorId().trim());
-                    statement.setString(3, alquiler.getEventoId().trim());
+                    statement.setInt(3, alquiler.getEventoId());
                     statement.setString(4, alquiler.getNegocio());
                     statement.setString(5, alquiler.getContacto());
                     statement.setString(6, alquiler.getFechaIni().toString());
@@ -404,7 +407,7 @@ public class EspaciosRepository {
                 result.getFloat("precio"),
                 result.getInt("capacidad_maxima"),
                 result.getInt("disponibilidad") != 0,
-                result.getString("id_festival"));
+                result.getInt("id_festival"));
         espacio.setEspacioId(espacio.getId());
         espacio.setTamaño(result.getString("tamano"));
         espacio.setUbicacion(result.getString("ubicacion"));
@@ -422,7 +425,7 @@ public class EspaciosRepository {
         AlquilerResponse alquiler = new AlquilerResponse(
                 result.getInt("id_alquiler"),
                 result.getString("proveedor_id"),
-                result.getString("evento_id"),
+                result.getInt("evento_id"),
                 OffsetDateTime.parse(result.getString("fecha_ini")),
                 OffsetDateTime.parse(result.getString("fecha_fin")),
                 AlquilerResponse.EstadoEnum.fromValue(result.getString("estado")),
@@ -447,7 +450,7 @@ public class EspaciosRepository {
         statement.setFloat(firstIndex + 4, espacio.getPrecio());
         statement.setInt(firstIndex + 5, espacio.getCapacidadMaxima());
         statement.setInt(firstIndex + 6, Boolean.TRUE.equals(espacio.getDisponibilidad()) ? 1 : 0);
-        statement.setString(firstIndex + 7, espacio.getIdFestival().trim());
+        statement.setInt(firstIndex + 7, espacio.getIdFestival());
         statement.setString(firstIndex + 8, nullableValue(espacio.getDescripcion()));
     }
 

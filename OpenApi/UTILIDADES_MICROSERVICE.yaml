@@ -451,8 +451,11 @@ components:
         - volumen_de_ventas_e_ingresos
       properties:
         id_festival:
-          type: string
-          example: "ID del festival"
+          type: integer
+          format: int32
+          minimum: 1
+          description: Festival al que corresponden las ventas (id_festival del microservicio de Eventos).
+          example: 1
         evento_correspondiente:
           type: string
           example: "Subsonic Belgium"

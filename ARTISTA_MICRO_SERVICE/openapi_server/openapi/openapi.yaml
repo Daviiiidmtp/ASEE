@@ -653,39 +653,45 @@ components:
   schemas:
     Horario:
       example:
-        id_horario: 0
-        id_festival: 6
-        id_espacio: 1
-        id_artista: 5
+        id_horario: 1
+        id_festival: 1
+        id_espacio: espacio-001
+        id_artista: 1
         stage: Main Stage
-        hora: 19:30
+        hora: "19:30"
       properties:
         id_horario:
           format: int32
+          minimum: 1
           title: id_horario
           type: integer
         id_festival:
           description: ID del festival asociado al horario
           format: int32
+          minimum: 1
           title: id_festival
           type: integer
         id_espacio:
           description: ID del espacio asignado al horario
-          format: int32
+          example: espacio-001
           title: id_espacio
-          type: integer
+          type: string
         id_artista:
           description: ID del artista asignado al horario
           format: int32
+          minimum: 1
           title: id_artista
           type: integer
         stage:
           description: Nombre del stage asociado al horario
           example: Main Stage
+          minLength: 1
           title: stage
           type: string
         hora:
-          example: 19:30
+          description: Hora de inicio en formato HH:MM
+          example: "19:30"
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
           title: hora
           type: string
       required:
@@ -699,31 +705,36 @@ components:
       type: object
     HorarioRequest:
       example:
-        id_festival: 0
-        id_espacio: 6
+        id_festival: 1
+        id_espacio: espacio-001
         id_artista: 1
         stage: Main Stage
-        hora: 19:30
+        hora: "19:30"
       properties:
         id_festival:
           format: int32
+          minimum: 1
           title: id_festival
           type: integer
         id_espacio:
-          format: int32
+          example: espacio-001
           title: id_espacio
-          type: integer
+          type: string
         id_artista:
           format: int32
+          minimum: 1
           title: id_artista
           type: integer
         stage:
           description: Nombre del stage asociado al horario
           example: Main Stage
+          minLength: 1
           title: stage
           type: string
         hora:
-          example: 19:30
+          description: Hora de inicio en formato HH:MM
+          example: "19:30"
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
           title: hora
           type: string
       required:
@@ -736,7 +747,7 @@ components:
       type: object
     Artista:
       example:
-        id_artista: 0
+        id_artista: 1
         nombre: nombre
         imgUrl: imgUrl
         redes_sociales:
@@ -748,9 +759,11 @@ components:
       properties:
         id_artista:
           format: int32
+          minimum: 1
           title: id_artista
           type: integer
         nombre:
+          minLength: 1
           title: nombre
           type: string
         imgUrl:
@@ -784,6 +797,7 @@ components:
         - genero_musical
       properties:
         nombre:
+          minLength: 1
           title: nombre
           type: string
         imgUrl:

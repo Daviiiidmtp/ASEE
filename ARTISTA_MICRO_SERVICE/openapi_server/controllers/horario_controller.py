@@ -1,5 +1,7 @@
 import logging
+import re
 import sqlite3
+from urllib.parse import quote
 
 from openapi_server.controllers._helpers import (
     RemoteUnavailable,
@@ -17,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 REQUIRED = ["id_festival", "id_espacio", "id_artista", "stage", "hora"]
 CONFLICT = "Ya existe un horario para ese artista, festival y espacio"
+HORA = re.compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")  # HH:MM, igual que la especificación
 
 
 def obtener_horarios(id_festival=None, id_artista=None):
@@ -52,12 +55,14 @@ def _validate_schedule(db, payload):
     error = require_fields(payload, REQUIRED)
     if error:
         return error
-    if not all(is_int(payload[f]) for f in ("id_festival", "id_espacio", "id_artista")):
-        return {"mensaje": "Los identificadores deben ser enteros"}, 400
+    if not all(is_int(payload[f]) and payload[f] >= 1 for f in ("id_festival", "id_artista")):
+        return {"mensaje": "Los identificadores deben ser enteros mayores que 0"}, 400
+    if not is_text(payload["id_espacio"]):
+        return {"mensaje": "El id_espacio es obligatorio"}, 400
     if not is_text(payload["stage"]):
         return {"mensaje": "El stage es obligatorio"}, 400
-    if not is_text(payload["hora"]):
-        return {"mensaje": "La hora es obligatoria"}, 400
+    if not is_text(payload["hora"]) or not HORA.match(payload["hora"]):
+        return {"mensaje": "La hora debe tener el formato HH:MM"}, 400
 
     if not db.execute(
         "SELECT 1 FROM artistas WHERE id_artista = ?", (payload["id_artista"],)
@@ -69,7 +74,7 @@ def _validate_schedule(db, payload):
     try:
         if remote_exists("EVENTOS_URL", f"/festivales/{payload['id_festival']}") is False:
             return {"mensaje": "Festival no encontrado"}, 404
-        if remote_exists("ESPACIOS_URL", f"/espacios/{payload['id_espacio']}") is False:
+        if remote_exists("ESPACIOS_URL", f"/espacios/{quote(payload['id_espacio'], safe='')}") is False:
             return {"mensaje": "Espacio no encontrado"}, 404
     except RemoteUnavailable:
         logger.exception("Microservicio de Eventos/Espacios no disponible")

@@ -24,13 +24,13 @@ class EspaciosRepositoryTest {
         Path database = temporaryDirectory.resolve("espacios.db");
         EspaciosRepository repository = new EspaciosRepository(database);
         EspacioRequest espacio = new EspacioRequest(
-                "espacio-1", "puesto", 120.0f, 20, true, "festival-1");
+                "espacio-1", "puesto", 120.0f, 20, true, 1);
         espacio.setDimensiones("3x3 m");
         espacio.setServicios(List.of("electricidad", "agua", "electricidad"));
 
         assertTrue(repository.createEspacio(espacio));
         assertEquals(1, repository.findEspacios(
-                "PUESTO", null, null, 100.0f, 150.0f, "festival-1", true).size());
+                "PUESTO", null, null, 100.0f, 150.0f, 1, true).size());
 
         EspaciosRepository reopenedRepository = new EspaciosRepository(database);
         assertEquals(List.of("electricidad", "agua"),
@@ -44,7 +44,7 @@ class EspaciosRepositoryTest {
         EspaciosRepository repository = new EspaciosRepository(
                 temporaryDirectory.resolve("reservas.db"));
         EspacioRequest espacio = new EspacioRequest(
-                "espacio-2", "escenario", 300.0f, 100, true, "festival-2");
+                "espacio-2", "escenario", 300.0f, 100, true, 2);
         espacio.setDimensiones("10x10 m");
         assertTrue(repository.createEspacio(espacio));
 
@@ -70,7 +70,7 @@ class EspaciosRepositoryTest {
             String supplier, String start, String end) {
         return new AlquilerRequest(
                 supplier,
-                "festival-2",
+                2,
                 OffsetDateTime.parse(start),
                 OffsetDateTime.parse(end));
     }

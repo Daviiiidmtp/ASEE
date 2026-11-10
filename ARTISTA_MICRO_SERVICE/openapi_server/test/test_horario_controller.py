@@ -16,7 +16,7 @@ class TestHorarioController(BaseTestCase):
 
         Actualiza los datos de un horario existente. Solo administradores.
         """
-        horario_request = {"id_festival":0,"id_espacio":6,"id_artista":1,"stage":"Main Stage","hora":"19:30"}
+        horario_request = {"id_festival":1,"id_espacio":"espacio-001","id_artista":1,"stage":"Main Stage","hora":"19:30"}
         headers = { 
             'Accept': 'application/json',
             'Content-Type': 'application/json',
@@ -85,7 +85,7 @@ class TestHorarioController(BaseTestCase):
 
         Registra un nuevo horario (cartelera). Solo administradores.
         """
-        horario_request = {"id_festival":0,"id_espacio":6,"id_artista":1,"stage":"Main Stage","hora":"19:30"}
+        horario_request = {"id_festival":1,"id_espacio":"espacio-001","id_artista":1,"stage":"Main Stage","hora":"19:30"}
         headers = { 
             'Accept': 'application/json',
             'Content-Type': 'application/json',

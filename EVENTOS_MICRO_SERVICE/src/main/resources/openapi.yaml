@@ -843,28 +843,37 @@ components:
   schemas:
     Pase:
       example:
-        id_pase: 0
+        id_pase: 1
         nombre: nombre
-        precio: 6.0274563
+        precio: 0.6027456
       properties:
         id_pase:
           format: int32
+          minimum: 1
           type: integer
         nombre:
+          minLength: 1
           type: string
         precio:
           format: float
+          minimum: 0
           type: number
+      required:
+      - id_pase
+      - nombre
+      - precio
       type: object
     PaseRequest:
       example:
         nombre: nombre
-        precio: 0.8008282
+        precio: 0.08008282
       properties:
         nombre:
+          minLength: 1
           type: string
         precio:
           format: float
+          minimum: 0
           type: number
       required:
       - nombre
@@ -873,7 +882,7 @@ components:
     Entrada:
       example:
         id_entrada: entrada-test-001
-        id_festival: evento-belgium
+        id_festival: 1
         evento: Subsonic Belgium
         fecha: 18 – 27 Julio 2026
         lugar: "Dreamville Grounds, Boom"
@@ -889,8 +898,10 @@ components:
           example: entrada-test-001
           type: string
         id_festival:
-          example: evento-belgium
-          type: string
+          example: 1
+          format: int32
+          minimum: 1
+          type: integer
         evento:
           example: Subsonic Belgium
           type: string
@@ -906,8 +917,13 @@ components:
         precio:
           example: 199.0
           format: float
+          minimum: 0
           type: number
         estado:
+          enum:
+          - activa
+          - cancelacion_solicitada
+          - cancelada
           example: activa
           type: string
         comprador_nombre:
@@ -923,23 +939,32 @@ components:
         solicitud_cancelacion:
           example: false
           type: boolean
+      required:
+      - comprador_email
+      - estado
+      - id_entrada
+      - id_festival
+      - precio
+      - tipo
       type: object
     EntradaRequest:
       example:
-        id_festival: id_festival
+        id_festival: 1
         evento: evento
         fecha: fecha
         lugar: lugar
         tipo: tipo
-        precio: 0.8008282
-        estado: estado
+        precio: 0.6027456
+        estado: activa
         comprador_nombre: comprador_nombre
         comprador_email: comprador_email
         solicitud_cancelacion: false
       properties:
         id_festival:
           description: ID del festival asociado
-          type: string
+          format: int32
+          minimum: 1
+          type: integer
         evento:
           type: string
         fecha:
@@ -950,9 +975,15 @@ components:
           type: string
         precio:
           format: float
+          minimum: 0
           type: number
         estado:
-          description: "Estado de la entrada (ej. activa, cancelada)"
+          default: activa
+          description: Estado de la entrada
+          enum:
+          - activa
+          - cancelacion_solicitada
+          - cancelada
           type: string
         comprador_nombre:
           type: string
@@ -974,34 +1005,41 @@ components:
       type: object
     Festival:
       example:
-        id_festival: 0
+        id_festival: 1
         nombre_evento: nombre_evento
         fecha_inicio: 2000-01-23T04:56:07.000+00:00
         fecha_fin: 2000-01-23T04:56:07.000+00:00
         ubicacion: ubicacion
         espacios_utilizados: espacios_utilizados
         horarios:
-        - artist: Martin Garrix
-          time: 22:00 – 00:00
+        - id_horario: 1
+          id_festival: 1
+          id_espacio: espacio-001
+          id_artista: 1
           stage: Main Stage
-        - artist: Martin Garrix
-          time: 22:00 – 00:00
+          hora: "19:30"
+        - id_horario: 1
+          id_festival: 1
+          id_espacio: espacio-001
+          id_artista: 1
           stage: Main Stage
+          hora: "19:30"
         patrocinadores:
         - Nombre de marca
         - Nombre de marca
         descripcion: descripcion
         url_imagen: url_imagen
         pases:
-        - id_pase: 0
+        - id_pase: 1
           nombre: nombre
-          precio: 6.0274563
-        - id_pase: 0
+          precio: 0.6027456
+        - id_pase: 1
           nombre: nombre
-          precio: 6.0274563
+          precio: 0.6027456
       properties:
         id_festival:
           format: int32
+          minimum: 1
           type: integer
         nombre_evento:
           type: string
@@ -1032,6 +1070,12 @@ components:
           items:
             $ref: "#/components/schemas/Pase"
           type: array
+      required:
+      - fecha_fin
+      - fecha_inicio
+      - id_festival
+      - nombre_evento
+      - ubicacion
       type: object
     FestivalRequest:
       example:
@@ -1040,13 +1084,6 @@ components:
         fecha_fin: 2000-01-23T04:56:07.000+00:00
         ubicacion: ubicacion
         espacios_utilizados: espacios_utilizados
-        horarios:
-        - artist: Martin Garrix
-          time: 22:00 – 00:00
-          stage: Main Stage
-        - artist: Martin Garrix
-          time: 22:00 – 00:00
-          stage: Main Stage
         id_patrocinador: id_patrocinador
         descripcion: descripcion
         url_imagen: url_imagen
@@ -1066,10 +1103,6 @@ components:
           type: string
         espacios_utilizados:
           type: string
-        horarios:
-          items:
-            $ref: "#/components/schemas/Horario"
-          type: array
         id_patrocinador:
           description: ID del usuario patrocinador asociado
           type: string
@@ -1098,32 +1131,72 @@ components:
         email:
           format: email
           type: string
+      required:
+      - apellidos
+      - email
+      - nombre
       type: object
     ArtistaResumeResponse:
       example:
-        id: 0
+        id_artista: 1
         nombre: nombre
       properties:
-        id:
+        id_artista:
+          format: int32
+          minimum: 1
           type: integer
         nombre:
           type: string
+      required:
+      - id_artista
+      - nombre
       type: object
     Horario:
+      description: |
+        Franja horaria de actuación. Esquema idéntico al definido en el microservicio de Artistas, propietario de los horarios.
       example:
-        artist: Martin Garrix
-        time: 22:00 – 00:00
+        id_horario: 1
+        id_festival: 1
+        id_espacio: espacio-001
+        id_artista: 1
         stage: Main Stage
+        hora: "19:30"
       properties:
-        artist:
-          example: Martin Garrix
+        id_horario:
+          format: int32
+          minimum: 1
+          type: integer
+        id_festival:
+          description: ID del festival asociado al horario
+          format: int32
+          minimum: 1
+          type: integer
+        id_espacio:
+          description: ID del espacio asignado al horario
+          example: espacio-001
           type: string
-        time:
-          example: 22:00 – 00:00
-          type: string
+        id_artista:
+          description: ID del artista asignado al horario
+          format: int32
+          minimum: 1
+          type: integer
         stage:
+          description: Nombre del stage asociado al horario
           example: Main Stage
+          minLength: 1
           type: string
+        hora:
+          description: Hora de inicio en formato HH:MM
+          example: "19:30"
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          type: string
+      required:
+      - hora
+      - id_artista
+      - id_espacio
+      - id_festival
+      - id_horario
+      - stage
       type: object
     eliminar_pase_200_response:
       example:
@@ -1165,12 +1238,18 @@ components:
     get_horarios_200_response:
       example:
         horarios:
-        - artist: Martin Garrix
-          time: 22:00 – 00:00
+        - id_horario: 1
+          id_festival: 1
+          id_espacio: espacio-001
+          id_artista: 1
           stage: Main Stage
-        - artist: Martin Garrix
-          time: 22:00 – 00:00
+          hora: "19:30"
+        - id_horario: 1
+          id_festival: 1
+          id_espacio: espacio-001
+          id_artista: 1
           stage: Main Stage
+          hora: "19:30"
       properties:
         horarios:
           items:

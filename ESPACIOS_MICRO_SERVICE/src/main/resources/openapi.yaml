@@ -82,7 +82,9 @@ paths:
         name: id_festival
         required: false
         schema:
-          type: string
+          format: int32
+          minimum: 1
+          type: integer
         style: form
       - description: Filtrar por disponibilidad.
         explode: true
@@ -682,7 +684,7 @@ components:
         precio: 350.0
         capacidad_maxima: 100
         disponibilidad: true
-        id_festival: festival-2026
+        id_festival: 1
         descripcion: descripcion
         servicios:
         - servicios
@@ -726,9 +728,12 @@ components:
           example: true
           type: boolean
         id_festival:
-          description: Festival al que pertenece el espacio.
-          example: festival-2026
-          type: string
+          description: Festival al que pertenece el espacio (id_festival del microservicio
+            de Eventos).
+          example: 1
+          format: int32
+          minimum: 1
+          type: integer
         descripcion:
           nullable: true
           type: string
@@ -759,7 +764,7 @@ components:
         precio: 350.0
         capacidad_maxima: 100
         disponibilidad: true
-        id_festival: festival-2026
+        id_festival: 1
         descripcion: descripcion
         servicios:
         - servicios
@@ -774,7 +779,10 @@ components:
           description: Identificador o correo del proveedor.
           type: string
         evento_id:
-          type: string
+          description: Festival del alquiler (id_festival del microservicio de Eventos).
+          format: int32
+          minimum: 1
+          type: integer
         negocio:
           type: string
         contacto:
@@ -806,7 +814,7 @@ components:
       type: object
     ResumenEspacio:
       example:
-        precio: 0.6027456
+        precio: 0.14658129
         dimensiones: dimensiones
       properties:
         precio:
@@ -833,7 +841,7 @@ components:
       example:
         id_alquiler: 0
         proveedor_id: proveedor_id
-        evento_id: evento_id
+        evento_id: 1
         negocio: negocio
         contacto: contacto
         fecha_ini: 2000-01-23T04:56:07.000+00:00
@@ -841,12 +849,12 @@ components:
         comentarios: comentarios
         estado: pendiente
         resumenEspacio:
-          precio: 0.6027456
+          precio: 0.14658129
           dimensiones: dimensiones
     AlquilerRequest:
       example:
         proveedor_id: proveedor_id
-        evento_id: evento_id
+        evento_id: 1
         negocio: negocio
         contacto: contacto
         fecha_ini: 2000-01-23T04:56:07.000+00:00
@@ -856,7 +864,10 @@ components:
         proveedor_id:
           type: string
         evento_id:
-          type: string
+          description: Festival del alquiler (id_festival del microservicio de Eventos).
+          format: int32
+          minimum: 1
+          type: integer
         negocio:
           type: string
         contacto:

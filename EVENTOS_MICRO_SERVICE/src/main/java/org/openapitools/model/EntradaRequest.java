@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.Objects;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
 import org.springframework.lang.Nullable;
 import org.openapitools.jackson.nullable.JsonNullable;
 import java.time.OffsetDateTime;
@@ -22,7 +23,7 @@ import jakarta.annotation.Generated;
 @Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-10-19T19:06:02.975984800+02:00[Europe/Madrid]", comments = "Generator version: 7.26.0")
 public class EntradaRequest {
 
-  private String idFestival;
+  private Integer idFestival;
 
   private String evento;
 
@@ -34,7 +35,44 @@ public class EntradaRequest {
 
   private Float precio;
 
-  private @Nullable String estado;
+  /**
+   * Estado de la entrada
+   */
+  public enum EstadoEnum {
+    ACTIVA("activa"),
+    
+    CANCELACION_SOLICITADA("cancelacion_solicitada"),
+    
+    CANCELADA("cancelada");
+
+    private final String value;
+
+    EstadoEnum(String value) {
+      this.value = value;
+    }
+
+    @JsonValue
+    public String getValue() {
+      return value;
+    }
+
+    @Override
+    public String toString() {
+      return String.valueOf(value);
+    }
+
+    @JsonCreator
+    public static EstadoEnum fromValue(String value) {
+      for (EstadoEnum b : EstadoEnum.values()) {
+        if (b.value.equals(value)) {
+          return b;
+        }
+      }
+      throw new IllegalArgumentException("Unexpected value '" + value + "'");
+    }
+  }
+
+  private EstadoEnum estado = EstadoEnum.ACTIVA;
 
   private String compradorNombre;
 
@@ -49,7 +87,7 @@ public class EntradaRequest {
   /**
    * Constructor with only required parameters
    */
-  public EntradaRequest(String idFestival, String evento, String fecha, String lugar, String tipo, Float precio, String compradorNombre, String compradorEmail) {
+  public EntradaRequest(Integer idFestival, String evento, String fecha, String lugar, String tipo, Float precio, String compradorNombre, String compradorEmail) {
     this.idFestival = idFestival;
     this.evento = evento;
     this.fecha = fecha;
@@ -60,24 +98,25 @@ public class EntradaRequest {
     this.compradorEmail = compradorEmail;
   }
 
-  public EntradaRequest idFestival(String idFestival) {
+  public EntradaRequest idFestival(Integer idFestival) {
     this.idFestival = idFestival;
     return this;
   }
 
   /**
    * ID del festival asociado
+   * minimum: 1
    * @return idFestival
    */
-  @NotNull 
+  @NotNull @Min(value = 1) 
   @Schema(name = "id_festival", description = "ID del festival asociado", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("id_festival")
-  public String getIdFestival() {
+  public Integer getIdFestival() {
     return idFestival;
   }
 
   @JsonProperty("id_festival")
-  public void setIdFestival(String idFestival) {
+  public void setIdFestival(Integer idFestival) {
     this.idFestival = idFestival;
   }
 
@@ -172,9 +211,10 @@ public class EntradaRequest {
 
   /**
    * Get precio
+   * minimum: 0
    * @return precio
    */
-  @NotNull 
+  @NotNull @DecimalMin(value = "0") 
   @Schema(name = "precio", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("precio")
   public Float getPrecio() {
@@ -186,24 +226,24 @@ public class EntradaRequest {
     this.precio = precio;
   }
 
-  public EntradaRequest estado(@Nullable String estado) {
+  public EntradaRequest estado(EstadoEnum estado) {
     this.estado = estado;
     return this;
   }
 
   /**
-   * Estado de la entrada (ej. activa, cancelada)
+   * Estado de la entrada
    * @return estado
    */
   
-  @Schema(name = "estado", description = "Estado de la entrada (ej. activa, cancelada)", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @Schema(name = "estado", description = "Estado de la entrada", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("estado")
-  public @Nullable String getEstado() {
+  public EstadoEnum getEstado() {
     return estado;
   }
 
   @JsonProperty("estado")
-  public void setEstado(@Nullable String estado) {
+  public void setEstado(EstadoEnum estado) {
     this.estado = estado;
   }
 

@@ -86,7 +86,7 @@ public interface EspaciosApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "{ \"id\" : \"espacio-001\", \"espacio_id\" : \"espacio-001\", \"tipo\" : \"puesto gastronómico\", \"tamaño\" : \"mediano\", \"ubicacion\" : \"Zona de restauración\", \"dimensiones\" : \"3x3 m\", \"precio\" : 350.0, \"capacidad_maxima\" : 100, \"disponibilidad\" : true, \"id_festival\" : \"festival-2026\", \"descripcion\" : \"descripcion\", \"servicios\" : [ \"servicios\", \"servicios\" ] }";
+                    String exampleString = "{ \"id\" : \"espacio-001\", \"espacio_id\" : \"espacio-001\", \"tipo\" : \"puesto gastronómico\", \"tamaño\" : \"mediano\", \"ubicacion\" : \"Zona de restauración\", \"dimensiones\" : \"3x3 m\", \"precio\" : 350.0, \"capacidad_maxima\" : 100, \"disponibilidad\" : true, \"id_festival\" : 1, \"descripcion\" : \"descripcion\", \"servicios\" : [ \"servicios\", \"servicios\" ] }";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }
@@ -173,13 +173,13 @@ public interface EspaciosApi {
         @Parameter(name = "ubicacion", description = "Ubicación del espacio.", in = ParameterIn.QUERY) @Valid @RequestParam(value = "ubicacion", required = false) @Nullable String ubicacion,
         @DecimalMin(value = "0") @Parameter(name = "precio_min", description = "Precio mínimo.", in = ParameterIn.QUERY) @Valid @RequestParam(value = "precio_min", required = false) @Nullable Float precioMin,
         @DecimalMin(value = "0") @Parameter(name = "precio_max", description = "Precio máximo.", in = ParameterIn.QUERY) @Valid @RequestParam(value = "precio_max", required = false) @Nullable Float precioMax,
-        @Parameter(name = "id_festival", description = "Filtrar por festival.", in = ParameterIn.QUERY) @Valid @RequestParam(value = "id_festival", required = false) @Nullable String idFestival,
+        @Min(value = 1) @Parameter(name = "id_festival", description = "Filtrar por festival.", in = ParameterIn.QUERY) @Valid @RequestParam(value = "id_festival", required = false) @Nullable Integer idFestival,
         @Parameter(name = "disponibilidad", description = "Filtrar por disponibilidad.", in = ParameterIn.QUERY) @Valid @RequestParam(value = "disponibilidad", required = false) @Nullable Boolean disponibilidad
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "[ { \"id\" : \"espacio-001\", \"espacio_id\" : \"espacio-001\", \"tipo\" : \"puesto gastronómico\", \"tamaño\" : \"mediano\", \"ubicacion\" : \"Zona de restauración\", \"dimensiones\" : \"3x3 m\", \"precio\" : 350.0, \"capacidad_maxima\" : 100, \"disponibilidad\" : true, \"id_festival\" : \"festival-2026\", \"descripcion\" : \"descripcion\", \"servicios\" : [ \"servicios\", \"servicios\" ] }, { \"id\" : \"espacio-001\", \"espacio_id\" : \"espacio-001\", \"tipo\" : \"puesto gastronómico\", \"tamaño\" : \"mediano\", \"ubicacion\" : \"Zona de restauración\", \"dimensiones\" : \"3x3 m\", \"precio\" : 350.0, \"capacidad_maxima\" : 100, \"disponibilidad\" : true, \"id_festival\" : \"festival-2026\", \"descripcion\" : \"descripcion\", \"servicios\" : [ \"servicios\", \"servicios\" ] } ]";
+                    String exampleString = "[ { \"id\" : \"espacio-001\", \"espacio_id\" : \"espacio-001\", \"tipo\" : \"puesto gastronómico\", \"tamaño\" : \"mediano\", \"ubicacion\" : \"Zona de restauración\", \"dimensiones\" : \"3x3 m\", \"precio\" : 350.0, \"capacidad_maxima\" : 100, \"disponibilidad\" : true, \"id_festival\" : 1, \"descripcion\" : \"descripcion\", \"servicios\" : [ \"servicios\", \"servicios\" ] }, { \"id\" : \"espacio-001\", \"espacio_id\" : \"espacio-001\", \"tipo\" : \"puesto gastronómico\", \"tamaño\" : \"mediano\", \"ubicacion\" : \"Zona de restauración\", \"dimensiones\" : \"3x3 m\", \"precio\" : 350.0, \"capacidad_maxima\" : 100, \"disponibilidad\" : true, \"id_festival\" : 1, \"descripcion\" : \"descripcion\", \"servicios\" : [ \"servicios\", \"servicios\" ] } ]";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }
@@ -228,7 +228,7 @@ public interface EspaciosApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "{ \"id\" : \"espacio-001\", \"espacio_id\" : \"espacio-001\", \"tipo\" : \"puesto gastronómico\", \"tamaño\" : \"mediano\", \"ubicacion\" : \"Zona de restauración\", \"dimensiones\" : \"3x3 m\", \"precio\" : 350.0, \"capacidad_maxima\" : 100, \"disponibilidad\" : true, \"id_festival\" : \"festival-2026\", \"descripcion\" : \"descripcion\", \"servicios\" : [ \"servicios\", \"servicios\" ] }";
+                    String exampleString = "{ \"id\" : \"espacio-001\", \"espacio_id\" : \"espacio-001\", \"tipo\" : \"puesto gastronómico\", \"tamaño\" : \"mediano\", \"ubicacion\" : \"Zona de restauración\", \"dimensiones\" : \"3x3 m\", \"precio\" : 350.0, \"capacidad_maxima\" : 100, \"disponibilidad\" : true, \"id_festival\" : 1, \"descripcion\" : \"descripcion\", \"servicios\" : [ \"servicios\", \"servicios\" ] }";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }
@@ -314,7 +314,7 @@ public interface EspaciosApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "[ { \"id_alquiler\" : 0, \"proveedor_id\" : \"proveedor_id\", \"evento_id\" : \"evento_id\", \"negocio\" : \"negocio\", \"contacto\" : \"contacto\", \"fecha_ini\" : \"2000-01-23T04:56:07.000+00:00\", \"fecha_fin\" : \"2000-01-23T04:56:07.000+00:00\", \"comentarios\" : \"comentarios\", \"estado\" : \"pendiente\", \"resumenEspacio\" : { \"precio\" : 0.6027456, \"dimensiones\" : \"dimensiones\" } }, { \"id_alquiler\" : 0, \"proveedor_id\" : \"proveedor_id\", \"evento_id\" : \"evento_id\", \"negocio\" : \"negocio\", \"contacto\" : \"contacto\", \"fecha_ini\" : \"2000-01-23T04:56:07.000+00:00\", \"fecha_fin\" : \"2000-01-23T04:56:07.000+00:00\", \"comentarios\" : \"comentarios\", \"estado\" : \"pendiente\", \"resumenEspacio\" : { \"precio\" : 0.6027456, \"dimensiones\" : \"dimensiones\" } } ]";
+                    String exampleString = "[ { \"id_alquiler\" : 0, \"proveedor_id\" : \"proveedor_id\", \"evento_id\" : 1, \"negocio\" : \"negocio\", \"contacto\" : \"contacto\", \"fecha_ini\" : \"2000-01-23T04:56:07.000+00:00\", \"fecha_fin\" : \"2000-01-23T04:56:07.000+00:00\", \"comentarios\" : \"comentarios\", \"estado\" : \"pendiente\", \"resumenEspacio\" : { \"precio\" : 0.14658129, \"dimensiones\" : \"dimensiones\" } }, { \"id_alquiler\" : 0, \"proveedor_id\" : \"proveedor_id\", \"evento_id\" : 1, \"negocio\" : \"negocio\", \"contacto\" : \"contacto\", \"fecha_ini\" : \"2000-01-23T04:56:07.000+00:00\", \"fecha_fin\" : \"2000-01-23T04:56:07.000+00:00\", \"comentarios\" : \"comentarios\", \"estado\" : \"pendiente\", \"resumenEspacio\" : { \"precio\" : 0.14658129, \"dimensiones\" : \"dimensiones\" } } ]";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }
@@ -357,7 +357,7 @@ public interface EspaciosApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "{ \"id\" : \"espacio-001\", \"espacio_id\" : \"espacio-001\", \"tipo\" : \"puesto gastronómico\", \"tamaño\" : \"mediano\", \"ubicacion\" : \"Zona de restauración\", \"dimensiones\" : \"3x3 m\", \"precio\" : 350.0, \"capacidad_maxima\" : 100, \"disponibilidad\" : true, \"id_festival\" : \"festival-2026\", \"descripcion\" : \"descripcion\", \"servicios\" : [ \"servicios\", \"servicios\" ] }";
+                    String exampleString = "{ \"id\" : \"espacio-001\", \"espacio_id\" : \"espacio-001\", \"tipo\" : \"puesto gastronómico\", \"tamaño\" : \"mediano\", \"ubicacion\" : \"Zona de restauración\", \"dimensiones\" : \"3x3 m\", \"precio\" : 350.0, \"capacidad_maxima\" : 100, \"disponibilidad\" : true, \"id_festival\" : 1, \"descripcion\" : \"descripcion\", \"servicios\" : [ \"servicios\", \"servicios\" ] }";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }
@@ -457,7 +457,7 @@ public interface EspaciosApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "{ \"id_alquiler\" : 0, \"proveedor_id\" : \"proveedor_id\", \"evento_id\" : \"evento_id\", \"negocio\" : \"negocio\", \"contacto\" : \"contacto\", \"fecha_ini\" : \"2000-01-23T04:56:07.000+00:00\", \"fecha_fin\" : \"2000-01-23T04:56:07.000+00:00\", \"comentarios\" : \"comentarios\", \"estado\" : \"pendiente\", \"resumenEspacio\" : { \"precio\" : 0.6027456, \"dimensiones\" : \"dimensiones\" } }";
+                    String exampleString = "{ \"id_alquiler\" : 0, \"proveedor_id\" : \"proveedor_id\", \"evento_id\" : 1, \"negocio\" : \"negocio\", \"contacto\" : \"contacto\", \"fecha_ini\" : \"2000-01-23T04:56:07.000+00:00\", \"fecha_fin\" : \"2000-01-23T04:56:07.000+00:00\", \"comentarios\" : \"comentarios\", \"estado\" : \"pendiente\", \"resumenEspacio\" : { \"precio\" : 0.14658129, \"dimensiones\" : \"dimensiones\" } }";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }

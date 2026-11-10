@@ -22,32 +22,45 @@ import jakarta.annotation.Generated;
 @Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-10-19T19:06:02.975984800+02:00[Europe/Madrid]", comments = "Generator version: 7.26.0")
 public class ArtistaResumeResponse {
 
-  private @Nullable Integer id;
+  private Integer idArtista;
 
-  private @Nullable String nombre;
+  private String nombre;
 
-  public ArtistaResumeResponse id(@Nullable Integer id) {
-    this.id = id;
+  public ArtistaResumeResponse() {
+    super();
+  }
+
+  /**
+   * Constructor with only required parameters
+   */
+  public ArtistaResumeResponse(Integer idArtista, String nombre) {
+    this.idArtista = idArtista;
+    this.nombre = nombre;
+  }
+
+  public ArtistaResumeResponse idArtista(Integer idArtista) {
+    this.idArtista = idArtista;
     return this;
   }
 
   /**
-   * Get id
-   * @return id
+   * Get idArtista
+   * minimum: 1
+   * @return idArtista
    */
-  
-  @Schema(name = "id", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-  @JsonProperty("id")
-  public @Nullable Integer getId() {
-    return id;
+  @NotNull @Min(value = 1) 
+  @Schema(name = "id_artista", requiredMode = Schema.RequiredMode.REQUIRED)
+  @JsonProperty("id_artista")
+  public Integer getIdArtista() {
+    return idArtista;
   }
 
-  @JsonProperty("id")
-  public void setId(@Nullable Integer id) {
-    this.id = id;
+  @JsonProperty("id_artista")
+  public void setIdArtista(Integer idArtista) {
+    this.idArtista = idArtista;
   }
 
-  public ArtistaResumeResponse nombre(@Nullable String nombre) {
+  public ArtistaResumeResponse nombre(String nombre) {
     this.nombre = nombre;
     return this;
   }
@@ -56,15 +69,15 @@ public class ArtistaResumeResponse {
    * Get nombre
    * @return nombre
    */
-  
-  @Schema(name = "nombre", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull 
+  @Schema(name = "nombre", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("nombre")
-  public @Nullable String getNombre() {
+  public String getNombre() {
     return nombre;
   }
 
   @JsonProperty("nombre")
-  public void setNombre(@Nullable String nombre) {
+  public void setNombre(String nombre) {
     this.nombre = nombre;
   }
 
@@ -77,20 +90,20 @@ public class ArtistaResumeResponse {
       return false;
     }
     ArtistaResumeResponse artistaResumeResponse = (ArtistaResumeResponse) o;
-    return Objects.equals(this.id, artistaResumeResponse.id) &&
+    return Objects.equals(this.idArtista, artistaResumeResponse.idArtista) &&
         Objects.equals(this.nombre, artistaResumeResponse.nombre);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, nombre);
+    return Objects.hash(idArtista, nombre);
   }
 
   @Override
   public String toString() {
     StringBuilder sb = new StringBuilder();
     sb.append("class ArtistaResumeResponse {\n");
-    sb.append("    id: ").append(toIndentedString(id)).append("\n");
+    sb.append("    idArtista: ").append(toIndentedString(idArtista)).append("\n");
     sb.append("    nombre: ").append(toIndentedString(nombre)).append("\n");
     sb.append("}");
     return sb.toString();

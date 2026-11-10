@@ -74,8 +74,9 @@ public class EspaciosApiController implements EspaciosApi {
     @Override
     public ResponseEntity<List<Espacio>> buscarEspacios(
             String tipo, String tamaño, String ubicacion, Float precioMin, Float precioMax,
-            String idFestival, Boolean disponibilidad) {
-        if ((precioMin != null && (!Float.isFinite(precioMin) || precioMin < 0))
+            Integer idFestival, Boolean disponibilidad) {
+        if ((idFestival != null && idFestival < 1)
+                || (precioMin != null && (!Float.isFinite(precioMin) || precioMin < 0))
                 || (precioMax != null && (!Float.isFinite(precioMax) || precioMax < 0))
                 || (precioMin != null && precioMax != null && precioMin > precioMax)) {
             return ResponseEntity.badRequest().build();
@@ -139,7 +140,7 @@ public class EspaciosApiController implements EspaciosApi {
 
     private static boolean validEspacio(EspacioRequest espacio) {
         if (espacio == null || !isText(espacio.getId()) || !isText(espacio.getTipo())
-                || !isText(espacio.getIdFestival()) || espacio.getPrecio() == null
+                || !isPositive(espacio.getIdFestival()) || espacio.getPrecio() == null
                 || !Float.isFinite(espacio.getPrecio()) || espacio.getPrecio() < 0
                 || espacio.getCapacidadMaxima() == null || espacio.getCapacidadMaxima() < 1
                 || espacio.getDisponibilidad() == null || espacio.getServicios() == null) {
@@ -151,7 +152,7 @@ public class EspaciosApiController implements EspaciosApi {
     private static boolean validAlquiler(AlquilerRequest alquiler) {
         return alquiler != null
                 && isText(alquiler.getProveedorId())
-                && isText(alquiler.getEventoId())
+                && isPositive(alquiler.getEventoId())
                 && alquiler.getFechaIni() != null
                 && alquiler.getFechaFin() != null
                 && alquiler.getFechaFin().isAfter(alquiler.getFechaIni());
@@ -161,6 +162,10 @@ public class EspaciosApiController implements EspaciosApi {
         return value != null && !value.isBlank();
     }
 
+    private static boolean isPositive(Integer value) {
+        return value != null && value >= 1;
+    }
+
     private static Espacio toEspacio(EspacioRequest request) {
         Espacio espacio = new Espacio(
                 request.getId(),
@@ -168,7 +173,7 @@ public class EspaciosApiController implements EspaciosApi {
                 request.getPrecio(),
                 request.getCapacidadMaxima(),
                 request.getDisponibilidad(),
-                request.getIdFestival().trim());
+                request.getIdFestival());
         espacio.setEspacioId(request.getId());
         espacio.setTamaño(request.getTamaño());
         espacio.setUbicacion(request.getUbicacion());

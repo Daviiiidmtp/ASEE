@@ -22,34 +22,48 @@ import jakarta.annotation.Generated;
 @Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-10-19T19:06:02.975984800+02:00[Europe/Madrid]", comments = "Generator version: 7.26.0")
 public class Pase {
 
-  private @Nullable Integer idPase;
+  private Integer idPase;
 
-  private @Nullable String nombre;
+  private String nombre;
 
-  private @Nullable Float precio;
+  private Float precio;
 
-  public Pase idPase(@Nullable Integer idPase) {
+  public Pase() {
+    super();
+  }
+
+  /**
+   * Constructor with only required parameters
+   */
+  public Pase(Integer idPase, String nombre, Float precio) {
+    this.idPase = idPase;
+    this.nombre = nombre;
+    this.precio = precio;
+  }
+
+  public Pase idPase(Integer idPase) {
     this.idPase = idPase;
     return this;
   }
 
   /**
    * Get idPase
+   * minimum: 1
    * @return idPase
    */
-  
-  @Schema(name = "id_pase", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull @Min(value = 1) 
+  @Schema(name = "id_pase", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("id_pase")
-  public @Nullable Integer getIdPase() {
+  public Integer getIdPase() {
     return idPase;
   }
 
   @JsonProperty("id_pase")
-  public void setIdPase(@Nullable Integer idPase) {
+  public void setIdPase(Integer idPase) {
     this.idPase = idPase;
   }
 
-  public Pase nombre(@Nullable String nombre) {
+  public Pase nombre(String nombre) {
     this.nombre = nombre;
     return this;
   }
@@ -58,36 +72,37 @@ public class Pase {
    * Get nombre
    * @return nombre
    */
-  
-  @Schema(name = "nombre", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull @Size(min = 1) 
+  @Schema(name = "nombre", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("nombre")
-  public @Nullable String getNombre() {
+  public String getNombre() {
     return nombre;
   }
 
   @JsonProperty("nombre")
-  public void setNombre(@Nullable String nombre) {
+  public void setNombre(String nombre) {
     this.nombre = nombre;
   }
 
-  public Pase precio(@Nullable Float precio) {
+  public Pase precio(Float precio) {
     this.precio = precio;
     return this;
   }
 
   /**
    * Get precio
+   * minimum: 0
    * @return precio
    */
-  
-  @Schema(name = "precio", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull @DecimalMin(value = "0") 
+  @Schema(name = "precio", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("precio")
-  public @Nullable Float getPrecio() {
+  public Float getPrecio() {
     return precio;
   }
 
   @JsonProperty("precio")
-  public void setPrecio(@Nullable Float precio) {
+  public void setPrecio(Float precio) {
     this.precio = precio;
   }
 

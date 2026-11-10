@@ -89,7 +89,7 @@ public interface AlquileresApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "{ \"id_alquiler\" : 0, \"proveedor_id\" : \"proveedor_id\", \"evento_id\" : \"evento_id\", \"negocio\" : \"negocio\", \"contacto\" : \"contacto\", \"fecha_ini\" : \"2000-01-23T04:56:07.000+00:00\", \"fecha_fin\" : \"2000-01-23T04:56:07.000+00:00\", \"comentarios\" : \"comentarios\", \"estado\" : \"pendiente\", \"resumenEspacio\" : { \"precio\" : 0.6027456, \"dimensiones\" : \"dimensiones\" } }";
+                    String exampleString = "{ \"id_alquiler\" : 0, \"proveedor_id\" : \"proveedor_id\", \"evento_id\" : 1, \"negocio\" : \"negocio\", \"contacto\" : \"contacto\", \"fecha_ini\" : \"2000-01-23T04:56:07.000+00:00\", \"fecha_fin\" : \"2000-01-23T04:56:07.000+00:00\", \"comentarios\" : \"comentarios\", \"estado\" : \"pendiente\", \"resumenEspacio\" : { \"precio\" : 0.14658129, \"dimensiones\" : \"dimensiones\" } }";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }
@@ -141,7 +141,7 @@ public interface AlquileresApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "{ \"id_alquiler\" : 0, \"proveedor_id\" : \"proveedor_id\", \"evento_id\" : \"evento_id\", \"negocio\" : \"negocio\", \"contacto\" : \"contacto\", \"fecha_ini\" : \"2000-01-23T04:56:07.000+00:00\", \"fecha_fin\" : \"2000-01-23T04:56:07.000+00:00\", \"comentarios\" : \"comentarios\", \"estado\" : \"pendiente\", \"resumenEspacio\" : { \"precio\" : 0.6027456, \"dimensiones\" : \"dimensiones\" } }";
+                    String exampleString = "{ \"id_alquiler\" : 0, \"proveedor_id\" : \"proveedor_id\", \"evento_id\" : 1, \"negocio\" : \"negocio\", \"contacto\" : \"contacto\", \"fecha_ini\" : \"2000-01-23T04:56:07.000+00:00\", \"fecha_fin\" : \"2000-01-23T04:56:07.000+00:00\", \"comentarios\" : \"comentarios\", \"estado\" : \"pendiente\", \"resumenEspacio\" : { \"precio\" : 0.14658129, \"dimensiones\" : \"dimensiones\" } }";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }

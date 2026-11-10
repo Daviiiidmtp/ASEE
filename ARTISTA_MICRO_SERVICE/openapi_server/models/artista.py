@@ -79,6 +79,8 @@ class Artista(Model):
         """
         if id_artista is None:
             raise ValueError("Invalid value for `id_artista`, must not be `None`")  # noqa: E501
+        if id_artista is not None and id_artista < 1:  # noqa: E501
+            raise ValueError("Invalid value for `id_artista`, must be a value greater than or equal to `1`")  # noqa: E501
 
         self._id_artista = id_artista
 
@@ -102,6 +104,8 @@ class Artista(Model):
         """
         if nombre is None:
             raise ValueError("Invalid value for `nombre`, must not be `None`")  # noqa: E501
+        if nombre is not None and len(nombre) < 1:
+            raise ValueError("Invalid value for `nombre`, length must be greater than or equal to `1`")  # noqa: E501
 
         self._nombre = nombre
 

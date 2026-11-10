@@ -29,17 +29,17 @@ import jakarta.annotation.Generated;
 @Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-10-19T19:06:02.975984800+02:00[Europe/Madrid]", comments = "Generator version: 7.26.0")
 public class Festival {
 
-  private @Nullable Integer idFestival;
+  private Integer idFestival;
 
-  private @Nullable String nombreEvento;
-
-  @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-  private @Nullable OffsetDateTime fechaInicio;
+  private String nombreEvento;
 
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-  private @Nullable OffsetDateTime fechaFin;
+  private OffsetDateTime fechaInicio;
 
-  private @Nullable String ubicacion;
+  @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+  private OffsetDateTime fechaFin;
+
+  private String ubicacion;
 
   private @Nullable String espaciosUtilizados;
 
@@ -53,28 +53,44 @@ public class Festival {
 
   private List<@Valid Pase> pases = new ArrayList<>();
 
-  public Festival idFestival(@Nullable Integer idFestival) {
+  public Festival() {
+    super();
+  }
+
+  /**
+   * Constructor with only required parameters
+   */
+  public Festival(Integer idFestival, String nombreEvento, OffsetDateTime fechaInicio, OffsetDateTime fechaFin, String ubicacion) {
+    this.idFestival = idFestival;
+    this.nombreEvento = nombreEvento;
+    this.fechaInicio = fechaInicio;
+    this.fechaFin = fechaFin;
+    this.ubicacion = ubicacion;
+  }
+
+  public Festival idFestival(Integer idFestival) {
     this.idFestival = idFestival;
     return this;
   }
 
   /**
    * Get idFestival
+   * minimum: 1
    * @return idFestival
    */
-  
-  @Schema(name = "id_festival", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull @Min(value = 1) 
+  @Schema(name = "id_festival", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("id_festival")
-  public @Nullable Integer getIdFestival() {
+  public Integer getIdFestival() {
     return idFestival;
   }
 
   @JsonProperty("id_festival")
-  public void setIdFestival(@Nullable Integer idFestival) {
+  public void setIdFestival(Integer idFestival) {
     this.idFestival = idFestival;
   }
 
-  public Festival nombreEvento(@Nullable String nombreEvento) {
+  public Festival nombreEvento(String nombreEvento) {
     this.nombreEvento = nombreEvento;
     return this;
   }
@@ -83,19 +99,19 @@ public class Festival {
    * Get nombreEvento
    * @return nombreEvento
    */
-  
-  @Schema(name = "nombre_evento", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull 
+  @Schema(name = "nombre_evento", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("nombre_evento")
-  public @Nullable String getNombreEvento() {
+  public String getNombreEvento() {
     return nombreEvento;
   }
 
   @JsonProperty("nombre_evento")
-  public void setNombreEvento(@Nullable String nombreEvento) {
+  public void setNombreEvento(String nombreEvento) {
     this.nombreEvento = nombreEvento;
   }
 
-  public Festival fechaInicio(@Nullable OffsetDateTime fechaInicio) {
+  public Festival fechaInicio(OffsetDateTime fechaInicio) {
     this.fechaInicio = fechaInicio;
     return this;
   }
@@ -104,19 +120,19 @@ public class Festival {
    * Get fechaInicio
    * @return fechaInicio
    */
-  @Valid 
-  @Schema(name = "fecha_inicio", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull @Valid 
+  @Schema(name = "fecha_inicio", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("fecha_inicio")
-  public @Nullable OffsetDateTime getFechaInicio() {
+  public OffsetDateTime getFechaInicio() {
     return fechaInicio;
   }
 
   @JsonProperty("fecha_inicio")
-  public void setFechaInicio(@Nullable OffsetDateTime fechaInicio) {
+  public void setFechaInicio(OffsetDateTime fechaInicio) {
     this.fechaInicio = fechaInicio;
   }
 
-  public Festival fechaFin(@Nullable OffsetDateTime fechaFin) {
+  public Festival fechaFin(OffsetDateTime fechaFin) {
     this.fechaFin = fechaFin;
     return this;
   }
@@ -125,19 +141,19 @@ public class Festival {
    * Get fechaFin
    * @return fechaFin
    */
-  @Valid 
-  @Schema(name = "fecha_fin", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull @Valid 
+  @Schema(name = "fecha_fin", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("fecha_fin")
-  public @Nullable OffsetDateTime getFechaFin() {
+  public OffsetDateTime getFechaFin() {
     return fechaFin;
   }
 
   @JsonProperty("fecha_fin")
-  public void setFechaFin(@Nullable OffsetDateTime fechaFin) {
+  public void setFechaFin(OffsetDateTime fechaFin) {
     this.fechaFin = fechaFin;
   }
 
-  public Festival ubicacion(@Nullable String ubicacion) {
+  public Festival ubicacion(String ubicacion) {
     this.ubicacion = ubicacion;
     return this;
   }
@@ -146,15 +162,15 @@ public class Festival {
    * Get ubicacion
    * @return ubicacion
    */
-  
-  @Schema(name = "ubicacion", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull 
+  @Schema(name = "ubicacion", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("ubicacion")
-  public @Nullable String getUbicacion() {
+  public String getUbicacion() {
     return ubicacion;
   }
 
   @JsonProperty("ubicacion")
-  public void setUbicacion(@Nullable String ubicacion) {
+  public void setUbicacion(String ubicacion) {
     this.ubicacion = ubicacion;
   }
 

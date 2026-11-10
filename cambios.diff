@@ -1,0 +1,348 @@
+﻿commit 5d13af73ef4e2f993265fb501243923520469e9f
+Author: Jose Antonio <117735985+joseantoniorbieshna@users.noreply.github.com>
+Date:   Mon Nov 9 18:14:23 2026 +0100
+
+    Correcion ASEE Primera entrega
+
+diff --git a/OpenApi/ARTISTAS_MICROSERVICE.yaml b/OpenApi/ARTISTAS_MICROSERVICE.yaml
+index 33f30a8..4fe1411 100644
+--- a/OpenApi/ARTISTAS_MICROSERVICE.yaml
++++ b/OpenApi/ARTISTAS_MICROSERVICE.yaml
+@@ -669,24 +669,30 @@ components:
+         id_horario:
+           type: integer
+           format: int32
++          minimum: 1
+         id_festival:
+           type: integer
+           format: int32
++          minimum: 1
+           description: ID del festival asociado al horario
+         id_espacio:
+-          type: integer
+-          format: int32
++          type: string
+           description: ID del espacio asignado al horario
++          example: espacio-001
+         id_artista:
+           type: integer
+           format: int32
++          minimum: 1
+           description: ID del artista asignado al horario
+         stage:
+           type: string
++          minLength: 1
+           description: Nombre del stage asociado al horario
+           example: "Main Stage"
+         hora:
+           type: string
++          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
++          description: Hora de inicio en formato HH:MM
+           example: "19:30"
+ 
+     HorarioRequest:
+@@ -701,18 +707,23 @@ components:
+         id_festival:
+           type: integer
+           format: int32
++          minimum: 1
+         id_espacio:
+-          type: integer
+-          format: int32
++          type: string
++          example: espacio-001
+         id_artista:
+           type: integer
+           format: int32
++          minimum: 1
+         stage:
+           type: string
++          minLength: 1
+           description: Nombre del stage asociado al horario
+           example: "Main Stage"
+         hora:
+           type: string
++          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
++          description: Hora de inicio en formato HH:MM
+           example: "19:30"
+ 
+     # -------------------- Artista
+@@ -725,8 +736,10 @@ components:
+         id_artista:
+           type: integer
+           format: int32
++          minimum: 1
+         nombre:
+           type: string
++          minLength: 1
+         imgUrl:
+           type: string
+           nullable: true
+@@ -746,6 +759,7 @@ components:
+       properties:
+         nombre:
+           type: string
++          minLength: 1
+         imgUrl:
+           type: string
+           nullable: true
+diff --git a/OpenApi/ESPACIOS_MICROSERVICE.yaml b/OpenApi/ESPACIOS_MICROSERVICE.yaml
+index f6cfed6..a915c97 100644
+--- a/OpenApi/ESPACIOS_MICROSERVICE.yaml
++++ b/OpenApi/ESPACIOS_MICROSERVICE.yaml
+@@ -42,7 +42,9 @@ paths:
+         - name: id_festival
+           in: query
+           schema:
+-            type: string
++            type: integer
++            format: int32
++            minimum: 1
+           description: Filtrar por festival.
+         - name: disponibilidad
+           in: query
+@@ -529,9 +531,11 @@ components:
+           default: true
+           example: true
+         id_festival:
+-          type: string
+-          description: Festival al que pertenece el espacio.
+-          example: festival-2026
++          type: integer
++          format: int32
++          minimum: 1
++          description: Festival al que pertenece el espacio (id_festival del microservicio de Eventos).
++          example: 1
+         descripcion:
+           type: string
+           nullable: true
+@@ -564,7 +568,10 @@ components:
+           type: string
+           description: Identificador o correo del proveedor.
+         evento_id:
+-          type: string
++          type: integer
++          format: int32
++          minimum: 1
++          description: Festival del alquiler (id_festival del microservicio de Eventos).
+         negocio:
+           type: string
+         contacto:
+@@ -619,7 +626,10 @@ components:
+         proveedor_id:
+           type: string
+         evento_id:
+-          type: string
++          type: integer
++          format: int32
++          minimum: 1
++          description: Festival del alquiler (id_festival del microservicio de Eventos).
+         negocio:
+           type: string
+         contacto:
+diff --git a/OpenApi/EVENTOS_MICROSERVICE.yaml b/OpenApi/EVENTOS_MICROSERVICE.yaml
+index 53de7af..dc8d09a 100644
+--- a/OpenApi/EVENTOS_MICROSERVICE.yaml
++++ b/OpenApi/EVENTOS_MICROSERVICE.yaml
+@@ -778,15 +778,22 @@ components:
+     # ---------------------------------- Pase
+     Pase:
+       type: object
++      required:
++        - id_pase
++        - nombre
++        - precio
+       properties:
+         id_pase:
+           type: integer
+           format: int32
++          minimum: 1
+         nombre:
+           type: string
++          minLength: 1
+         precio:
+           type: number
+           format: float
++          minimum: 0
+ 
+     PaseRequest:
+       type: object
+@@ -796,20 +803,31 @@ components:
+       properties:
+         nombre:
+           type: string
++          minLength: 1
+         precio:
+           type: number
+           format: float
++          minimum: 0
+ 
+     # ---------------------------------- Entrada
+     Entrada:
+         type: object
++        required:
++          - id_entrada
++          - id_festival
++          - tipo
++          - precio
++          - estado
++          - comprador_email
+         properties:
+           id_entrada:
+             type: string
+             example: "entrada-test-001"
+           id_festival:
+-            type: string
+-            example: "evento-belgium"
++            type: integer
++            format: int32
++            minimum: 1
++            example: 1
+           evento:
+             type: string
+             example: "Subsonic Belgium"
+@@ -825,9 +843,11 @@ components:
+           precio:
+             type: number
+             format: float
++            minimum: 0
+             example: 199.0
+           estado:
+             type: string
++            enum: [activa, cancelacion_solicitada, cancelada]
+             example: "activa"
+           comprador_nombre:
+             type: string
+@@ -856,7 +876,9 @@ components:
+           - comprador_email
+         properties:
+           id_festival:
+-            type: string
++            type: integer
++            format: int32
++            minimum: 1
+             description: "ID del festival asociado"
+           evento:
+             type: string
+@@ -869,9 +891,12 @@ components:
+           precio:
+             type: number
+             format: float
++            minimum: 0
+           estado:
+             type: string
+-            description: "Estado de la entrada (ej. activa, cancelada)"
++            enum: [activa, cancelacion_solicitada, cancelada]
++            default: activa
++            description: "Estado de la entrada"
+           comprador_nombre:
+             type: string
+           comprador_email:
+@@ -885,10 +910,17 @@ components:
+ 
+     Festival:
+       type: object
++      required:
++        - id_festival
++        - nombre_evento
++        - fecha_inicio
++        - fecha_fin
++        - ubicacion
+       properties:
+         id_festival:
+           type: integer
+           format: int32
++          minimum: 1
+         nombre_evento:
+           type: string
+         fecha_inicio:
+@@ -939,10 +971,6 @@ components:
+           type: string
+         espacios_utilizados:
+           type: string
+-        horarios:
+-          type: array
+-          items:
+-            $ref: '#/components/schemas/Horario'
+         id_patrocinador:
+           type: string
+           description: ID del usuario patrocinador asociado
+@@ -960,6 +988,10 @@ components:
+     # ---------------------------------- Usuario
+     Usuario:
+       type: object
++      required:
++        - nombre
++        - apellidos
++        - email
+       properties:
+         nombre:
+           type: string
+@@ -969,25 +1001,59 @@ components:
+           type: string
+           format: email
+ 
+-      # ---------------------------------- Artista
++    # ---------------------------------- Artista
+     ArtistaResumeResponse:
+       type: object
++      required:
++        - id_artista
++        - nombre
+       properties:
+-        id:
++        id_artista:
+           type: integer
++          format: int32
++          minimum: 1
+         nombre:
+           type: string
+ 
+     # ---------------------------------- Horario
+     Horario:
+       type: object
++      description: >
++        Franja horaria de actuaci├│n. Esquema id├®ntico al definido en el
++        microservicio de Artistas, propietario de los horarios.
++      required:
++        - id_horario
++        - id_festival
++        - id_espacio
++        - id_artista
++        - stage
++        - hora
+       properties:
+-        artist:
+-          type: string
+-          example: Martin Garrix
+-        time:
++        id_horario:
++          type: integer
++          format: int32
++          minimum: 1
++        id_festival:
++          type: integer
++          format: int32
++          minimum: 1
++          description: ID del festival asociado al horario
++        id_espacio:
+           type: string
+-          example: 22:00 ÔÇô 00:00
++          description: ID del espacio asignado al horario
++          example: espacio-001
++        id_artista:
++          type: integer
++          format: int32
++          minimum: 1
++          description: ID del artista asignado al horario
+         stage:
+           type: string
+-          example: Main Stage
++          minLength: 1
++          description: Nombre del stage asociado al horario
++          example: "Main Stage"
++        hora:
++          type: string
++          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
++          description: Hora de inicio en formato HH:MM
++          example: "19:30"

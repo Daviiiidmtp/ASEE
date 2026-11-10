@@ -32,7 +32,7 @@ public class Alquiler {
 
   private String proveedorId;
 
-  private String eventoId;
+  private Integer eventoId;
 
   private @Nullable String negocio;
 
@@ -94,7 +94,7 @@ public class Alquiler {
   /**
    * Constructor with only required parameters
    */
-  public Alquiler(Integer idAlquiler, String proveedorId, String eventoId, OffsetDateTime fechaIni, OffsetDateTime fechaFin, EstadoEnum estado) {
+  public Alquiler(Integer idAlquiler, String proveedorId, Integer eventoId, OffsetDateTime fechaIni, OffsetDateTime fechaFin, EstadoEnum estado) {
     this.idAlquiler = idAlquiler;
     this.proveedorId = proveedorId;
     this.eventoId = eventoId;
@@ -145,24 +145,25 @@ public class Alquiler {
     this.proveedorId = proveedorId;
   }
 
-  public Alquiler eventoId(String eventoId) {
+  public Alquiler eventoId(Integer eventoId) {
     this.eventoId = eventoId;
     return this;
   }
 
   /**
-   * Get eventoId
+   * Festival del alquiler (id_festival del microservicio de Eventos).
+   * minimum: 1
    * @return eventoId
    */
-  @NotNull 
-  @Schema(name = "evento_id", requiredMode = Schema.RequiredMode.REQUIRED)
+  @NotNull @Min(value = 1) 
+  @Schema(name = "evento_id", description = "Festival del alquiler (id_festival del microservicio de Eventos).", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("evento_id")
-  public String getEventoId() {
+  public Integer getEventoId() {
     return eventoId;
   }
 
   @JsonProperty("evento_id")
-  public void setEventoId(String eventoId) {
+  public void setEventoId(Integer eventoId) {
     this.eventoId = eventoId;
   }
 

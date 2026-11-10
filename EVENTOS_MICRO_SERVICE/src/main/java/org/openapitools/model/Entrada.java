@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.Objects;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
 import org.springframework.lang.Nullable;
 import org.openapitools.jackson.nullable.JsonNullable;
 import java.time.OffsetDateTime;
@@ -22,9 +23,9 @@ import jakarta.annotation.Generated;
 @Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-10-19T19:06:02.975984800+02:00[Europe/Madrid]", comments = "Generator version: 7.26.0")
 public class Entrada {
 
-  private @Nullable String idEntrada;
+  private String idEntrada;
 
-  private @Nullable String idFestival;
+  private Integer idFestival;
 
   private @Nullable String evento;
 
@@ -32,21 +33,74 @@ public class Entrada {
 
   private @Nullable String lugar;
 
-  private @Nullable String tipo;
+  private String tipo;
 
-  private @Nullable Float precio;
+  private Float precio;
 
-  private @Nullable String estado;
+  /**
+   * Gets or Sets estado
+   */
+  public enum EstadoEnum {
+    ACTIVA("activa"),
+    
+    CANCELACION_SOLICITADA("cancelacion_solicitada"),
+    
+    CANCELADA("cancelada");
+
+    private final String value;
+
+    EstadoEnum(String value) {
+      this.value = value;
+    }
+
+    @JsonValue
+    public String getValue() {
+      return value;
+    }
+
+    @Override
+    public String toString() {
+      return String.valueOf(value);
+    }
+
+    @JsonCreator
+    public static EstadoEnum fromValue(String value) {
+      for (EstadoEnum b : EstadoEnum.values()) {
+        if (b.value.equals(value)) {
+          return b;
+        }
+      }
+      throw new IllegalArgumentException("Unexpected value '" + value + "'");
+    }
+  }
+
+  private EstadoEnum estado;
 
   private @Nullable String compradorNombre;
 
-  private @Nullable String compradorEmail;
+  private String compradorEmail;
 
   private @Nullable String codigoQr;
 
   private @Nullable Boolean solicitudCancelacion;
 
-  public Entrada idEntrada(@Nullable String idEntrada) {
+  public Entrada() {
+    super();
+  }
+
+  /**
+   * Constructor with only required parameters
+   */
+  public Entrada(String idEntrada, Integer idFestival, String tipo, Float precio, EstadoEnum estado, String compradorEmail) {
+    this.idEntrada = idEntrada;
+    this.idFestival = idFestival;
+    this.tipo = tipo;
+    this.precio = precio;
+    this.estado = estado;
+    this.compradorEmail = compradorEmail;
+  }
+
+  public Entrada idEntrada(String idEntrada) {
     this.idEntrada = idEntrada;
     return this;
   }
@@ -55,36 +109,37 @@ public class Entrada {
    * Get idEntrada
    * @return idEntrada
    */
-  
-  @Schema(name = "id_entrada", example = "entrada-test-001", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull 
+  @Schema(name = "id_entrada", example = "entrada-test-001", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("id_entrada")
-  public @Nullable String getIdEntrada() {
+  public String getIdEntrada() {
     return idEntrada;
   }
 
   @JsonProperty("id_entrada")
-  public void setIdEntrada(@Nullable String idEntrada) {
+  public void setIdEntrada(String idEntrada) {
     this.idEntrada = idEntrada;
   }
 
-  public Entrada idFestival(@Nullable String idFestival) {
+  public Entrada idFestival(Integer idFestival) {
     this.idFestival = idFestival;
     return this;
   }
 
   /**
    * Get idFestival
+   * minimum: 1
    * @return idFestival
    */
-  
-  @Schema(name = "id_festival", example = "evento-belgium", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull @Min(value = 1) 
+  @Schema(name = "id_festival", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("id_festival")
-  public @Nullable String getIdFestival() {
+  public Integer getIdFestival() {
     return idFestival;
   }
 
   @JsonProperty("id_festival")
-  public void setIdFestival(@Nullable String idFestival) {
+  public void setIdFestival(Integer idFestival) {
     this.idFestival = idFestival;
   }
 
@@ -151,7 +206,7 @@ public class Entrada {
     this.lugar = lugar;
   }
 
-  public Entrada tipo(@Nullable String tipo) {
+  public Entrada tipo(String tipo) {
     this.tipo = tipo;
     return this;
   }
@@ -160,40 +215,41 @@ public class Entrada {
    * Get tipo
    * @return tipo
    */
-  
-  @Schema(name = "tipo", example = "Weekend Pass", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull 
+  @Schema(name = "tipo", example = "Weekend Pass", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("tipo")
-  public @Nullable String getTipo() {
+  public String getTipo() {
     return tipo;
   }
 
   @JsonProperty("tipo")
-  public void setTipo(@Nullable String tipo) {
+  public void setTipo(String tipo) {
     this.tipo = tipo;
   }
 
-  public Entrada precio(@Nullable Float precio) {
+  public Entrada precio(Float precio) {
     this.precio = precio;
     return this;
   }
 
   /**
    * Get precio
+   * minimum: 0
    * @return precio
    */
-  
-  @Schema(name = "precio", example = "199.0", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull @DecimalMin(value = "0") 
+  @Schema(name = "precio", example = "199.0", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("precio")
-  public @Nullable Float getPrecio() {
+  public Float getPrecio() {
     return precio;
   }
 
   @JsonProperty("precio")
-  public void setPrecio(@Nullable Float precio) {
+  public void setPrecio(Float precio) {
     this.precio = precio;
   }
 
-  public Entrada estado(@Nullable String estado) {
+  public Entrada estado(EstadoEnum estado) {
     this.estado = estado;
     return this;
   }
@@ -202,15 +258,15 @@ public class Entrada {
    * Get estado
    * @return estado
    */
-  
-  @Schema(name = "estado", example = "activa", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull 
+  @Schema(name = "estado", example = "activa", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("estado")
-  public @Nullable String getEstado() {
+  public EstadoEnum getEstado() {
     return estado;
   }
 
   @JsonProperty("estado")
-  public void setEstado(@Nullable String estado) {
+  public void setEstado(EstadoEnum estado) {
     this.estado = estado;
   }
 
@@ -235,7 +291,7 @@ public class Entrada {
     this.compradorNombre = compradorNombre;
   }
 
-  public Entrada compradorEmail(@Nullable String compradorEmail) {
+  public Entrada compradorEmail(String compradorEmail) {
     this.compradorEmail = compradorEmail;
     return this;
   }
@@ -244,15 +300,15 @@ public class Entrada {
    * Get compradorEmail
    * @return compradorEmail
    */
-  @jakarta.validation.constraints.Email 
-  @Schema(name = "comprador_email", example = "cliente@subsonic.com", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull @jakarta.validation.constraints.Email 
+  @Schema(name = "comprador_email", example = "cliente@subsonic.com", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("comprador_email")
-  public @Nullable String getCompradorEmail() {
+  public String getCompradorEmail() {
     return compradorEmail;
   }
 
   @JsonProperty("comprador_email")
-  public void setCompradorEmail(@Nullable String compradorEmail) {
+  public void setCompradorEmail(String compradorEmail) {
     this.compradorEmail = compradorEmail;
   }
 

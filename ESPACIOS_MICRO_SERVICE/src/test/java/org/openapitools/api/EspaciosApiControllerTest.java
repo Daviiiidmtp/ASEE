@@ -30,7 +30,7 @@ class EspaciosApiControllerTest {
         ProveedoresApiController proveedores = new ProveedoresApiController(null, repository);
 
         EspacioRequest espacioRequest = new EspacioRequest(
-                "espacio-api", "puesto", 80.0f, 10, true, "festival-api");
+                "espacio-api", "puesto", 80.0f, 10, true, 1);
         espacioRequest.setDimensiones("2x2 m");
         espacioRequest.setServicios(List.of("agua"));
         assertEquals(HttpStatus.CREATED, espacios.crearEspacio(espacioRequest).getStatusCode());
@@ -44,7 +44,7 @@ class EspaciosApiControllerTest {
 
         AlquilerRequest alquilerRequest = new AlquilerRequest(
                 "proveedor-api",
-                "festival-api",
+                1,
                 OffsetDateTime.parse("2026-12-10T10:00:00Z"),
                 OffsetDateTime.parse("2026-12-10T12:00:00Z"));
         var createResponse = espacios.solicitarAlquiler("espacio-api", alquilerRequest);
@@ -55,7 +55,7 @@ class EspaciosApiControllerTest {
                 "espacio-api",
                 new AlquilerRequest(
                         "otro-proveedor",
-                        "festival-api",
+                        1,
                         OffsetDateTime.parse("2026-12-10T11:00:00Z"),
                         OffsetDateTime.parse("2026-12-10T13:00:00Z"))).getStatusCode());
         assertEquals(HttpStatus.OK,
@@ -76,7 +76,7 @@ class EspaciosApiControllerTest {
 
         AlquilerRequest invalidDates = new AlquilerRequest(
                 "proveedor",
-                "festival",
+                1,
                 OffsetDateTime.parse("2026-12-10T12:00:00Z"),
                 OffsetDateTime.parse("2026-12-10T10:00:00Z"));
         assertEquals(HttpStatus.BAD_REQUEST,

@@ -84,7 +84,7 @@ public interface EntradasApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "{ \"id_entrada\" : \"entrada-test-001\", \"id_festival\" : \"evento-belgium\", \"evento\" : \"Subsonic Belgium\", \"fecha\" : \"18 – 27 Julio 2026\", \"lugar\" : \"Dreamville Grounds, Boom\", \"tipo\" : \"Weekend Pass\", \"precio\" : 199.0, \"estado\" : \"activa\", \"comprador_nombre\" : \"David García López\", \"comprador_email\" : \"cliente@subsonic.com\", \"codigo_qr\" : \"QR-BE2026-001\", \"solicitud_cancelacion\" : false }";
+                    String exampleString = "{ \"id_entrada\" : \"entrada-test-001\", \"id_festival\" : 1, \"evento\" : \"Subsonic Belgium\", \"fecha\" : \"18 – 27 Julio 2026\", \"lugar\" : \"Dreamville Grounds, Boom\", \"tipo\" : \"Weekend Pass\", \"precio\" : 199.0, \"estado\" : \"activa\", \"comprador_nombre\" : \"David García López\", \"comprador_email\" : \"cliente@subsonic.com\", \"codigo_qr\" : \"QR-BE2026-001\", \"solicitud_cancelacion\" : false }";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }
@@ -131,7 +131,7 @@ public interface EntradasApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "{ \"id_entrada\" : \"entrada-test-001\", \"id_festival\" : \"evento-belgium\", \"evento\" : \"Subsonic Belgium\", \"fecha\" : \"18 – 27 Julio 2026\", \"lugar\" : \"Dreamville Grounds, Boom\", \"tipo\" : \"Weekend Pass\", \"precio\" : 199.0, \"estado\" : \"activa\", \"comprador_nombre\" : \"David García López\", \"comprador_email\" : \"cliente@subsonic.com\", \"codigo_qr\" : \"QR-BE2026-001\", \"solicitud_cancelacion\" : false }";
+                    String exampleString = "{ \"id_entrada\" : \"entrada-test-001\", \"id_festival\" : 1, \"evento\" : \"Subsonic Belgium\", \"fecha\" : \"18 – 27 Julio 2026\", \"lugar\" : \"Dreamville Grounds, Boom\", \"tipo\" : \"Weekend Pass\", \"precio\" : 199.0, \"estado\" : \"activa\", \"comprador_nombre\" : \"David García López\", \"comprador_email\" : \"cliente@subsonic.com\", \"codigo_qr\" : \"QR-BE2026-001\", \"solicitud_cancelacion\" : false }";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }
@@ -225,7 +225,7 @@ public interface EntradasApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "{ \"id_entrada\" : \"entrada-test-001\", \"id_festival\" : \"evento-belgium\", \"evento\" : \"Subsonic Belgium\", \"fecha\" : \"18 – 27 Julio 2026\", \"lugar\" : \"Dreamville Grounds, Boom\", \"tipo\" : \"Weekend Pass\", \"precio\" : 199.0, \"estado\" : \"activa\", \"comprador_nombre\" : \"David García López\", \"comprador_email\" : \"cliente@subsonic.com\", \"codigo_qr\" : \"QR-BE2026-001\", \"solicitud_cancelacion\" : false }";
+                    String exampleString = "{ \"id_entrada\" : \"entrada-test-001\", \"id_festival\" : 1, \"evento\" : \"Subsonic Belgium\", \"fecha\" : \"18 – 27 Julio 2026\", \"lugar\" : \"Dreamville Grounds, Boom\", \"tipo\" : \"Weekend Pass\", \"precio\" : 199.0, \"estado\" : \"activa\", \"comprador_nombre\" : \"David García López\", \"comprador_email\" : \"cliente@subsonic.com\", \"codigo_qr\" : \"QR-BE2026-001\", \"solicitud_cancelacion\" : false }";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }
@@ -270,7 +270,7 @@ public interface EntradasApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "[ { \"id_entrada\" : \"entrada-test-001\", \"id_festival\" : \"evento-belgium\", \"evento\" : \"Subsonic Belgium\", \"fecha\" : \"18 – 27 Julio 2026\", \"lugar\" : \"Dreamville Grounds, Boom\", \"tipo\" : \"Weekend Pass\", \"precio\" : 199.0, \"estado\" : \"activa\", \"comprador_nombre\" : \"David García López\", \"comprador_email\" : \"cliente@subsonic.com\", \"codigo_qr\" : \"QR-BE2026-001\", \"solicitud_cancelacion\" : false }, { \"id_entrada\" : \"entrada-test-001\", \"id_festival\" : \"evento-belgium\", \"evento\" : \"Subsonic Belgium\", \"fecha\" : \"18 – 27 Julio 2026\", \"lugar\" : \"Dreamville Grounds, Boom\", \"tipo\" : \"Weekend Pass\", \"precio\" : 199.0, \"estado\" : \"activa\", \"comprador_nombre\" : \"David García López\", \"comprador_email\" : \"cliente@subsonic.com\", \"codigo_qr\" : \"QR-BE2026-001\", \"solicitud_cancelacion\" : false } ]";
+                    String exampleString = "[ { \"id_entrada\" : \"entrada-test-001\", \"id_festival\" : 1, \"evento\" : \"Subsonic Belgium\", \"fecha\" : \"18 – 27 Julio 2026\", \"lugar\" : \"Dreamville Grounds, Boom\", \"tipo\" : \"Weekend Pass\", \"precio\" : 199.0, \"estado\" : \"activa\", \"comprador_nombre\" : \"David García López\", \"comprador_email\" : \"cliente@subsonic.com\", \"codigo_qr\" : \"QR-BE2026-001\", \"solicitud_cancelacion\" : false }, { \"id_entrada\" : \"entrada-test-001\", \"id_festival\" : 1, \"evento\" : \"Subsonic Belgium\", \"fecha\" : \"18 – 27 Julio 2026\", \"lugar\" : \"Dreamville Grounds, Boom\", \"tipo\" : \"Weekend Pass\", \"precio\" : 199.0, \"estado\" : \"activa\", \"comprador_nombre\" : \"David García López\", \"comprador_email\" : \"cliente@subsonic.com\", \"codigo_qr\" : \"QR-BE2026-001\", \"solicitud_cancelacion\" : false } ]";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }

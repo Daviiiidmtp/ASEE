@@ -50,7 +50,7 @@ def row_schedule(row):
     return {
         "id_horario": row["id_horario"],
         "id_festival": row["id_festival"],
-        "id_espacio": row["id_espacio"],
+        "id_espacio": str(row["id_espacio"]),
         "id_artista": row["id_artista"],
         "stage": row["stage"],
         "hora": row["hora"],

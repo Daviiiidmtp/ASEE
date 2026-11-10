@@ -22,13 +22,26 @@ import jakarta.annotation.Generated;
 @Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-10-19T19:06:02.975984800+02:00[Europe/Madrid]", comments = "Generator version: 7.26.0")
 public class Usuario {
 
-  private @Nullable String nombre;
+  private String nombre;
 
-  private @Nullable String apellidos;
+  private String apellidos;
 
-  private @Nullable String email;
+  private String email;
 
-  public Usuario nombre(@Nullable String nombre) {
+  public Usuario() {
+    super();
+  }
+
+  /**
+   * Constructor with only required parameters
+   */
+  public Usuario(String nombre, String apellidos, String email) {
+    this.nombre = nombre;
+    this.apellidos = apellidos;
+    this.email = email;
+  }
+
+  public Usuario nombre(String nombre) {
     this.nombre = nombre;
     return this;
   }
@@ -37,19 +50,19 @@ public class Usuario {
    * Get nombre
    * @return nombre
    */
-  
-  @Schema(name = "nombre", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull 
+  @Schema(name = "nombre", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("nombre")
-  public @Nullable String getNombre() {
+  public String getNombre() {
     return nombre;
   }
 
   @JsonProperty("nombre")
-  public void setNombre(@Nullable String nombre) {
+  public void setNombre(String nombre) {
     this.nombre = nombre;
   }
 
-  public Usuario apellidos(@Nullable String apellidos) {
+  public Usuario apellidos(String apellidos) {
     this.apellidos = apellidos;
     return this;
   }
@@ -58,19 +71,19 @@ public class Usuario {
    * Get apellidos
    * @return apellidos
    */
-  
-  @Schema(name = "apellidos", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull 
+  @Schema(name = "apellidos", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("apellidos")
-  public @Nullable String getApellidos() {
+  public String getApellidos() {
     return apellidos;
   }
 
   @JsonProperty("apellidos")
-  public void setApellidos(@Nullable String apellidos) {
+  public void setApellidos(String apellidos) {
     this.apellidos = apellidos;
   }
 
-  public Usuario email(@Nullable String email) {
+  public Usuario email(String email) {
     this.email = email;
     return this;
   }
@@ -79,15 +92,15 @@ public class Usuario {
    * Get email
    * @return email
    */
-  @jakarta.validation.constraints.Email 
-  @Schema(name = "email", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+  @NotNull @jakarta.validation.constraints.Email 
+  @Schema(name = "email", requiredMode = Schema.RequiredMode.REQUIRED)
   @JsonProperty("email")
-  public @Nullable String getEmail() {
+  public String getEmail() {
     return email;
   }
 
   @JsonProperty("email")
-  public void setEmail(@Nullable String email) {
+  public void setEmail(String email) {
     this.email = email;
   }
 

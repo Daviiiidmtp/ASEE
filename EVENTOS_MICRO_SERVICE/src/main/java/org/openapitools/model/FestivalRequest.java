@@ -8,7 +8,6 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.openapitools.model.Horario;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.lang.Nullable;
 import org.openapitools.jackson.nullable.JsonNullable;
@@ -39,8 +38,6 @@ public class FestivalRequest {
   private String ubicacion;
 
   private @Nullable String espaciosUtilizados;
-
-  private List<@Valid Horario> horarios = new ArrayList<>();
 
   private @Nullable String idPatrocinador;
 
@@ -169,35 +166,6 @@ public class FestivalRequest {
     this.espaciosUtilizados = espaciosUtilizados;
   }
 
-  public FestivalRequest horarios(List<@Valid Horario> horarios) {
-    this.horarios = horarios;
-    return this;
-  }
-
-  public FestivalRequest addHorariosItem(Horario horariosItem) {
-    if (this.horarios == null) {
-      this.horarios = new ArrayList<>();
-    }
-    this.horarios.add(horariosItem);
-    return this;
-  }
-
-  /**
-   * Get horarios
-   * @return horarios
-   */
-  
-  @Schema(name = "horarios", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-  @JsonProperty("horarios")
-  public List<@Valid Horario> getHorarios() {
-    return horarios;
-  }
-
-  @JsonProperty("horarios")
-  public void setHorarios(List<@Valid Horario> horarios) {
-    this.horarios = horarios;
-  }
-
   public FestivalRequest idPatrocinador(@Nullable String idPatrocinador) {
     this.idPatrocinador = idPatrocinador;
     return this;
@@ -304,7 +272,6 @@ public class FestivalRequest {
         Objects.equals(this.fechaFin, festivalRequest.fechaFin) &&
         Objects.equals(this.ubicacion, festivalRequest.ubicacion) &&
         Objects.equals(this.espaciosUtilizados, festivalRequest.espaciosUtilizados) &&
-        Objects.equals(this.horarios, festivalRequest.horarios) &&
         Objects.equals(this.idPatrocinador, festivalRequest.idPatrocinador) &&
         Objects.equals(this.descripcion, festivalRequest.descripcion) &&
         Objects.equals(this.urlImagen, festivalRequest.urlImagen) &&
@@ -313,7 +280,7 @@ public class FestivalRequest {
 
   @Override
   public int hashCode() {
-    return Objects.hash(nombreEvento, fechaInicio, fechaFin, ubicacion, espaciosUtilizados, horarios, idPatrocinador, descripcion, urlImagen, idsPases);
+    return Objects.hash(nombreEvento, fechaInicio, fechaFin, ubicacion, espaciosUtilizados, idPatrocinador, descripcion, urlImagen, idsPases);
   }
 
   @Override
@@ -325,7 +292,6 @@ public class FestivalRequest {
     sb.append("    fechaFin: ").append(toIndentedString(fechaFin)).append("\n");
     sb.append("    ubicacion: ").append(toIndentedString(ubicacion)).append("\n");
     sb.append("    espaciosUtilizados: ").append(toIndentedString(espaciosUtilizados)).append("\n");
-    sb.append("    horarios: ").append(toIndentedString(horarios)).append("\n");
     sb.append("    idPatrocinador: ").append(toIndentedString(idPatrocinador)).append("\n");
     sb.append("    descripcion: ").append(toIndentedString(descripcion)).append("\n");
     sb.append("    urlImagen: ").append(toIndentedString(urlImagen)).append("\n");

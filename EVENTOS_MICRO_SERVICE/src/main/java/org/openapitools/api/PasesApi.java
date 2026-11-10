@@ -84,7 +84,7 @@ public interface PasesApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "{ \"id_pase\" : 0, \"nombre\" : \"nombre\", \"precio\" : 6.0274563 }";
+                    String exampleString = "{ \"id_pase\" : 1, \"nombre\" : \"nombre\", \"precio\" : 0.6027456 }";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }
@@ -131,7 +131,7 @@ public interface PasesApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "{ \"id_pase\" : 0, \"nombre\" : \"nombre\", \"precio\" : 6.0274563 }";
+                    String exampleString = "{ \"id_pase\" : 1, \"nombre\" : \"nombre\", \"precio\" : 0.6027456 }";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }
@@ -222,7 +222,7 @@ public interface PasesApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "{ \"id_pase\" : 0, \"nombre\" : \"nombre\", \"precio\" : 6.0274563 }";
+                    String exampleString = "{ \"id_pase\" : 1, \"nombre\" : \"nombre\", \"precio\" : 0.6027456 }";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }
@@ -262,7 +262,7 @@ public interface PasesApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "[ { \"id_pase\" : 0, \"nombre\" : \"nombre\", \"precio\" : 6.0274563 }, { \"id_pase\" : 0, \"nombre\" : \"nombre\", \"precio\" : 6.0274563 } ]";
+                    String exampleString = "[ { \"id_pase\" : 1, \"nombre\" : \"nombre\", \"precio\" : 0.6027456 }, { \"id_pase\" : 1, \"nombre\" : \"nombre\", \"precio\" : 0.6027456 } ]";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }

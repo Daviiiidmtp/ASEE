@@ -125,8 +125,8 @@ class CancionTests(BaseTestCase):
 
 class HorarioTests(BaseTestCase):
     def body(self, artista, **extra):
-        return {"id_festival": 1, "id_espacio": 1, "id_artista": artista,
-                "stage": "Main Stage", "hora": "22:00 – 00:00", **extra}
+        return {"id_festival": 1, "id_espacio": "espacio-1", "id_artista": artista,
+                "stage": "Main Stage", "hora": "22:00", **extra}
 
     def test_crud_y_filtros(self):
         a, b = self.create_artist("A"), self.create_artist("B")
@@ -150,7 +150,7 @@ class HorarioTests(BaseTestCase):
     def test_update_a_combinacion_existente_400(self):
         a = self.create_artist()
         self.client.post("/api/horarios", headers=ADMIN, json=self.body(a))
-        h2 = self.client.post("/api/horarios", headers=ADMIN, json=self.body(a, id_espacio=2)).get_json()
+        h2 = self.client.post("/api/horarios", headers=ADMIN, json=self.body(a, id_espacio="espacio-2")).get_json()
         r = self.client.put(f"/api/horarios/{h2['id_horario']}", headers=ADMIN, json=self.body(a))
         self.assertEqual(r.status_code, 400)
 
@@ -173,6 +173,23 @@ class HorarioTests(BaseTestCase):
         self.client.delete(f"/api/artistas/{a}", headers=ADMIN)
         self.assertEqual(self.client.get("/api/canciones").get_json(), [])
         self.assertEqual(self.client.get("/api/horarios").get_json(), [])
+
+    def test_id_espacio_es_texto(self):
+        a = self.create_artist()
+        h = self.client.post("/api/horarios", headers=ADMIN, json=self.body(a))
+        self.assertEqual(h.status_code, 201)
+        self.assertEqual(h.get_json()["id_espacio"], "espacio-1")
+        r = self.client.post("/api/horarios", headers=ADMIN, json=self.body(a, id_espacio=5))
+        self.assertEqual(r.status_code, 400)
+
+    def test_validaciones_de_la_especificacion(self):
+        a = self.create_artist()
+        for cambio in ({"hora": "22:00 – 00:00"}, {"hora": "25:00"}, {"stage": ""},
+                       {"id_festival": 0}, {"id_artista": 0}):
+            r = self.client.post("/api/horarios", headers=ADMIN, json=self.body(a, **cambio))
+            self.assertEqual(r.status_code, 400, cambio)
+        r = self.client.post("/api/artistas", headers=ADMIN, json={"nombre": ""})
+        self.assertEqual(r.status_code, 400)
 
     def test_festival_o_espacio_inexistente_404(self):
         a = self.create_artist()
