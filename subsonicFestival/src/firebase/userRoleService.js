@@ -1,6 +1,6 @@
 import { auth } from './firebaseConfig';
 
-const API_BASE_URL = 'http://127.0.0.1:8000';
+const API_BASE_URL = import.meta.env.VITE_URL_MICRO_SERVICE_USUARIO_BASE;
 const roles = new Set(['cliente', 'proveedor', 'admin']);
 
 const parseBackendError = async (response) => {
@@ -63,14 +63,14 @@ export async function guardarRolUsuario(uid, rol, datosUsuario = {}, firebaseUse
     apellidos: datosUsuario.apellidos || null,
   };
 
-  const data = await callAuthApi('/api/auth/register', payload, firebaseUser, 'POST');
+  const data = await callAuthApi('/api/users', payload, firebaseUser, 'POST');
   return data?.usuario ?? null;
 }
 
 export async function obtenerRolUsuario(uid, firebaseUser = null) {
   try {
-    const data = await callAuthApi('/api/auth/login', undefined, firebaseUser, 'GET');
-    return data?.usuario?.rol ?? null;
+    const data = await callAuthApi('/api/users', undefined, firebaseUser, 'GET');
+    return data?.rol ?? null;
   } catch (error) {
     console.error('No se pudo obtener el rol del usuario desde el backend:', error);
     return null;
@@ -78,14 +78,14 @@ export async function obtenerRolUsuario(uid, firebaseUser = null) {
 }
 
 export async function obtenerUsuario(firebaseUser = null) {
-  const data = await callAuthApi('/api/auth/login', undefined, firebaseUser, 'GET');
-  return data?.usuario ?? null;
+  const data = await callAuthApi('/api/users', undefined, firebaseUser, 'GET');
+  return data ?? null;
 }
 
 export async function obtenerPerfilCompleto() {
   try {
     // llama al endpoint del backend de usuario
-    const data = await callAuthApi('/api/auth/perfil', undefined, null, 'GET');
+    const data = await callAuthApi('/api/users', undefined, null, 'GET');
     
     // devuelve todos los datos del usuario
     return data; 
@@ -98,7 +98,7 @@ export async function obtenerPerfilCompleto() {
 export async function actualizarPerfilUsuario(datosActualizados) {
   try {
     // Llamamos al endpoint PUT que creamos en FastAPI
-    return await callAuthApi('/api/auth/perfil', datosActualizados, null, 'PUT');
+    return await callAuthApi('/api/users', datosActualizados, null, 'PUT');
   } catch (error) {
     console.error('Error al actualizar el perfil:', error);
     throw error;
@@ -107,7 +107,7 @@ export async function actualizarPerfilUsuario(datosActualizados) {
 
 export async function desactivarCuentaUsuario() {
   try {
-    return await callAuthApi('/api/auth/cuenta/desactivar', undefined, null, 'POST');
+    return await callAuthApi('/api/users/disable', undefined, null, 'POST');
   } catch (error) {
     console.error('Error al desactivar la cuenta:', error);
     throw error;
@@ -116,7 +116,7 @@ export async function desactivarCuentaUsuario() {
 
 export async function eliminarCuentaUsuario() {
   try {
-    return await callAuthApi('/api/auth/cuenta', undefined, null, 'DELETE');
+    return await callAuthApi('/api/users', undefined, null, 'DELETE');
   } catch (error) {
     console.error('Error al eliminar la cuenta:', error);
     throw error;
@@ -125,7 +125,7 @@ export async function eliminarCuentaUsuario() {
 
 export async function obtenerTodosUsuarios() {
   try {
-    const data = await callAuthApi('/api/auth/usuarios', undefined, null, 'GET');
+    const data = await callAuthApi('/api/users/all', undefined, null, 'GET');
     return data; 
   } catch (error) {
     console.error('Error al obtener la lista de usuarios:', error);
@@ -135,7 +135,7 @@ export async function obtenerTodosUsuarios() {
 
 export async function actualizarRolUsuario(email, rol) {
   try {
-    const data = await callAuthApi(`/api/auth/usuarios/${encodeURIComponent(email)}/rol`, { rol }, null, 'PUT');
+    const data = await callAuthApi(`/api/users/${encodeURIComponent(email)}/rol`, { rol }, null, 'PUT');
     return data?.usuario ?? null;
   } catch (error) {
     console.error('Error al actualizar el rol del usuario:', error);
@@ -165,7 +165,7 @@ export async function obtenerVentasPorEventoAdmin() {
 
 export async function obtenerControlProveedoresAdmin() {
   try {
-    const data = await callAuthApi('/api/auth/proveedores', undefined, null, 'GET');
+    const data = await callAuthApi('/api/users/proveedores', undefined, null, 'GET');
     return data;
   } catch (error) {
     console.error('Error al obtener el control de proveedores:', error);
