@@ -1,9 +1,9 @@
-version: '3.6'
 services:
-  service:
-    build:
-      context: .
-      target: service
+  usuario:
+    build: .
     ports:
-      - "8080:8080"
-    command: uvicorn openapi_server.main:app --host 0.0.0.0 --port 8080
+      - "8081:8081"
+    env_file:
+      - .env
+    volumes:
+      - ./firebase-claves.json:/app/firebase-claves.json:ro

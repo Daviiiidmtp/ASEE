@@ -1,30 +1,10 @@
-FROM python:3.7 AS builder
+FROM python:3.12-slim
 
-WORKDIR /usr/src/app
-
-RUN python3 -m venv /venv
-ENV PATH="/venv/bin:$PATH"
-
-RUN pip install --upgrade pip
-
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-RUN pip install --no-cache-dir .
 
-
-FROM python:3.7 AS test_runner
-WORKDIR /tmp
-COPY --from=builder /venv /venv
-COPY --from=builder /usr/src/app/tests tests
-ENV PATH=/venv/bin:$PATH
-
-# install test dependencies
-RUN pip install pytest
-
-# run tests
-RUN pytest tests
-
-
-FROM python:3.7 AS service
-WORKDIR /root/app/site-packages
-COPY --from=test_runner /venv /venv
-ENV PATH=/venv/bin:$PATH
+ENV PORT=8081
+EXPOSE 8081
+CMD ["sh", "-c", "uvicorn openapi_server.main:app --app-dir src --host 0.0.0.0 --port ${PORT}"]

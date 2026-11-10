@@ -39,3 +39,57 @@ def test_obtener_perfil(client):
 
 def test_obtener_perfil_no_registrado(client):
     assert client.get("/api/users", headers=cabecera("nadie@test.com")).status_code == 404
+
+
+def test_actualizar_perfil_cliente(client):
+    registrar(client, "ana@test.com")
+    cuerpo = {"nombre": "Ana María", "apellidos": "López", "email": "ana@test.com",
+              "rol": "cliente", "telefono": "600111222", "direccion": "Cáceres"}
+    r = client.put("/api/users", json=cuerpo, headers=cabecera("ana@test.com"))
+    assert r.status_code == 200
+    assert r.json()["nombre"] == "Ana María"
+    assert r.json()["telefono"] == "600111222"
+
+
+def test_actualizar_perfil_proveedor(client):
+    registrar(client, "prov@test.com", rol="proveedor")
+    cuerpo = {"nombre": "Pepe", "apellidos": "Ruiz", "email": "prov@test.com",
+              "rol": "proveedor", "tipo_servicio": "Comida", "descripcion_servicio": "Hamburguesas"}
+    r = client.put("/api/users", json=cuerpo, headers=cabecera("prov@test.com"))
+    assert r.status_code == 200
+    assert r.json()["tipo_servicio"] == "Comida"
+
+
+def test_actualizar_perfil_rol_distinto(client):
+    registrar(client, "ana@test.com")
+    cuerpo = {"nombre": "Ana", "apellidos": "López", "email": "ana@test.com", "rol": "admin"}
+    assert client.put("/api/users", json=cuerpo, headers=cabecera("ana@test.com")).status_code == 400
+
+
+def test_actualizar_perfil_otro_email(client):
+    registrar(client, "ana@test.com")
+    cuerpo = {"nombre": "Ana", "apellidos": "López", "email": "otro@test.com", "rol": "cliente"}
+    assert client.put("/api/users", json=cuerpo, headers=cabecera("ana@test.com")).status_code == 400
+
+
+def test_actualizar_perfil_incompleto(client):
+    registrar(client, "ana@test.com")
+    r = client.put("/api/users", json={"nombre": "Ana"}, headers=cabecera("ana@test.com"))
+    assert r.status_code == 422
+
+
+def test_desactivar_cuenta(client):
+    registrar(client, "ana@test.com")
+    r = client.post("/api/users/disable", headers=cabecera("ana@test.com"))
+    assert r.status_code == 200
+    assert client.get("/api/users", headers=cabecera("ana@test.com")).status_code == 403
+
+
+def test_eliminar_cuenta(client):
+    registrar(client, "ana@test.com")
+    assert client.delete("/api/users", headers=cabecera("ana@test.com")).status_code == 200
+    assert client.get("/api/users", headers=cabecera("ana@test.com")).status_code == 404
+
+
+def test_eliminar_cuenta_inexistente(client):
+    assert client.delete("/api/users", headers=cabecera("nadie@test.com")).status_code == 404
