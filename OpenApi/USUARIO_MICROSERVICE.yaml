@@ -46,6 +46,10 @@ paths:
                     proveedor: '#/components/schemas/Proveedor'
                     cliente: '#/components/schemas/Usuario'
                     admin: '#/components/schemas/Usuario'
+        '401':
+          description: No autorizado, falta el token o no es válido
+        '403':
+          description: La cuenta está desactivada
         '404':
           description: Usuario no encontrado
 
@@ -78,7 +82,11 @@ paths:
                   usuario:
                     $ref: '#/components/schemas/Usuario'
         '401':
-          description: No Autorizado
+          description: No autorizado, falta el token o no es válido
+        '403':
+          description: No se puede registrar como administrador o la cuenta está desactivada
+        '422':
+          description: Datos de registro no válidos (por ejemplo, un rol que no existe)
     put:
       tags:
         - Usuario
@@ -117,6 +125,16 @@ paths:
                     proveedor: '#/components/schemas/Proveedor'
                     cliente: '#/components/schemas/Usuario'
                     admin: '#/components/schemas/Usuario'
+        '400':
+          description: El rol, el email o el id enviados no corresponden al usuario del token
+        '401':
+          description: No autorizado, falta el token o no es válido
+        '403':
+          description: La cuenta está desactivada
+        '404':
+          description: Usuario no encontrado
+        '422':
+          description: Faltan campos obligatorios o tienen un formato no válido
     delete:
       tags:
         - Usuario
@@ -136,6 +154,8 @@ paths:
                   mensaje:
                     type: string
                     example: Cuenta eliminada correctamente
+        '401':
+          description: No autorizado, falta el token o no es válido
         '404':
           description: Usuario no encontrado
         '500':
@@ -167,6 +187,8 @@ paths:
                       proveedor: '#/components/schemas/Proveedor'
                       cliente: '#/components/schemas/Usuario'
                       admin: '#/components/schemas/Usuario'
+        '401':
+          description: No autorizado, falta el token o no es válido
         '403':
           description: Acceso denegado, requiere permisos de Administrador
   /users/disable:
@@ -191,6 +213,10 @@ paths:
                     example: Cuenta desactivada correctamente
                   usuario:
                     $ref: '#/components/schemas/Usuario'
+        '401':
+          description: No autorizado, falta el token o no es válido
+        '403':
+          description: La cuenta ya está desactivada
         '404':
           description: Usuario no encontrado
         '500':
@@ -233,10 +259,14 @@ paths:
                     example: Rol actualizado correctamente
                   usuario:
                     $ref: '#/components/schemas/Usuario'
+        '401':
+          description: No autorizado, falta el token o no es válido
         '403':
           description: Acceso denegado
         '404':
           description: Usuario no encontrado
+        '422':
+          description: El rol o el email no son válidos
 
   /users/proveedores:
     get:
@@ -258,8 +288,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ProveedorResumeResponse'
-
-                
+        '401':
+          description: No autorizado, falta el token o no es válido
         '403':
           description: Acceso denegado
 
@@ -281,6 +311,10 @@ components:
         - email
         - rol
       properties:
+        id:
+          type: string
+          description: Identificador único del usuario.
+          example: '1'
         nombre:
           type: string
         apellidos:

@@ -1,12 +1,12 @@
 from typing import Literal, Optional
 
-from pydantic import BaseModel, EmailStr, StrictStr
+from pydantic import BaseModel, EmailStr, Field, StrictStr
 
 
 class Usuario(BaseModel):
     """DTO `Usuario` (components/schemas/Usuario)."""
 
-    id: StrictStr
+    id: StrictStr = Field(description="Identificador único del usuario.", examples=["1"])
     nombre: StrictStr
     apellidos: StrictStr
     email: EmailStr
