@@ -20,8 +20,6 @@ tags:
     description: Operaciones relacionadas con las entradas.
   - name: Festival
     description: Consulta y gestión de festivales.
-  - name: YouTube
-    description: Búsqueda de música de artistas del festival en YouTube.
 paths:
   # ---------------------------------- Pases
   /pases:
@@ -71,15 +69,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Pase'
+        '400':
+          description: Solicitud incorrecta (datos que no cumplen el esquema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '401':
+          description: 'No autorizado: falta el token o no es válido'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado (Requiere permisos de Administrador)
 
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
   /pases/{id_pase}:
     get:
       tags:
         - Pases
       summary: Obtener un pase específico por su ID.
-      description: Consulta un pase propiedad de Eventos; no requiere invocar otro microservicio.
+      description: Consulta un pase propiedad de Eventos. No requiere invocar otro microservicio.
       operationId: obtener_pase_por_id
       parameters:
         - name: id_pase
@@ -99,6 +119,10 @@ paths:
         '404':
           description: Pase no encontrado
 
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
     put:
       tags:
         - Pases
@@ -136,11 +160,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Pase'
+        '400':
+          description: Solicitud incorrecta (datos que no cumplen el esquema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '401':
+          description: 'No autorizado: falta el token o no es válido'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '404':
           description: Pase no encontrado
 
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
     delete:
       tags:
         - Pases
@@ -170,17 +220,35 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  mensaje:
-                    type: string
-                    example: Pase eliminado correctamente
+                $ref: '#/components/schemas/Mensaje'
+              example:
+                mensaje: Pase eliminado correctamente
+        '401':
+          description: 'No autorizado: falta el token o no es válido'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '404':
           description: Pase no encontrado
 
   # ---------------------------------- Entradas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
   /entradas:
     get:
       tags:
@@ -206,9 +274,25 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Entrada'
+        '401':
+          description: 'No autorizado: falta el token o no es válido'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado (Requiere permisos de Administrador)
 
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
     post:
       tags:
         - Entrada
@@ -216,8 +300,16 @@ paths:
       description: |
         Crea una entrada, propiedad de Eventos. Antes de completar la compra,
         Eventos consulta al microservicio de Usuario mediante GET /users para
-        comprobar la identidad y el estado del comprador. El festival y el pase
-        son propiedad de Eventos y se consultan localmente.
+        comprobar la identidad y el rol del comprador. El festival y el pase
+        son propiedad de Eventos y se consultan localmente:
+
+        - El festival (id_festival) debe existir (404 si no).
+        - tipo debe ser el nombre de un pase asociado al festival y precio
+          debe coincidir con el precio de ese pase (400 si no).
+        - Un cliente solo puede comprar entradas a su nombre: comprador_email
+          debe ser el email de su cuenta (403 si no). Un administrador puede
+          crearlas para cualquier email.
+        - id_entrada y codigo_qr los genera Eventos.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -239,18 +331,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Entrada'
+        '400':
+          description: Solicitud incorrecta (datos que no cumplen el esquema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '401':
+          description: 'No autorizado: falta el token o no es válido'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
 
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '404':
+          description: Festival no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
   /entradas/{id_entrada}:
     get:
       tags:
         - Entrada
       summary: Obtener una entrada específica por su ID.
       description: |
-        Devuelve una entrada propiedad de Eventos. Para validar al usuario
-        solicitante y resolver los datos del comprador, Eventos consulta al
-        microservicio de Usuario mediante GET /users.
+        Devuelve una entrada propiedad de Eventos. Para validar la identidad
+        y el rol del solicitante, Eventos consulta al microservicio de Usuario
+        mediante GET /users. Solo pueden verla su
+        comprador (comprador_email) y los administradores.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -272,9 +393,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Entrada'
+        '401':
+          description: 'No autorizado: falta el token o no es válido'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '403':
+          description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '404':
           description: Entrada no encontrada
 
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
     put:
       tags:
         - Entrada
@@ -311,11 +454,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Entrada'
+        '400':
+          description: Solicitud incorrecta (datos que no cumplen el esquema)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '401':
+          description: 'No autorizado: falta el token o no es válido'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '404':
           description: Entrada no encontrada
 
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
     delete:
       tags:
         - Entrada
@@ -344,32 +513,49 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  mensaje:
-                    type: string
-                    example: Entrada eliminada correctamente
+                $ref: '#/components/schemas/Mensaje'
+              example:
+                mensaje: Entrada eliminada correctamente
+        '401':
+          description: 'No autorizado: falta el token o no es válido'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '404':
           description: Entrada no encontrada
 
   #---------------------------------- Festivales
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
   /festivales:
     get:
       tags:
         - Festival
       summary: Listado de todos los festivales.
       description: |
-        Devuelve festivales propiedad de Eventos. Si la respuesta incluye
-        escenarios, artistas u horarios, Eventos consulta al microservicio de
-        Artista mediante GET /horarios y, cuando necesita los datos del artista,
-        GET /artistas/{id_artista}.
+        Devuelve festivales propiedad de Eventos. Para incluir los horarios,
+        Eventos consulta al microservicio de Artista mediante GET /horarios.
+        Si Artista no está disponible, los festivales se devuelven igualmente
+        con horarios vacío.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
         Eventos -> Artista -> GET /horarios
-        Eventos -> Artista -> GET /artistas/{id_artista}
       operationId: obtener_festivales
       responses:
         '200':
@@ -389,7 +575,8 @@ paths:
         Crea un festival propiedad de Eventos. Antes, consulta al microservicio
         de Usuario mediante GET /users para validar la identidad y el rol de
         administrador. Si la solicitud incluye horarios, Eventos los registra
-        en Artista mediante POST /horarios.
+        en Artista mediante POST /horarios (con el token del administrador).
+        Si Artista rechaza algún horario, el festival no se crea.
 
         Comunicación SÍNCRONA de tipo CONSULTA:
 
@@ -415,23 +602,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Festival'
+        '400':
+          description: Solicitud incorrecta (datos que no cumplen el esquema), fechas incoherentes, pase inexistente u horario rechazado por Artista
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '401':
+          description: 'No autorizado: falta el token o no es válido'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
 
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
   /festivales/{id_festival}:
     get:
       tags:
         - Festival
       summary: Obtener un festival específico por su ID.
       description: |
-        Devuelve un festival propiedad de Eventos. Para incluir escenarios,
-        artistas u horarios, consulta al microservicio de Artista mediante
-        GET /horarios?id_festival={id_festival} y GET /artistas/{id_artista}.
+        Devuelve un festival propiedad de Eventos. Para incluir los horarios,
+        consulta al microservicio de Artista mediante
+        GET /horarios?id_festival={id_festival}. Si Artista no está disponible,
+        se devuelve con horarios vacío.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
         Eventos -> Artista -> GET /horarios?id_festival={id_festival}
-        Eventos -> Artista -> GET /artistas/{id_artista}
       operationId: obtener_festival_por_id
       parameters:
         - name: id_festival
@@ -451,6 +660,10 @@ paths:
         '404':
           description: Festival no encontrado
 
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
     put:
       tags:
         - Festival
@@ -458,8 +671,10 @@ paths:
       description: |
         Actualiza un festival propiedad de Eventos. Antes, consulta al
         microservicio de Usuario mediante GET /users para validar la identidad
-        y el rol de administrador. Si se modifican horarios, los actualiza en
-        Artista mediante PUT /horarios/{id_horario}.
+        y el rol de administrador. Si la solicitud incluye horarios, esa lista
+        sustituye a la escaleta actual en Artista: los que traen id_horario se
+        actualizan (PUT), los nuevos se crean (POST) y los que ya no aparecen
+        se eliminan (DELETE). Si no se envía horarios, la escaleta no cambia.
 
         Comunicación SÍNCRONA de tipo CONSULTA:
 
@@ -468,6 +683,10 @@ paths:
         Comunicación SÍNCRONA de tipo COMANDO:
 
         Eventos -> Artista -> PUT /horarios/{id_horario}
+
+        Eventos -> Artista -> POST /horarios
+
+        Eventos -> Artista -> DELETE /horarios/{id_horario}
       operationId: actualizar_festival
       security:
         - HTTPBearer: []
@@ -493,11 +712,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Festival'
+        '400':
+          description: Solicitud incorrecta (datos que no cumplen el esquema), fechas incoherentes, pase inexistente u horario rechazado por Artista
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '401':
+          description: 'No autorizado: falta el token o no es válido'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '404':
           description: Festival no encontrado
 
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
     delete:
       tags:
         - Festival
@@ -505,11 +750,17 @@ paths:
       description: |
         Elimina un festival propiedad de Eventos. Antes, consulta al
         microservicio de Usuario mediante GET /users para validar la identidad
-        y el rol de administrador.
+        y el rol de administrador. También elimina en Artista los horarios del
+        festival. Las entradas ya vendidas se conservan (guardan una copia de
+        los datos del evento).
 
-        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+        Comunicación SÍNCRONA de tipo CONSULTA:
 
         Eventos -> Usuario -> GET /users
+
+        Comunicación SÍNCRONA de tipo COMANDO:
+
+        Eventos -> Artista -> DELETE /horarios/{id_horario}
       operationId: eliminar_festival
       security:
         - HTTPBearer: []
@@ -527,21 +778,39 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  mensaje:
-                    type: string
-                    example: Festival eliminado correctamente
+                $ref: '#/components/schemas/Mensaje'
+              example:
+                mensaje: Festival eliminado correctamente
+        '401':
+          description: 'No autorizado: falta el token o no es válido'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '404':
           description: Festival no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
   /festivales/calendario:
     get:
       tags:
         - Festival
       summary: Obtener el calendario de festivales
-      description: Devuelve fechas de festivales propiedad de Eventos; no requiere consultar otros microservicios.
+      description: Devuelve fechas de festivales propiedad de Eventos. No requiere consultar otros microservicios.
       operationId: get_calendario
       responses:
         '200':
@@ -551,15 +820,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  properties:
-                    id:
-                      type: string
-                    titulo:
-                      type: string
-                    fechas:
-                      type: string
-
+                  $ref: '#/components/schemas/CalendarioItem'
   /festivales/{id_festival}/artistas:
     get:
       tags:
@@ -573,6 +834,7 @@ paths:
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
         Eventos -> Artista -> GET /horarios?id_festival={id_festival}
+
         Eventos -> Artista -> GET /artistas/{id_artista}
       operationId: get_artistas
       parameters:
@@ -581,6 +843,7 @@ paths:
           required: true
           schema:
             type: integer
+            format: int32
           description: ID del festival
       responses:
         '200':
@@ -594,6 +857,16 @@ paths:
         '404':
           description: Festival no encontrado
 
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
   /festivales/{id_festival}/horarios:
     get:
       tags:
@@ -613,6 +886,7 @@ paths:
           required: true
           schema:
             type: integer
+            format: int32
       responses:
         '200':
           description: Horarios del festival obtenidos
@@ -628,6 +902,16 @@ paths:
         '404':
           description: Festival no encontrado
 
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
   /festivales/{id_festival}/servicios:
     get:
       tags:
@@ -641,6 +925,7 @@ paths:
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
         Eventos -> Espacios -> GET /espacios?id_festival={id_festival}
+
         Eventos -> Espacios -> GET /espacios/{id_espacio}/servicios
       operationId: get_servicios
       parameters:
@@ -649,6 +934,7 @@ paths:
           required: true
           schema:
             type: integer
+            format: int32
       responses:
         '200':
           description: Servicios del festival obtenidos
@@ -664,6 +950,16 @@ paths:
         '404':
           description: Festival no encontrado
 
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
   /festivales/{id_festival}/pases:
     get:
       tags:
@@ -680,6 +976,7 @@ paths:
           required: true
           schema:
             type: integer
+            format: int32
       responses:
         '200':
           description: Pases y precios obtenidos correctamente
@@ -692,28 +989,44 @@ paths:
         '404':
           description: Festival no encontrado
 
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
   /festivales/{id_festival}/proveedores:
     get:
       tags:
         - Festival
       summary: Obtener los proveedores aprobados del evento
       description: |
-        Obtiene los proveedores con alquiler aprobado. Eventos consulta los
-        espacios asociados al festival y sus alquileres en Espacios. Después,
-        obtiene los datos de los proveedores en Usuario.
+        Obtiene los proveedores con alquiler aprobado (estado confirmado).
+        Eventos consulta los espacios asociados al festival y sus alquileres en
+        Espacios. Después, obtiene los datos de los proveedores en Usuario.
+        Como esas consultas requieren permisos de administrador en Espacios y
+        en Usuario, Eventos les reenvía el token del solicitante.
+
+        - proveedor_nombre: nombre del proveedor en Usuario (o el contacto del alquiler).
+        - servicio_tipo: tipo del espacio alquilado.
+        - descripcion: negocio indicado en el alquiler.
+        - ubicacion_parcela: ubicación del espacio.
 
         Comunicación SÍNCRONA de tipo CONSULTA:
 
         Eventos -> Espacios -> GET /espacios?id_festival={id_festival}
+
         Eventos -> Espacios -> GET /espacios/{id_espacio}/alquileres
+
         Eventos -> Usuario -> GET /users/proveedores
       operationId: obtener_proveedores_del_evento
+      security:
+        - HTTPBearer: []
       parameters:
         - name: id_festival
           in: path
           required: true
           schema:
             type: integer
+            format: int32
       responses:
         '200':
           description: Proveedores obtenidos correctamente
@@ -722,40 +1035,54 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
-                  properties:
-                    proveedor_nombre:
-                      type: string
-                    servicio_tipo:
-                      type: string
-                    descripcion:
-                      type: string
-                    ubicacion_parcela:
-                      type: string
-
+                  $ref: '#/components/schemas/ProveedorEvento'
+        '401':
+          description: 'No autorizado: falta el token o no es válido'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '403':
+          description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '404':
+          description: Festival no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
   /festivales/busqueda:
     get:
       tags:
         - Festival
       summary: Buscar festivales por filtros (texto, fecha y ubicación)
-      description: Busca festivales, propiedad de Eventos; no requiere consultar otro microservicio.
+      description: Busca festivales propiedad de Eventos. No requiere consultar otro microservicio.
       operationId: buscar_festivales
       parameters:
         - name: q
           in: query
           schema:
             type: string
-          description: Texto de búsqueda
+          description: Texto a buscar en el nombre, la descripción o la ubicación (sin distinguir mayúsculas)
         - name: fecha
           in: query
           schema:
             type: string
-          description: Fecha de búsqueda
+          description: 'Día (AAAA-MM-DD) o mes (AAAA-MM): festivales que se celebran ese día o en ese mes'
         - name: ubicacion
           in: query
           schema:
             type: string
-          description: Ubicación de búsqueda
+          description: Texto a buscar en la ubicación (sin distinguir mayúsculas)
       responses:
         '200':
           description: Lista de festivales que coinciden con la búsqueda
@@ -766,6 +1093,12 @@ paths:
                 items:
                   $ref: '#/components/schemas/Festival'
 
+        '400':
+          description: Formato de fecha no válido (AAAA-MM-DD o AAAA-MM)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 components:
   securitySchemes:
     HTTPBearer:
@@ -773,7 +1106,6 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: "Se debe enviar el token en la cabecera como: Authorization: Bearer {idToken}"
-      
   schemas:
     # ---------------------------------- Pase
     Pase:
@@ -811,100 +1143,105 @@ components:
 
     # ---------------------------------- Entrada
     Entrada:
-        type: object
-        required:
-          - id_entrada
-          - id_festival
-          - tipo
-          - precio
-          - estado
-          - comprador_email
-        properties:
-          id_entrada:
-            type: string
-            example: "entrada-test-001"
-          id_festival:
-            type: integer
-            format: int32
-            minimum: 1
-            example: 1
-          evento:
-            type: string
-            example: "Subsonic Belgium"
-          fecha:
-            type: string
-            example: "18 – 27 Julio 2026"
-          lugar:
-            type: string
-            example: "Dreamville Grounds, Boom"
-          tipo:
-            type: string
-            example: "Weekend Pass"
-          precio:
-            type: number
-            format: float
-            minimum: 0
-            example: 199.0
-          estado:
-            type: string
-            enum: [activa, cancelacion_solicitada, cancelada]
-            example: "activa"
-          comprador_nombre:
-            type: string
-            example: "David García López"
-          comprador_email:
-            type: string
-            format: email
-            example: "cliente@subsonic.com"
-          codigo_qr:
-            type: string
-            example: "QR-BE2026-001"
-          solicitud_cancelacion:
-            type: boolean
-            example: false
+      type: object
+      required:
+        - id_entrada
+        - id_festival
+        - tipo
+        - precio
+        - estado
+        - comprador_email
+      properties:
+        id_entrada:
+          type: string
+          example: "entrada-test-001"
+        id_festival:
+          type: integer
+          format: int32
+          minimum: 1
+          example: 1
+        evento:
+          type: string
+          example: "Subsonic Belgium"
+        fecha:
+          type: string
+          example: "18 – 27 Julio 2026"
+        lugar:
+          type: string
+          example: "Dreamville Grounds, Boom"
+        tipo:
+          type: string
+          example: "Weekend Pass"
+        precio:
+          type: number
+          format: float
+          minimum: 0
+          example: 199.0
+        estado:
+          type: string
+          enum: [activa, cancelacion_solicitada, cancelada]
+          example: "activa"
+        comprador_nombre:
+          type: string
+          example: "David García López"
+        comprador_email:
+          type: string
+          format: email
+          example: "cliente@subsonic.com"
+        codigo_qr:
+          type: string
+          example: "QR-BE2026-001"
+        solicitud_cancelacion:
+          type: boolean
+          example: false
 
     EntradaRequest:
-        type: object
-        required:
-          - id_festival
-          - evento
-          - fecha
-          - lugar
-          - tipo
-          - precio
-          - comprador_nombre
-          - comprador_email
-        properties:
-          id_festival:
-            type: integer
-            format: int32
-            minimum: 1
-            description: "ID del festival asociado"
-          evento:
-            type: string
-          fecha:
-            type: string
-          lugar:
-            type: string
-          tipo:
-            type: string
-          precio:
-            type: number
-            format: float
-            minimum: 0
-          estado:
-            type: string
-            enum: [activa, cancelacion_solicitada, cancelada]
-            default: activa
-            description: "Estado de la entrada"
-          comprador_nombre:
-            type: string
-          comprador_email:
-            type: string
-            format: email
-          solicitud_cancelacion:
-            type: boolean
-            default: false
+      type: object
+      required:
+        - id_festival
+        - evento
+        - fecha
+        - lugar
+        - tipo
+        - precio
+        - comprador_nombre
+        - comprador_email
+      properties:
+        id_festival:
+          type: integer
+          format: int32
+          minimum: 1
+          description: "ID del festival asociado"
+        evento:
+          type: string
+          minLength: 1
+        fecha:
+          type: string
+          minLength: 1
+        lugar:
+          type: string
+          minLength: 1
+        tipo:
+          type: string
+          minLength: 1
+        precio:
+          type: number
+          format: float
+          minimum: 0
+        estado:
+          type: string
+          enum: [activa, cancelacion_solicitada, cancelada]
+          default: activa
+          description: "Estado de la entrada"
+        comprador_nombre:
+          type: string
+          minLength: 1
+        comprador_email:
+          type: string
+          format: email
+        solicitud_cancelacion:
+          type: boolean
+          default: false
 
     # ---------------------------------- Festival
 
@@ -961,6 +1298,7 @@ components:
       properties:
         nombre_evento:
           type: string
+          minLength: 1
         fecha_inicio:
           type: string
           format: date-time
@@ -969,11 +1307,16 @@ components:
           format: date-time
         ubicacion:
           type: string
+          minLength: 1
         espacios_utilizados:
           type: string
-        id_patrocinador:
-          type: string
-          description: ID del usuario patrocinador asociado
+        patrocinadores:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            example: Nombre de marca
+          description: Nombres de los patrocinadores del festival
         descripcion:
           type: string
         url_imagen:
@@ -984,23 +1327,42 @@ components:
             type: integer
             format: int32
           description: Lista de IDs de los pases asociados al festival
-
-    # ---------------------------------- Usuario
-    Usuario:
+        horarios:
+          type: array
+          items:
+            $ref: '#/components/schemas/HorarioFestivalRequest'
+          description: Escaleta del festival. Se registra en el microservicio de Artista. En PUT sustituye a la actual. Si no se envía, no cambia.
+    
+    HorarioFestivalRequest:
       type: object
+      description: Horario enviado dentro de un festival. El id_festival lo pone Eventos.
       required:
-        - nombre
-        - apellidos
-        - email
+        - id_espacio
+        - id_artista
+        - stage
+        - hora
       properties:
-        nombre:
+        id_horario:
+          type: integer
+          format: int32
+          minimum: 1
+          description: 'Solo en PUT: horario existente que se actualiza'
+        id_espacio:
           type: string
-        apellidos:
+          minLength: 1
+          example: espacio-001
+        id_artista:
+          type: integer
+          format: int32
+          minimum: 1
+        stage:
           type: string
-        email:
+          minLength: 1
+          example: Main Stage
+        hora:
           type: string
-          format: email
-
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          example: "19:30"
     # ---------------------------------- Artista
     ArtistaResumeResponse:
       type: object
@@ -1057,3 +1419,40 @@ components:
           pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
           description: Hora de inicio en formato HH:MM
           example: "19:30"
+    CalendarioItem:
+      type: object
+      required:
+        - id
+        - titulo
+        - fechas
+      properties:
+        id:
+          type: string
+          description: id_festival
+          example: '1'
+        titulo:
+          type: string
+          example: Subsonic Belgium
+        fechas:
+          type: string
+          description: Fecha de inicio y fin (AAAA-MM-DD – AAAA-MM-DD)
+          example: 2026-07-18 – 2026-07-27
+    ProveedorEvento:
+      type: object
+      properties:
+        proveedor_nombre:
+          type: string
+        servicio_tipo:
+          type: string
+        descripcion:
+          type: string
+        ubicacion_parcela:
+          type: string
+    Mensaje:
+      type: object
+      required:
+        - mensaje
+      properties:
+        mensaje:
+          type: string
+          example: Festival no encontrado

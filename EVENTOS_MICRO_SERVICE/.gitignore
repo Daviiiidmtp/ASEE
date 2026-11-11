@@ -1,0 +1,26 @@
+# Compilación de Maven (se regenera al compilar)
+target/
+
+# Base de datos H2 local
+data/
+*.mv.db
+*.trace.db
+
+# Configuración local (puede llevar contraseñas)
+.env
+
+# Eclipse / Spring Tools
+.classpath
+.project
+.settings/
+.factorypath
+.apt_generated/
+bin/
+
+# IntelliJ / VS Code
+.idea/
+*.iml
+.vscode/
+
+# Logs
+*.log
