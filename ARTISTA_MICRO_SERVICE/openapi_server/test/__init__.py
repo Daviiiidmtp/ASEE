@@ -52,8 +52,8 @@ class BaseTestCase(unittest.TestCase):
         for var in ("USUARIO_URL", "EVENTOS_URL", "ESPACIOS_URL"):
             os.environ.pop(var, None)
         os.environ["ADMIN_TOKEN"] = "admin-token"
-        from openapi_server import persistence
-        persistence.initialize_database()
+        from openapi_server import database
+        database.crear_tablas()
         self.client = build_app().test_client()
 
     def tearDown(self):
@@ -65,3 +65,68 @@ class BaseTestCase(unittest.TestCase):
         response = self.client.post("/api/artistas", json={"nombre": nombre, **extra}, headers=ADMIN)
         self.assertEqual(response.status_code, 201, response.get_data(as_text=True))
         return response.get_json()["id_artista"]
+
+
+class FakeResponse:
+    """Respuesta simulada de otro microservicio (Usuario, Eventos o Espacios)."""
+
+    def __init__(self, status, payload=None):
+        self.status_code = status
+        self._payload = payload or {}
+
+    def json(self):
+        return self._payload
+
+
+class ApiTestCase(unittest.TestCase):
+    """Prueba la API completa con Connexion, igual que al arrancar el servicio.
+
+    A diferencia de BaseTestCase, aquí Connexion valida las peticiones y cada
+    respuesta contra openapi.yaml, y los errores pasan por _errores_http.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from openapi_server.app import crear_app
+        cls.client = crear_app(validar_respuestas=True).test_client()
+
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self._env = dict(os.environ)
+        os.environ["ARTISTAS_DATABASE"] = os.path.join(self._dir.name, "test.db")
+        for var in ("USUARIO_URL", "EVENTOS_URL", "ESPACIOS_URL"):
+            os.environ.pop(var, None)
+        os.environ["ADMIN_TOKEN"] = "admin-token"
+        from openapi_server import database
+        database.crear_tablas()
+
+    def tearDown(self):
+        os.environ.clear()
+        os.environ.update(self._env)
+        self._dir.cleanup()
+
+    def assertMensaje(self, response, status):
+        """Comprueba el código y que el cuerpo sea el esquema Mensaje: {"mensaje": "..."}."""
+        self.assertEqual(response.status_code, status, response.text)
+        cuerpo = response.json()
+        self.assertEqual(list(cuerpo), ["mensaje"])
+        self.assertIsInstance(cuerpo["mensaje"], str)
+        return cuerpo["mensaje"]
+
+    def crear_artista(self, nombre="Tiësto", **extra):
+        r = self.client.post("/api/artistas", json={"nombre": nombre, **extra}, headers=ADMIN)
+        self.assertEqual(r.status_code, 201, r.text)
+        return r.json()["id_artista"]
+
+    def crear_cancion(self, id_artista, titulo="Adagio for Strings", **extra):
+        r = self.client.post("/api/canciones", headers=ADMIN,
+                             json={"titulo": titulo, "id_artista": id_artista, **extra})
+        self.assertEqual(r.status_code, 201, r.text)
+        return r.json()["id_cancion"]
+
+    def crear_horario(self, id_artista, **extra):
+        datos = {"id_festival": 1, "id_espacio": "espacio-001", "id_artista": id_artista,
+                 "stage": "Main Stage", "hora": "19:30", **extra}
+        r = self.client.post("/api/horarios", json=datos, headers=ADMIN)
+        self.assertEqual(r.status_code, 201, r.text)
+        return r.json()["id_horario"]

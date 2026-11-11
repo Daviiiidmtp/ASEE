@@ -32,6 +32,10 @@ paths:
           description: Artistas obtenidos con éxito
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       summary: Listado público de artistas registrados en el sistema.
       tags:
       - Artista
@@ -59,16 +63,32 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/registrar_artista_201_response"
+                $ref: "#/components/schemas/ArtistaRegistradoResponse"
           description: Artista registrado con éxito
         "400":
           description: Solicitud incorrecta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "401":
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "403":
           description: Acceso denegado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       security:
       - HTTPBearer: []
       summary: Añade un nuevo artista. Solo administradores.
@@ -102,16 +122,32 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/eliminar_artista_200_response"
+                $ref: "#/components/schemas/Mensaje"
           description: Artista eliminado con exito
         "401":
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "403":
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "404":
           description: Artista no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       security:
       - HTTPBearer: []
       summary: Elimina un artista existente. Solo administradores.
@@ -143,8 +179,16 @@ paths:
           description: Detalles del artista obtenidos con éxito
         "404":
           description: Artista no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       summary: Obtiene un artista por su ID.
       tags:
       - Artista
@@ -182,18 +226,38 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/actualizar_artista_200_response"
+                $ref: "#/components/schemas/Mensaje"
           description: Artista actualizado con éxito
         "400":
           description: Solicitud incorrecta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "401":
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "403":
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "404":
           description: Artista no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       security:
       - HTTPBearer: []
       summary: Actualiza los datos de un artista existente. Solo administradores.
@@ -227,8 +291,16 @@ paths:
           description: Canciones obtenidas con éxito
         "404":
           description: Artista no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       summary: Listado público de las canciones de un artista.
       tags:
       - Cancion
@@ -250,6 +322,10 @@ paths:
           description: Canciones obtenidas con éxito
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       summary: Listado público de canciones registradas.
       tags:
       - Cancion
@@ -281,14 +357,34 @@ paths:
           description: Canción registrada con éxito
         "400":
           description: Solicitud incorrecta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "401":
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "403":
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "404":
           description: Artista no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       security:
       - HTTPBearer: []
       summary: Añade una nueva canción a un artista. Solo administradores.
@@ -322,16 +418,32 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/eliminar_cancion_200_response"
+                $ref: "#/components/schemas/Mensaje"
           description: Canción eliminada con éxito
         "401":
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "403":
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "404":
           description: Canción no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       security:
       - HTTPBearer: []
       summary: Elimina una canción existente. Solo administradores.
@@ -362,8 +474,16 @@ paths:
           description: Detalles de la canción obtenidos con éxito
         "404":
           description: Canción no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       summary: Obtiene una canción por su ID.
       tags:
       - Cancion
@@ -405,14 +525,34 @@ paths:
           description: Canción actualizada con éxito
         "400":
           description: Solicitud incorrecta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "401":
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "403":
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "404":
           description: Canción no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       security:
       - HTTPBearer: []
       summary: Actualiza los datos de una canción existente. Solo administradores.
@@ -461,8 +601,18 @@ paths:
                   $ref: "#/components/schemas/Horario"
                 type: array
           description: Horarios obtenidos con éxito
+        "400":
+          description: Solicitud incorrecta (filtro no numérico)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       summary: Listado público de horarios del cartelera del festival.
       tags:
       - Horario
@@ -501,14 +651,34 @@ paths:
         "400":
           description: Datos inválidos o conflicto de horarios (ya existe un horario
             para el mismo artista en el mismo festival y zona asignada)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "401":
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "403":
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "404":
           description: "Artista, espacio o festival no encontrado"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       security:
       - HTTPBearer: []
       summary: Registra un nuevo horario (cartelera). Solo administradores.
@@ -543,16 +713,32 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/eliminar_horario_200_response"
+                $ref: "#/components/schemas/Mensaje"
           description: Horario eliminado con éxito
         "401":
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "403":
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "404":
           description: Horario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       security:
       - HTTPBearer: []
       summary: Elimina un horario existente. Solo administradores.
@@ -585,8 +771,16 @@ paths:
           description: Detalles del horario obtenidos con éxito
         "404":
           description: Horario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       summary: Obtiene un horario por su ID.
       tags:
       - Horario
@@ -635,14 +829,34 @@ paths:
         "400":
           description: Datos inválidos o conflicto de horarios (ya existe un horario
             para el mismo artista en el mismo festival y zona asignada)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "401":
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "403":
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "404":
           description: Horario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
         "500":
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
       security:
       - HTTPBearer: []
       summary: Actualiza los datos de un horario existente. Solo administradores.
@@ -878,27 +1092,7 @@ components:
       - titulo
       title: CancionRequest
       type: object
-    registrar_artista_201_response:
-      example:
-        mensaje: Artista registrado con éxito
-      properties:
-        mensaje:
-          example: Artista registrado con éxito
-          title: mensaje
-          type: string
-      title: registrar_artista_201_response
-      type: object
-    actualizar_artista_200_response:
-      example:
-        mensaje: Artista actualizado con éxito
-      properties:
-        mensaje:
-          example: Artista actualizado con éxito
-          title: mensaje
-          type: string
-      title: actualizar_artista_200_response
-      type: object
-    eliminar_artista_200_response:
+    Mensaje:
       example:
         mensaje: Artista eliminado correctamente
       properties:
@@ -906,27 +1100,28 @@ components:
           example: Artista eliminado correctamente
           title: mensaje
           type: string
-      title: eliminar_artista_200_response
+      required:
+      - mensaje
+      title: Mensaje
       type: object
-    eliminar_cancion_200_response:
+    ArtistaRegistradoResponse:
       example:
-        mensaje: Canción eliminada correctamente
+        mensaje: Artista registrado con éxito
+        id_artista: 1
       properties:
         mensaje:
-          example: Canción eliminada correctamente
+          example: Artista registrado con éxito
           title: mensaje
           type: string
-      title: eliminar_cancion_200_response
-      type: object
-    eliminar_horario_200_response:
-      example:
-        mensaje: Horario eliminado correctamente
-      properties:
-        mensaje:
-          example: Horario eliminado correctamente
-          title: mensaje
-          type: string
-      title: eliminar_horario_200_response
+        id_artista:
+          format: int32
+          minimum: 1
+          title: id_artista
+          type: integer
+      required:
+      - id_artista
+      - mensaje
+      title: ArtistaRegistradoResponse
       type: object
   securitySchemes:
     HTTPBearer:

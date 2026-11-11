@@ -36,6 +36,10 @@ paths:
                   $ref: '#/components/schemas/Artista'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
     post:
       tags:
@@ -66,19 +70,34 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  mensaje:
-                    type: string
-                    example: Artista registrado con éxito
+                $ref: '#/components/schemas/ArtistaRegistradoResponse'
+              example:
+                mensaje: Artista registrado con éxito
+                id_artista: 1
         '400':
           description: Solicitud incorrecta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '401':
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
   /artistas/{id_artista}:
     get:
@@ -107,8 +126,16 @@ paths:
                 $ref: '#/components/schemas/Artista'
         '404':
           description: Artista no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
     put:
       tags:
@@ -147,21 +174,39 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  mensaje:
-                    type: string
-                    example: Artista actualizado con éxito
+                $ref: '#/components/schemas/Mensaje'
+              example:
+                mensaje: Artista actualizado con éxito
         '400':
           description: Solicitud incorrecta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '401':
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '404':
           description: Artista no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
     delete:
       tags:
@@ -193,19 +238,33 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  mensaje:
-                    type: string
-                    example: Artista eliminado correctamente
+                $ref: '#/components/schemas/Mensaje'
+              example:
+                mensaje: Artista eliminado correctamente
         '401':
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '404':
           description: Artista no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
   /artistas/{id_artista}/canciones:
     get:
@@ -235,8 +294,16 @@ paths:
                   $ref: '#/components/schemas/Cancion'
         '404':
           description: Artista no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
   # ---------------------------------- Canciones
   /canciones:
@@ -259,6 +326,10 @@ paths:
                   $ref: '#/components/schemas/Cancion'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
     post:
       tags:
@@ -292,14 +363,34 @@ paths:
                 $ref: '#/components/schemas/Cancion'
         '400':
           description: Solicitud incorrecta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '401':
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '404':
           description: Artista no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
   /canciones/{id_cancion}:
     get:
@@ -327,8 +418,16 @@ paths:
                 $ref: '#/components/schemas/Cancion'
         '404':
           description: Canción no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
     put:
       tags:
@@ -370,14 +469,34 @@ paths:
                 $ref: '#/components/schemas/Cancion'
         '400':
           description: Solicitud incorrecta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '401':
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '404':
           description: Canción no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
     delete:
       tags:
@@ -409,19 +528,33 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  mensaje:
-                    type: string
-                    example: Canción eliminada correctamente
+                $ref: '#/components/schemas/Mensaje'
+              example:
+                mensaje: Canción eliminada correctamente
         '401':
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '404':
           description: Canción no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
   # ---------------------------------- Horarios
   /horarios:
@@ -465,8 +598,18 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Horario'
+        '400':
+          description: Solicitud incorrecta (filtro no numérico)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
     post:
       tags:
@@ -506,14 +649,34 @@ paths:
                 $ref: '#/components/schemas/Horario'
         '400':
           description: Datos inválidos o conflicto de horarios (ya existe un horario para el mismo artista en el mismo festival y zona asignada)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '401':
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '404':
           description: Artista, espacio o festival no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
   /horarios/{id_horario}:
     get:
@@ -543,8 +706,16 @@ paths:
                 $ref: '#/components/schemas/Horario'
         '404':
           description: Horario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
     put:
       tags:
@@ -592,14 +763,34 @@ paths:
                 $ref: '#/components/schemas/Horario'
         '400':
           description: Datos inválidos o conflicto de horarios (ya existe un horario para el mismo artista en el mismo festival y zona asignada)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '401':
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '404':
           description: Horario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
     delete:
       tags:
@@ -632,19 +823,33 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  mensaje:
-                    type: string
-                    example: Horario eliminado correctamente
+                $ref: '#/components/schemas/Mensaje'
+              example:
+                mensaje: Horario eliminado correctamente
         '401':
           description: No autorizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '403':
           description: Acceso denegado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '404':
           description: Horario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '500':
           description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
 
 components:
   securitySchemes:
@@ -812,3 +1017,27 @@ components:
         id_artista:
           type: integer
           format: int32
+
+    # -------------------- Respuestas con mensaje
+    Mensaje:
+      type: object
+      required:
+        - mensaje
+      properties:
+        mensaje:
+          type: string
+          example: Artista eliminado correctamente
+
+    ArtistaRegistradoResponse:
+      type: object
+      required:
+        - mensaje
+        - id_artista
+      properties:
+        mensaje:
+          type: string
+          example: Artista registrado con éxito
+        id_artista:
+          type: integer
+          format: int32
+          minimum: 1

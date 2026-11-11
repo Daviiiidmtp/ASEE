@@ -1,117 +1,120 @@
+"""Endpoints de /canciones probados con Connexion contra la especificación."""
 import unittest
 
-from flask import json
-
-from openapi_server.models.cancion import Cancion  # noqa: E501
-from openapi_server.models.cancion_request import CancionRequest  # noqa: E501
-from openapi_server.models.eliminar_cancion200_response import EliminarCancion200Response  # noqa: E501
-from openapi_server.test import BaseTestCase
+from openapi_server.test import ADMIN, ApiTestCase
 
 
-class TestCancionController(BaseTestCase):
-    """CancionController integration test stubs"""
+class CancionTests(ApiTestCase):
+    def setUp(self):
+        super().setUp()
+        self.id_artista = self.crear_artista()
 
-    def test_actualizar_cancion(self):
-        """Test case for actualizar_cancion
+    # ---- GET /canciones y /canciones/{id}
+    def test_lista_vacia(self):
+        r = self.client.get("/api/canciones")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json(), [])
 
-        Actualiza los datos de una canción existente. Solo administradores.
-        """
-        cancion_request = {"titulo":"titulo","videoId":"videoId","url":"url","id_artista":0}
-        headers = { 
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer special-key',
-        }
-        response = self.client.open(
-            '/api/canciones/{id_cancion}'.format(id_cancion=56),
-            method='PUT',
-            headers=headers,
-            data=json.dumps(cancion_request),
-            content_type='application/json')
-        self.assert200(response,
-                       'Response body is : ' + response.data.decode('utf-8'))
+    def test_obtener_devuelve_el_esquema_cancion(self):
+        id_cancion = self.crear_cancion(self.id_artista, videoId="abc123", url=None)
+        r = self.client.get(f"/api/canciones/{id_cancion}")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json(), {"id_cancion": id_cancion, "titulo": "Adagio for Strings",
+                                    "videoId": "abc123", "url": None, "id_artista": self.id_artista})
 
-    def test_eliminar_cancion(self):
-        """Test case for eliminar_cancion
+    def test_obtener_no_existe_404(self):
+        self.assertMensaje(self.client.get("/api/canciones/999"), 404)
 
-        Elimina una canción existente. Solo administradores.
-        """
-        headers = { 
-            'Accept': 'application/json',
-            'Authorization': 'Bearer special-key',
-        }
-        response = self.client.open(
-            '/api/canciones/{id_cancion}'.format(id_cancion=56),
-            method='DELETE',
-            headers=headers)
-        self.assert200(response,
-                       'Response body is : ' + response.data.decode('utf-8'))
+    # ---- GET /artistas/{id}/canciones
+    def test_canciones_de_un_artista(self):
+        otro = self.crear_artista("Otro")
+        self.crear_cancion(self.id_artista, "Una")
+        self.crear_cancion(otro, "Otra")
+        r = self.client.get(f"/api/artistas/{self.id_artista}/canciones")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual([c["titulo"] for c in r.json()], ["Una"])
 
-    def test_obtener_cancion_por_id(self):
-        """Test case for obtener_cancion_por_id
+    def test_canciones_de_artista_inexistente_404(self):
+        self.assertMensaje(self.client.get("/api/artistas/999/canciones"), 404)
 
-        Obtiene una canción por su ID.
-        """
-        headers = { 
-            'Accept': 'application/json',
-        }
-        response = self.client.open(
-            '/api/canciones/{id_cancion}'.format(id_cancion=56),
-            method='GET',
-            headers=headers)
-        self.assert200(response,
-                       'Response body is : ' + response.data.decode('utf-8'))
+    # ---- POST /canciones
+    def test_registrar_201_devuelve_la_cancion(self):
+        r = self.client.post("/api/canciones", headers=ADMIN,
+                             json={"titulo": "Red Lights", "id_artista": self.id_artista})
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.json()["titulo"], "Red Lights")
+        self.assertIsNone(r.json()["videoId"])
 
-    def test_obtener_canciones(self):
-        """Test case for obtener_canciones
+    def test_registrar_artista_inexistente_404(self):
+        r = self.client.post("/api/canciones", json={"titulo": "X", "id_artista": 999}, headers=ADMIN)
+        self.assertMensaje(r, 404)
 
-        Listado público de canciones registradas.
-        """
-        headers = { 
-            'Accept': 'application/json',
-        }
-        response = self.client.open(
-            '/api/canciones',
-            method='GET',
-            headers=headers)
-        self.assert200(response,
-                       'Response body is : ' + response.data.decode('utf-8'))
+    def test_registrar_sin_titulo_400(self):
+        r = self.client.post("/api/canciones", json={"id_artista": self.id_artista}, headers=ADMIN)
+        self.assertMensaje(r, 400)
 
-    def test_obtener_canciones_por_artista(self):
-        """Test case for obtener_canciones_por_artista
+    def test_registrar_titulo_vacio_400(self):
+        r = self.client.post("/api/canciones", json={"titulo": "  ", "id_artista": self.id_artista}, headers=ADMIN)
+        self.assertMensaje(r, 400)
 
-        Listado público de las canciones de un artista.
-        """
-        headers = { 
-            'Accept': 'application/json',
-        }
-        response = self.client.open(
-            '/api/artistas/{id_artista}/canciones'.format(id_artista=56),
-            method='GET',
-            headers=headers)
-        self.assert200(response,
-                       'Response body is : ' + response.data.decode('utf-8'))
+    def test_registrar_id_artista_texto_400(self):
+        r = self.client.post("/api/canciones", json={"titulo": "X", "id_artista": "uno"}, headers=ADMIN)
+        self.assertMensaje(r, 400)
 
-    def test_registrar_cancion(self):
-        """Test case for registrar_cancion
+    def test_registrar_sin_token_401(self):
+        r = self.client.post("/api/canciones", json={"titulo": "X", "id_artista": self.id_artista})
+        self.assertMensaje(r, 401)
 
-        Añade una nueva canción a un artista. Solo administradores.
-        """
-        cancion_request = {"titulo":"titulo","videoId":"videoId","url":"url","id_artista":0}
-        headers = { 
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer special-key',
-        }
-        response = self.client.open(
-            '/api/canciones',
-            method='POST',
-            headers=headers,
-            data=json.dumps(cancion_request),
-            content_type='application/json')
-        self.assert200(response,
-                       'Response body is : ' + response.data.decode('utf-8'))
+    def test_registrar_no_admin_403(self):
+        r = self.client.post("/api/canciones", json={"titulo": "X", "id_artista": self.id_artista},
+                             headers={"Authorization": "Bearer otro"})
+        self.assertMensaje(r, 403)
+
+    # ---- PUT /canciones/{id}
+    def test_actualizar_200_devuelve_la_cancion(self):
+        id_cancion = self.crear_cancion(self.id_artista)
+        r = self.client.put(f"/api/canciones/{id_cancion}", headers=ADMIN,
+                            json={"titulo": "Nuevo", "id_artista": self.id_artista, "url": "https://y"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual((r.json()["titulo"], r.json()["url"]), ("Nuevo", "https://y"))
+
+    def test_actualizar_cancion_inexistente_404(self):
+        r = self.client.put("/api/canciones/999", json={"titulo": "X", "id_artista": self.id_artista}, headers=ADMIN)
+        self.assertMensaje(r, 404)
+
+    def test_actualizar_a_artista_inexistente_404(self):
+        id_cancion = self.crear_cancion(self.id_artista)
+        r = self.client.put(f"/api/canciones/{id_cancion}", json={"titulo": "X", "id_artista": 999}, headers=ADMIN)
+        self.assertMensaje(r, 404)
+
+    def test_actualizar_datos_invalidos_400(self):
+        id_cancion = self.crear_cancion(self.id_artista)
+        r = self.client.put(f"/api/canciones/{id_cancion}", json={"titulo": "", "id_artista": self.id_artista},
+                            headers=ADMIN)
+        self.assertMensaje(r, 400)
+
+    def test_actualizar_sin_token_401(self):
+        id_cancion = self.crear_cancion(self.id_artista)
+        r = self.client.put(f"/api/canciones/{id_cancion}", json={"titulo": "X", "id_artista": self.id_artista})
+        self.assertMensaje(r, 401)
+
+    # ---- DELETE /canciones/{id}
+    def test_eliminar_200(self):
+        id_cancion = self.crear_cancion(self.id_artista)
+        self.assertMensaje(self.client.delete(f"/api/canciones/{id_cancion}", headers=ADMIN), 200)
+        self.assertMensaje(self.client.get(f"/api/canciones/{id_cancion}"), 404)
+
+    def test_eliminar_no_existe_404(self):
+        self.assertMensaje(self.client.delete("/api/canciones/999", headers=ADMIN), 404)
+
+    def test_eliminar_sin_token_401(self):
+        self.assertMensaje(self.client.delete("/api/canciones/1"), 401)
+
+    def test_eliminar_no_admin_403(self):
+        id_cancion = self.crear_cancion(self.id_artista)
+        r = self.client.delete(f"/api/canciones/{id_cancion}", headers={"Authorization": "Bearer otro"})
+        self.assertMensaje(r, 403)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

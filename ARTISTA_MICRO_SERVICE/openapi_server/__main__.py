@@ -8,16 +8,14 @@ from dotenv import load_dotenv
 # porque algunos módulos leen las variables al importarse.
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
-import connexion  # noqa: E402
-
-from openapi_server.controllers._helpers import warn_if_auth_not_configured  # noqa: E402
+from openapi_server.app import crear_app  # noqa: E402
+from openapi_server.database import crear_tablas  # noqa: E402
+from openapi_server.security.auth import warn_if_auth_not_configured  # noqa: E402
 
 
 def main():
-    app = connexion.App(__name__, specification_dir='./openapi/')
-    app.add_api('openapi.yaml',
-                arguments={'title': 'API de Gestión de Artistas'},
-                pythonic_params=True)
+    crear_tablas()
+    app = crear_app()
 
     warn_if_auth_not_configured()
     # 0.0.0.0 es necesario dentro de Docker para que el puerto publicado

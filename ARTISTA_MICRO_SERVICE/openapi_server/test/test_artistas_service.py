@@ -88,8 +88,8 @@ class ArtistaTests(BaseTestCase):
 
     def test_persistencia_entre_conexiones(self):
         id_artista = self.create_artist("Persistente")
-        from openapi_server import persistence
-        persistence.initialize_database()  # un "reinicio" no borra datos
+        from openapi_server import database
+        database.crear_tablas()  # un "reinicio" no borra datos
         self.assertEqual(self.client.get(f"/api/artistas/{id_artista}").get_json()["nombre"], "Persistente")
 
 

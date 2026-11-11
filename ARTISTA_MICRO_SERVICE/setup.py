@@ -16,8 +16,8 @@ REQUIRES = [
     "Flask>=2.3.3,<3",
     "Werkzeug>=2.3.7,<3",
     "swagger-ui-bundle>=0.0.2",
-    "python_dateutil>=2.6.0",
-    "requests>=2.31.0"
+    "requests>=2.31.0",
+    "SQLAlchemy>=2.0"
 ]
 
 setup(
