@@ -190,8 +190,10 @@ const guardarPases = async (pasesActuales, precioDia, precioFinde) => {
 };
 
 // datos: { titulo, ubicacion, fechaInicio, fechaFin (AAAA-MM-DD), desc, img,
-//          precioDia, precioFinde, horarios: [{ stage, acts: [{ id_artista, id_espacio, time, id_horario }] }] }
+//          precioDia, precioFinde, horarios: [{ stage, acts: [{ id_artista, id_espacio, time }] }] }
 // idFestival: null para crear, o el id del festival que se edita.
+// Al crear, Eventos registra también los horarios en Artistas. Al editar solo se guardan
+// los datos del festival: los horarios se guardan aparte en Artistas (botones "+" y X).
 export const guardarFestival = async (datos, idFestival = null, pasesActuales = []) => {
   const idsPases = await guardarPases(pasesActuales, datos.precioDia, datos.precioFinde);
   const cuerpo = {
@@ -202,14 +204,15 @@ export const guardarFestival = async (datos, idFestival = null, pasesActuales = 
     descripcion: datos.desc,
     url_imagen: datos.img,
     ids_pases: idsPases,
-    horarios: datos.horarios.flatMap((escenario) => escenario.acts.map((acto) => ({
-      ...(idFestival && acto.id_horario ? { id_horario: acto.id_horario } : {}),
+  };
+  if (!idFestival) {
+    cuerpo.horarios = datos.horarios.flatMap((escenario) => escenario.acts.map((acto) => ({
       id_espacio: Number(acto.id_espacio),
       id_artista: Number(acto.id_artista),
       stage: escenario.stage,
       hora: acto.time,
-    }))),
-  };
+    })));
+  }
   return idFestival
     ? peticion(`/api/festivales/${idFestival}`, { method: 'PUT', body: cuerpo, conToken: true })
     : peticion('/api/festivales', { method: 'POST', body: cuerpo, conToken: true });

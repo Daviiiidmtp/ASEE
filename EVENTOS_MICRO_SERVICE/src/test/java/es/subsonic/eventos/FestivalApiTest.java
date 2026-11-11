@@ -235,6 +235,22 @@ class FestivalApiTest extends ApiTest {
     }
 
     @Test
+    void actualizarBorraLosQuitadosAntesDeCrearLosNuevos() throws Exception {
+        // El mismo artista se quita y se vuelve a añadir sin id_horario: primero se borra el viejo
+        int id = crearFestival(festival("X"));
+        when(artistas.configurado()).thenReturn(true);
+        when(artistas.horariosDeFestival(id)).thenReturn(List.of(new Horario(1, id, 1, 3, "Main", "19:30")));
+        when(artistas.crearHorario(any(), any())).thenReturn(new Horario(2, id, 1, 3, "Main", "20:30"));
+        mvc.perform(conCuerpo(put("/api/festivales/" + id).header(AUTH, ADMIN),
+                festival("X", "horarios", List.of(horario(3, "20:30")))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.horarios[0].hora").value("20:30"));
+        org.mockito.InOrder orden = org.mockito.Mockito.inOrder(artistas);
+        orden.verify(artistas).eliminarHorario("admin-token", 1);
+        orden.verify(artistas).crearHorario(eq("admin-token"), any());
+    }
+
+    @Test
     void actualizarConHorarioDeOtroFestival400() throws Exception {
         int id = crearFestival(festival("X"));
         when(artistas.configurado()).thenReturn(true);

@@ -1,3 +1,5 @@
+import { auth } from '../firebase/firebaseConfig';
+
 const API_BASE_URL = import.meta.env.VITE_URL_MICRO_SERVICE_ARTISTA_BASE;
 
 const obtenerJson = async (path) => {
@@ -35,4 +37,40 @@ export const obtenerMusicaFestival = async () => {
         url: cancion.url,
       })),
   })).filter((artista) => artista.playlist.length > 0);
+};
+
+// Crea un horario en Artistas, o lo actualiza si trae id_horario (solo administradores).
+// horario: { id_horario?, id_festival, id_espacio, id_artista, stage, hora }
+export const guardarHorario = async ({ id_horario, ...horario }) => {
+  if (!auth.currentUser) {
+    throw new Error('Debes iniciar sesión.');
+  }
+  const token = await auth.currentUser.getIdToken();
+  const response = await fetch(`${API_BASE_URL}${id_horario ? `/api/horarios/${id_horario}` : '/api/horarios'}`, {
+    method: id_horario ? 'PUT' : 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(horario),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.mensaje || `El servicio de artistas respondió ${response.status}.`);
+  }
+  return response.json();
+};
+
+// Elimina un horario de Artistas (solo administradores).
+export const eliminarHorario = async (idHorario) => {
+  if (!auth.currentUser) {
+    throw new Error('Debes iniciar sesión.');
+  }
+  const token = await auth.currentUser.getIdToken();
+  const response = await fetch(`${API_BASE_URL}/api/horarios/${idHorario}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.mensaje || `El servicio de artistas respondió ${response.status}.`);
+  }
+  return response.json();
 };

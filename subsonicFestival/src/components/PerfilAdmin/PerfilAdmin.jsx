@@ -5,7 +5,7 @@ import { auth } from '../../firebase/firebaseConfig';
 import { obtenerTodosUsuarios, obtenerEstadisticasAdmin, obtenerControlProveedoresAdmin, actualizarRolUsuario, obtenerVentasPorEventoAdmin } from '../../firebase/userRoleService';
 
 import { obtenerFestivales, guardarFestival, eliminarFestival } from '../../services/eventoService';
-import { obtenerArtistas } from '../../services/artistaService';
+import { obtenerArtistas, guardarHorario, eliminarHorario } from '../../services/artistaService';
 import { obtenerEspacios, crearEspacio as crearEspacioServicio, actualizarEspacio as actualizarEspacioServicio, eliminarEspacio as eliminarEspacioServicio } from '../../services/espacioService';
 
 import './PerfilAdmin.css';
@@ -142,6 +142,12 @@ export default function PerfilAdmin({ datos }) {
   const [tempArtista, setTempArtista] = useState('');
   const [tempHora, setTempHora] = useState('');
   const [tempEspacio, setTempEspacio] = useState('');
+  // Acto que se está editando (se sustituye al darle al "+") y resultado del último "+"
+  const [actoEnEdicion, setActoEnEdicion] = useState(null);
+  const [mensajeHorario, setMensajeHorario] = useState(null); // { ok: boolean, texto: string }
+  // Petición en curso: texto del loader de horarios ("Guardando horario...") y del festival
+  const [cargandoHorario, setCargandoHorario] = useState(null);
+  const [guardandoFestival, setGuardandoFestival] = useState(false);
   // Pases que ya tiene el festival que se edita (para no duplicarlos)
   const [pasesEnEdicion, setPasesEnEdicion] = useState([]);
 
@@ -177,6 +183,8 @@ export default function PerfilAdmin({ datos }) {
     });
     setPasesEnEdicion(evento.pases || []);
     setEventoEnEdicion(evento.id);
+    setActoEnEdicion(null);
+    setMensajeHorario(null);
     window.scrollTo({ top: 0, behavior: 'smooth' }); // Sube al formulario
   };
 
@@ -188,23 +196,44 @@ export default function PerfilAdmin({ datos }) {
     });
     setPasesEnEdicion([]);
     setEventoEnEdicion(null);
+    setActoEnEdicion(null);
+    setMensajeHorario(null);
   };
 
-  // Función para eliminar un artista de un escenario
-  const handleEliminarActo = (stageIndex, actIndex) => {
-    // Hacemos una copia profunda de los horarios actuales
-    const nuevosHorarios = [...nuevoEvento.horarios];
-    
-    // Eliminamos el artista específico usando su índice
-    nuevosHorarios[stageIndex].acts.splice(actIndex, 1);
-    
-    // Si el escenario se ha quedado vacío (sin artistas), lo borramos entero también
-    if (nuevosHorarios[stageIndex].acts.length === 0) {
-      nuevosHorarios.splice(stageIndex, 1);
+  // Función para eliminar un artista de un escenario. Si el festival ya existe, el
+  // horario se borra al momento en Artistas.
+  const handleEliminarActo = async (stageIndex, actIndex) => {
+    const acto = nuevoEvento.horarios[stageIndex].acts[actIndex];
+    const escenario = nuevoEvento.horarios[stageIndex].stage;
+
+    if (cargandoHorario) return;
+    let texto = `Quitado de la lista: ${acto.artist} en ${escenario}.`;
+    if (eventoEnEdicion && acto.id_horario) {
+      if (!window.confirm(`¿Eliminar el horario de ${acto.artist} en ${escenario} a las ${acto.time}?`)) {
+        return;
+      }
+      setCargandoHorario(`Eliminando el horario de ${acto.artist}...`);
+      try {
+        await eliminarHorario(acto.id_horario);
+        texto = `Horario eliminado: ${acto.artist} en ${escenario} a las ${acto.time}.`;
+        setEventos(await obtenerFestivales().catch(() => eventos));
+      } catch (error) {
+        setMensajeHorario({ ok: false, texto: `No se ha eliminado el horario: ${error.message}` });
+        return;
+      } finally {
+        setCargandoHorario(null);
+      }
     }
-    
-    // Actualizamos el estado
-    setNuevoEvento({...nuevoEvento, horarios: nuevosHorarios});
+
+    // Lo quitamos de la lista; si el escenario se queda vacío, desaparece también
+    const nuevosHorarios = nuevoEvento.horarios
+      .map((h, i) => (i === stageIndex ? { ...h, acts: h.acts.filter((_, j) => j !== actIndex) } : h))
+      .filter(h => h.acts.length > 0);
+    setNuevoEvento({ ...nuevoEvento, horarios: nuevosHorarios });
+    if (actoEnEdicion === acto) {
+      setActoEnEdicion(null);
+    }
+    setMensajeHorario({ ok: true, texto });
   };
 
   // Función para poder modificar los artistas de un evento que se quiera editar
@@ -212,21 +241,94 @@ export default function PerfilAdmin({ datos }) {
     const acto = nuevoEvento.horarios[stageIndex].acts[actIndex];
     const escenario = nuevoEvento.horarios[stageIndex].stage;
 
-    // Subimos los datos a campos temporales
+    // Subimos los datos a campos temporales. El acto sigue en la lista hasta que se
+    // guarde con el "+", que lo sustituye (y conserva su id_horario).
     setTempStage(escenario);
     setTempArtista(String(acto.id_artista));
     setTempHora(acto.time);
     setTempEspacio(acto.id_espacio ? String(acto.id_espacio) : '');
+    setActoEnEdicion(acto);
+    setMensajeHorario({ ok: true, texto: `Editando ${acto.artist}: cambia los datos y pulsa "+" para guardar.` });
+  };
 
-    // Lo quitamos de la lista para que al darle al "+" se actualice
-    handleEliminarActo(stageIndex, actIndex);
+  // Botón "+": guarda el horario. Si el festival ya existe, lo crea o lo actualiza en
+  // Artistas al momento; si el festival es nuevo, se guardará al publicarlo.
+  const handleGuardarActo = async () => {
+    if (cargandoHorario) return;
+    if (!tempStage || !tempArtista || !tempHora || !tempEspacio) {
+      setMensajeHorario({ ok: false, texto: 'Rellena escenario, artista, hora y espacio.' });
+      return;
+    }
+    if (!Number.isInteger(Number(tempEspacio)) || Number(tempEspacio) < 1) {
+      setMensajeHorario({ ok: false, texto: 'El ID del espacio debe ser un número entero mayor que 0.' });
+      return;
+    }
+    const artista = artistas.find(a => String(a.id_artista) === String(tempArtista));
+    const acto = {
+      artist: artista ? artista.nombre : `Artista ${tempArtista}`,
+      id_artista: Number(tempArtista),
+      time: tempHora.slice(0, 5),
+      id_espacio: Number(tempEspacio),
+    };
+
+    // Ya existe si es el acto que se está editando o si el artista ya actúa en ese espacio
+    // (Artistas no permite dos horarios del mismo artista en el mismo festival y espacio)
+    const todos = nuevoEvento.horarios.flatMap(h => h.acts);
+    const existente = actoEnEdicion
+      || todos.find(a => a.id_artista === acto.id_artista && a.id_espacio === acto.id_espacio);
+    const idHorario = existente?.id_horario;
+
+    let texto;
+    if (eventoEnEdicion) {
+      setCargandoHorario(`${idHorario ? 'Actualizando' : 'Creando'} el horario de ${acto.artist}...`);
+      try {
+        const guardado = await guardarHorario({
+          id_horario: idHorario,
+          id_festival: eventoEnEdicion,
+          id_espacio: acto.id_espacio,
+          id_artista: acto.id_artista,
+          stage: tempStage,
+          hora: acto.time,
+        });
+        acto.id_horario = guardado.id_horario;
+        texto = `${idHorario ? 'Horario actualizado' : 'Horario creado'}: ${acto.artist} en ${tempStage} a las ${acto.time} (espacio ${acto.id_espacio}).`;
+        setEventos(await obtenerFestivales().catch(() => eventos));
+      } catch (error) {
+        setMensajeHorario({ ok: false, texto: `No se ha guardado el horario: ${error.message}` });
+        return;
+      } finally {
+        setCargandoHorario(null);
+      }
+    } else {
+      if (idHorario === undefined && existente) {
+        texto = `Actualizado en la lista: ${acto.artist} en ${tempStage} a las ${acto.time}. Se guardará al publicar el festival.`;
+      } else {
+        texto = `Añadido a la lista: ${acto.artist} en ${tempStage} a las ${acto.time}. Se guardará al publicar el festival.`;
+      }
+    }
+
+    // Sustituye el acto anterior (si lo había) y lo coloca en su escenario
+    const nuevosHorarios = nuevoEvento.horarios
+      .map(h => ({ ...h, acts: h.acts.filter(a => a !== existente) }))
+      .filter(h => h.acts.length > 0);
+    const idx = nuevosHorarios.findIndex(h => h.stage === tempStage);
+    if (idx > -1) {
+      nuevosHorarios[idx] = { ...nuevosHorarios[idx], acts: [...nuevosHorarios[idx].acts, acto] };
+    } else {
+      nuevosHorarios.push({ stage: tempStage, acts: [acto] });
+    }
+    setNuevoEvento({ ...nuevoEvento, horarios: nuevosHorarios });
+    setTempArtista(''); setTempHora(''); setTempEspacio('');
+    setActoEnEdicion(null);
+    setMensajeHorario({ ok: true, texto });
   };
 
   // Función para crear y actualizar la info de los eventos
   const handleCrearEvento = async (e) => {
     e.preventDefault();
 
-    if (nuevoEvento.horarios.length === 0) {
+    // Al crear hacen falta horarios. Al editar, los horarios ya se guardan con "+" y X.
+    if (!eventoEnEdicion && nuevoEvento.horarios.length === 0) {
       alert("Error: Debes añadir al menos un escenario con el botón '+'");
       return;
     }
@@ -241,6 +343,7 @@ export default function PerfilAdmin({ datos }) {
       ? `${nuevoEvento.ubicacion}, ${nuevoEvento.pais}`
       : nuevoEvento.ubicacion;
 
+    setGuardandoFestival(true);
     try {
       await guardarFestival(
         { ...nuevoEvento, ubicacion, img: nuevoEvento.img || '/subsonic_belgica.jpg' },
@@ -255,6 +358,8 @@ export default function PerfilAdmin({ datos }) {
     } catch (error) {
       console.error("Error al guardar el festival:", error);
       alert(`Error: ${error.message}`);
+    } finally {
+      setGuardandoFestival(false);
     }
   };
 
@@ -555,6 +660,11 @@ export default function PerfilAdmin({ datos }) {
               {/* LÓGICA DE ESCENARIOS Y HORARIOS */}
               <div style={{background: '#222', padding: '15px', borderRadius: '8px', border: '1px solid var(--color-admin)'}}>
                 <h4 style={{margin: '0 0 10px 0', color: 'var(--color-admin)'}}>Configurar Escenarios y Horarios</h4>
+                <p style={{margin: '0 0 10px 0', color: '#aaa', fontSize: '12px'}}>
+                  {eventoEnEdicion
+                    ? 'Los horarios se guardan al momento: "+" crea o actualiza y la X elimina.'
+                    : 'Los horarios se guardarán al publicar el festival.'}
+                </p>
                 
                 <input type="text" placeholder="Nombre Escenario (ej: Main Stage)" value={tempStage} onChange={e => setTempStage(e.target.value)} style={{width: '100%', marginBottom: '10px', padding: '8px', borderRadius: '4px', background: '#333', color: '#fff', border: '1px solid #555'}} />
                 
@@ -567,33 +677,29 @@ export default function PerfilAdmin({ datos }) {
                   <input type="time" title="Hora (HH:MM)" value={tempHora} onChange={e => setTempHora(e.target.value)} style={{flex: 1, padding: '8px', borderRadius: '4px', background: '#333', color: '#fff', border: '1px solid #555'}} />
                   {/* id numérico del espacio en el microservicio de Espacios */}
                   <input type="number" min="1" step="1" placeholder="ID espacio" value={tempEspacio} onChange={e => setTempEspacio(e.target.value)} style={{flex: 1, padding: '8px', borderRadius: '4px', background: '#333', color: '#fff', border: '1px solid #555'}} />
-                  <button type="button" onClick={() => {
-                      if (!tempStage || !tempArtista || !tempHora || !tempEspacio) {
-                        alert("Rellena escenario, artista, hora y espacio.");
-                        return;
-                      }
-                      if (!Number.isInteger(Number(tempEspacio)) || Number(tempEspacio) < 1) {
-                        alert("El ID del espacio debe ser un número entero mayor que 0.");
-                        return;
-                      }
-                      const artista = artistas.find(a => String(a.id_artista) === String(tempArtista));
-                      const acto = {
-                        artist: artista ? artista.nombre : `Artista ${tempArtista}`,
-                        id_artista: Number(tempArtista),
-                        time: tempHora.slice(0, 5),
-                        id_espacio: Number(tempEspacio),
-                      };
-                      let nuevosHorarios = [...nuevoEvento.horarios];
-                      let idx = nuevosHorarios.findIndex(h => h.stage === tempStage);
-                      if (idx > -1) {
-                        nuevosHorarios[idx].acts.push(acto);
-                      } else {
-                        nuevosHorarios.push({ stage: tempStage, acts: [acto] });
-                      }
-                      setNuevoEvento({...nuevoEvento, horarios: nuevosHorarios});
-                      setTempArtista(''); setTempHora(''); setTempEspacio('');
-                  }} style={{background: 'var(--color-admin)', color: '#fff', border: 'none', padding: '0 15px', borderRadius: '4px', cursor: 'pointer'}}> + </button>
+                  <button type="button" onClick={handleGuardarActo} disabled={!!cargandoHorario} title="Guardar horario" style={{background: 'var(--color-admin)', color: '#fff', border: 'none', padding: '0 15px', borderRadius: '4px', cursor: cargandoHorario ? 'wait' : 'pointer', opacity: cargandoHorario ? 0.6 : 1, minWidth: '45px'}}>
+                    {cargandoHorario ? <i className="fa-solid fa-circle-notch fa-spin"></i> : ' + '}
+                  </button>
                 </div>
+
+                {/* Loader mientras se guarda o elimina un horario */}
+                {cargandoHorario && (
+                  <p style={{margin: '10px 0 0', padding: '8px 10px', borderRadius: '4px', fontSize: '13px',
+                    background: 'rgba(255, 255, 255, 0.06)', color: '#ddd', border: '1px solid #555'}}>
+                    <i className="fa-solid fa-circle-notch fa-spin" style={{marginRight: '8px'}}></i>
+                    {cargandoHorario}
+                  </p>
+                )}
+
+                {/* Resultado del último "+" o X */}
+                {!cargandoHorario && mensajeHorario && (
+                  <p style={{margin: '10px 0 0', padding: '8px 10px', borderRadius: '4px', fontSize: '13px',
+                    background: mensajeHorario.ok ? 'rgba(0, 170, 136, 0.15)' : 'rgba(255, 0, 85, 0.15)',
+                    color: mensajeHorario.ok ? '#00ffcc' : '#ff5c8a',
+                    border: `1px solid ${mensajeHorario.ok ? '#00aa88' : '#ff0055'}`}}>
+                    {mensajeHorario.texto}
+                  </p>
+                )}
 
                 {/* Vista previa con Editar y Borrar */}
                 <div style={{marginTop: '15px', maxHeight: '150px', overflowY: 'auto', fontSize: '13px'}}>
@@ -617,7 +723,8 @@ export default function PerfilAdmin({ datos }) {
                             <button 
                               type="button" 
                               onClick={() => handleCargarActoParaEditar(i, j)}
-                              style={{background: 'none', border: 'none', color: 'var(--color-admin)', cursor: 'pointer'}}
+                              disabled={!!cargandoHorario}
+                              style={{background: 'none', border: 'none', color: 'var(--color-admin)', cursor: cargandoHorario ? 'wait' : 'pointer', opacity: cargandoHorario ? 0.4 : 1}}
                             >
                               <i className="fa-solid fa-pen"></i>
                             </button>
@@ -626,7 +733,8 @@ export default function PerfilAdmin({ datos }) {
                             <button 
                               type="button" 
                               onClick={() => handleEliminarActo(i, j)}
-                              style={{background: 'none', border: 'none', color: 'var(--color-admin)', cursor: 'pointer'}}
+                              disabled={!!cargandoHorario}
+                              style={{background: 'none', border: 'none', color: 'var(--color-admin)', cursor: cargandoHorario ? 'wait' : 'pointer', opacity: cargandoHorario ? 0.4 : 1}}
                             >
                               <i className="fa-solid fa-xmark"></i>
                             </button>
@@ -639,8 +747,10 @@ export default function PerfilAdmin({ datos }) {
               </div> {/* <--- Aquí se cierra la caja roja correctamente */}
 
               <div style={{ display: 'flex', gap: '10px', marginTop: '15px' }}>
-                <button type="submit" className="btn-publicar" style={{ flex: 1, background: eventoEnEdicion ? 'var(--color-admin)' : 'var(--color-admin)' }}>
-                  {eventoEnEdicion ? "GUARDAR CAMBIOS" : "PUBLICAR FESTIVAL OFICIAL"}
+                <button type="submit" className="btn-publicar" disabled={guardandoFestival || !!cargandoHorario} style={{ flex: 1, background: 'var(--color-admin)', cursor: guardandoFestival ? 'wait' : 'pointer', opacity: guardandoFestival ? 0.7 : 1 }}>
+                  {guardandoFestival
+                    ? <><i className="fa-solid fa-circle-notch fa-spin" style={{ marginRight: '8px' }}></i>{eventoEnEdicion ? 'GUARDANDO...' : 'PUBLICANDO...'}</>
+                    : (eventoEnEdicion ? "GUARDAR CAMBIOS" : "PUBLICAR FESTIVAL OFICIAL")}
                 </button>
                 {eventoEnEdicion && (
                   <button type="button" onClick={handleCancelarEdicion} className="btn-secondary" style={{ flex: 0.5, background: 'var(--color-admin-soft)', color: 'white', border: 'none', borderRadius: '4px' }}>

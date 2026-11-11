@@ -297,19 +297,23 @@ public class FestivalService {
         if (peticion.horarios() == null) {
             horarios = horariosSinFallo(idFestival);
         } else {
-            horarios = new ArrayList<>();
-            Set<Integer> conservados = new LinkedHashSet<>();
-            for (HorarioFestivalRequest h : peticion.horarios()) {
-                if (h.idHorario() != null) {
-                    conservados.add(h.idHorario());
-                    horarios.add(artistas.actualizarHorario(admin.token(), h.idHorario(), aArtistas(idFestival, h)));
-                } else {
-                    horarios.add(artistas.crearHorario(admin.token(), aArtistas(idFestival, h)));
-                }
-            }
+            // Primero se eliminan los que ya no están, para que un artista que se quita y se
+            // vuelve a añadir (sin id_horario) no choque con su horario anterior en Artistas
+            Set<Integer> conservados = peticion.horarios().stream()
+                    .map(HorarioFestivalRequest::idHorario)
+                    .filter(id -> id != null)
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
             for (Horario actual : actuales) {
                 if (!conservados.contains(actual.idHorario())) {
                     artistas.eliminarHorario(admin.token(), actual.idHorario());
+                }
+            }
+            horarios = new ArrayList<>();
+            for (HorarioFestivalRequest h : peticion.horarios()) {
+                if (h.idHorario() != null) {
+                    horarios.add(artistas.actualizarHorario(admin.token(), h.idHorario(), aArtistas(idFestival, h)));
+                } else {
+                    horarios.add(artistas.crearHorario(admin.token(), aArtistas(idFestival, h)));
                 }
             }
         }
