@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { obtenerMusicaFestival } from '../services/artistaService';
 
 export default function Inicio() {
   // Estado para manejar la búsqueda
@@ -76,14 +77,7 @@ export default function Inicio() {
       setErrorMusica('');
 
       try {
-        const respuesta = await fetch('http://127.0.0.1:8000/api/youtube/festival-music');
-        if (!respuesta.ok) {
-          const errorData = await respuesta.json().catch(() => ({}));
-          throw new Error(errorData.detail || 'No se pudo cargar musica desde YouTube.');
-        }
-
-        const artistas = await respuesta.json();
-        const listaArtistas = Array.isArray(artistas) ? artistas : [];
+        const listaArtistas = await obtenerMusicaFestival();
         setDatosArtistas(listaArtistas);
 
         const primerArtista = listaArtistas[0] || null;
@@ -228,15 +222,9 @@ export default function Inicio() {
     setErrorMusica('');
 
     try {
-      const params = new URLSearchParams({ artista: consulta, limite: '6' });
-      const respuesta = await fetch(`http://127.0.0.1:8000/api/youtube/festival-music?${params.toString()}`);
-      if (!respuesta.ok) {
-        const errorData = await respuesta.json().catch(() => ({}));
-        throw new Error(errorData.detail || 'No se pudo buscar musica en YouTube.');
-      }
-
-      const artistas = await respuesta.json();
-      const listaArtistas = Array.isArray(artistas) ? artistas : [];
+      const texto = consulta.toLowerCase();
+      const listaArtistas = (await obtenerMusicaFestival())
+        .filter((artista) => artista.nombre.toLowerCase().includes(texto));
 
       if (listaArtistas.length === 0) {
         setErrorMusica('No se encontraron resultados para ese artista.');
@@ -250,7 +238,7 @@ export default function Inicio() {
       setArtistaActivo(listaArtistas[0]);
       setVideoActivo(listaArtistas[0]?.playlist?.[0] || null);
     } catch (error) {
-      setErrorMusica(error.message || 'No se pudo buscar musica en YouTube.');
+      setErrorMusica(error.message || 'No se pudo buscar el artista.');
     } finally {
       setCargandoMusica(false);
     }
@@ -261,14 +249,7 @@ export default function Inicio() {
     setErrorMusica('');
 
     try {
-      const respuesta = await fetch('http://127.0.0.1:8000/api/youtube/festival-music?limite=5');
-      if (!respuesta.ok) {
-        const errorData = await respuesta.json().catch(() => ({}));
-        throw new Error(errorData.detail || 'No se pudo restaurar la playlist del festival.');
-      }
-
-      const artistas = await respuesta.json();
-      const listaArtistas = Array.isArray(artistas) ? artistas : [];
+      const listaArtistas = await obtenerMusicaFestival();
       setDatosArtistas(listaArtistas);
       setArtistaActivo(listaArtistas[0] || null);
       setVideoActivo(listaArtistas[0]?.playlist?.[0] || null);
@@ -419,7 +400,7 @@ export default function Inicio() {
               type="text"
               value={consultaMusica}
               onChange={(e) => setConsultaMusica(e.target.value)}
-              placeholder="Buscar artista en YouTube"
+              placeholder="Buscar artista"
               style={{
                 flex: '1 1 280px',
                 minWidth: '220px',

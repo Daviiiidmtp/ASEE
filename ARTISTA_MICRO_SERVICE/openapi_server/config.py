@@ -17,6 +17,12 @@ def ruta_base_datos():
     )
 
 
+def cors_origins():
+    """Orígenes del navegador que pueden llamar a la API (CORS), separados por comas."""
+    valor = os.environ.get("CORS_ORIGINS", "http://localhost:5173")
+    return [origen.strip() for origen in valor.split(",") if origen.strip()]
+
+
 def admin_token():
     return os.environ.get("ADMIN_TOKEN")
 

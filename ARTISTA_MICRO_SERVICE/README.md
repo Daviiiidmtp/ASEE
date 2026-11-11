@@ -61,6 +61,7 @@ Si no existe `.env`, se usan los valores por defecto.
 | `ESPACIOS_URL` | Opcional. Igual, con `GET /espacios/{id}`. |
 | `HOST` / `PORT` | Dirección y puerto (por defecto `127.0.0.1:8080`). |
 | `REMOTE_TIMEOUT` | Timeout en segundos de las llamadas a otros servicios (3). |
+| `CORS_ORIGINS` | Orígenes del frontend que pueden llamar a la API, separados por comas (por defecto `http://localhost:5173`). |
 
 **Aviso:** si no se define ni `USUARIO_URL` ni `ADMIN_TOKEN`, cualquier Bearer
 no vacío se acepta como administrador. Es solo para desarrollo local.

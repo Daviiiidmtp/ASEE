@@ -1,0 +1,34 @@
+const API_BASE_URL = import.meta.env.VITE_URL_MICRO_SERVICE_ARTISTA_BASE;
+
+const obtenerJson = async (path) => {
+  const response = await fetch(`${API_BASE_URL}${path}`);
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.mensaje || 'No se pudo conectar con el servicio de artistas.');
+  }
+  return response.json();
+};
+
+// Devuelve los artistas con sus canciones en el formato que usa la sección de música:
+// { id, nombre, img, tags, playlist: [{ num, titulo, videoId, url }] }
+export const obtenerMusicaFestival = async () => {
+  const [artistas, canciones] = await Promise.all([
+    obtenerJson('/api/artistas'),
+    obtenerJson('/api/canciones'),
+  ]);
+
+  return artistas.map((artista) => ({
+    id: artista.id_artista,
+    nombre: artista.nombre,
+    img: artista.imgUrl,
+    tags: artista.genero_musical || [],
+    playlist: canciones
+      .filter((cancion) => cancion.id_artista === artista.id_artista)
+      .map((cancion, index) => ({
+        num: String(index + 1).padStart(2, '0'),
+        titulo: cancion.titulo,
+        videoId: cancion.videoId,
+        url: cancion.url,
+      })),
+  }));
+};

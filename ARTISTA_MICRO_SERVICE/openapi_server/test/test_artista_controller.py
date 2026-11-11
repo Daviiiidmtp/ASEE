@@ -167,5 +167,26 @@ class EliminarArtistaTests(ApiTestCase):
         self.assertMensaje(r, 403)
 
 
+class CorsTests(ApiTestCase):
+    """El frontend (http://localhost:5173 por defecto) puede llamar a la API desde el navegador."""
+
+    def test_origen_permitido(self):
+        r = self.client.get("/api/artistas", headers={"Origin": "http://localhost:5173"})
+        self.assertEqual(r.headers.get("access-control-allow-origin"), "http://localhost:5173")
+
+    def test_preflight_de_escritura(self):
+        r = self.client.options("/api/artistas", headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        })
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers.get("access-control-allow-origin"), "http://localhost:5173")
+
+    def test_origen_no_permitido(self):
+        r = self.client.get("/api/artistas", headers={"Origin": "http://otro-sitio.com"})
+        self.assertIsNone(r.headers.get("access-control-allow-origin"))
+
+
 if __name__ == "__main__":
     unittest.main()
