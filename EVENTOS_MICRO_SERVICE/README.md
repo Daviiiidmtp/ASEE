@@ -50,6 +50,12 @@ Las tablas las crea el servicio al arrancar (`src/main/resources/schema.sql`) si
 no existen. Para volver a H2, deja `EVENTOS_DATABASE_URL=` vacía. Los tests
 siempre usan H2 en memoria.
 
+Al arrancar también se cargan datos de ejemplo (`src/main/resources/data.sql`):
+3 festivales (Subsonic Belgium, Thailand y Brasil), sus pases (Day Pass y
+Weekend Pass) y 3 entradas del cliente de prueba `cliente@subsonic.com`. Cada
+tabla solo se rellena si está vacía, así que no se duplica nada al reiniciar.
+Para empezar sin datos, borra `data.sql`.
+
 ## Configuración (.env)
 
 | Variable | Descripción |
@@ -96,6 +102,7 @@ src/main/java/es/subsonic/eventos/
 src/main/resources/
 ├── application.properties
 ├── schema.sql                # Tablas (H2 y MySQL)
+├── data.sql                  # Datos de ejemplo (solo en tablas vacías)
 └── static/openapi.yaml       # Copia del contrato que muestra Swagger UI
 ```
 
