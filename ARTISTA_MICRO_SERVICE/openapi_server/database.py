@@ -21,17 +21,28 @@ def _activar_claves_foraneas(conexion, _registro):
     cursor.close()
 
 
-def get_engine():
-    """Un engine por ruta de base de datos (los tests usan una distinta en cada caso).
+def es_sqlite(url):
+    return url.startswith("sqlite")
 
-    NullPool cierra la conexión al terminar cada sesión, así el archivo .db
-    no queda bloqueado (importante en Windows).
-    """
-    url = f"sqlite:///{config.ruta_base_datos()}"
-    engine = _engines.get(url)
-    if engine is None:
+
+def _crear_engine(url):
+    if es_sqlite(url):
+        # NullPool cierra la conexión al terminar cada sesión, así el archivo .db
+        # no queda bloqueado (importante en Windows).
         engine = create_engine(url, poolclass=NullPool)
         event.listen(engine, "connect", _activar_claves_foraneas)
+        return engine
+    # Base de datos externa (MySQL, MariaDB, PostgreSQL...): se reutilizan las conexiones.
+    # pool_pre_ping comprueba la conexión antes de usarla (MySQL cierra las inactivas).
+    return create_engine(url, pool_pre_ping=True, pool_recycle=3600)
+
+
+def get_engine():
+    """Un engine por URL de base de datos (los tests usan una distinta en cada caso)."""
+    url = config.database_url()
+    engine = _engines.get(url)
+    if engine is None:
+        engine = _crear_engine(url)
         _engines[url] = engine
     return engine
 
@@ -39,7 +50,8 @@ def get_engine():
 def crear_tablas():
     from openapi_server.models import entities  # noqa: F401  (registra las tablas)
 
-    config.ruta_base_datos().parent.mkdir(parents=True, exist_ok=True)
+    if es_sqlite(config.database_url()):
+        config.ruta_base_datos().parent.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(get_engine())
 
 

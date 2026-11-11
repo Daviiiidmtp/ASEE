@@ -55,6 +55,7 @@ Si no existe `.env`, se usan los valores por defecto.
 | Variable | Descripción |
 |---|---|
 | `ARTISTAS_DATABASE` | Ruta del fichero SQLite (por defecto `artistas.db`). |
+| `ARTISTAS_DATABASE_URL` | Opcional. Base de datos SQL externa (MySQL, MariaDB, PostgreSQL); si está, se usa en lugar de SQLite. Ver [Base de datos externa](#base-de-datos-externa). |
 | `USUARIO_URL` | URL base de Usuario (p. ej. `http://localhost:8081/api`). Si está definida, las escrituras validan el token con `GET /users` y exigen `rol == "admin"`. |
 | `ADMIN_TOKEN` | Token fijo de administrador para desarrollo/tests. |
 | `EVENTOS_URL` | Opcional. Si está definida, al registrar/actualizar un horario se comprueba `GET /festivales/{id}`. |
@@ -65,6 +66,28 @@ Si no existe `.env`, se usan los valores por defecto.
 
 **Aviso:** si no se define ni `USUARIO_URL` ni `ADMIN_TOKEN`, cualquier Bearer
 no vacío se acepta como administrador. Es solo para desarrollo local.
+
+## Base de datos externa
+
+Por defecto se usa SQLite y no hay que configurar nada. Para usar una base de datos
+SQL externa (MySQL, MariaDB o PostgreSQL), basta con cambiar el `.env`:
+
+1. Crear la base de datos vacía (las tablas las crea el servicio al arrancar). En MySQL/MariaDB:
+   `CREATE DATABASE artistas CHARACTER SET utf8mb4;`
+2. Instalar el driver en el entorno virtual:
+   - MySQL / MariaDB: `pip install PyMySQL`
+   - PostgreSQL: `pip install "psycopg[binary]"`
+3. Poner la URL en el `.env`:
+
+```
+ARTISTAS_DATABASE_URL=mysql+pymysql://usuario:contraseña@localhost:3306/artistas?charset=utf8mb4
+ARTISTAS_DATABASE_URL=postgresql+psycopg://usuario:contraseña@localhost:5432/artistas
+```
+
+Para MySQL/MariaDB hay que dejar `?charset=utf8mb4` (tildes, eñes y emojis).
+Para volver a SQLite, deja `ARTISTAS_DATABASE_URL=` vacía. Los datos no se copian de una base
+a otra: `python scripts/poblar_bd.py` carga los datos de prueba en la que esté configurada.
+Los tests siempre usan su propio SQLite.
 
 ## Persistencia
 

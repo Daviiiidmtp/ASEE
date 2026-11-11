@@ -15,7 +15,8 @@ def _bool(nombre):
     return os.environ.get(nombre, "0").strip().lower() in ("1", "true", "si", "yes")
 
 
-DATABASE_URL = os.environ.get("USUARIO_DATABASE_URL", f"sqlite:///{RAIZ / 'usuarios.db'}")
+# Vacía o sin definir: SQLite (usuarios.db). Con valor: base de datos SQL externa.
+DATABASE_URL = os.environ.get("USUARIO_DATABASE_URL") or f"sqlite:///{RAIZ / 'usuarios.db'}"
 def _ruta(valor):
     if valor and not Path(valor).is_absolute():
         return str((RAIZ / valor).resolve())

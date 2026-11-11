@@ -49,7 +49,7 @@ class BaseTestCase(unittest.TestCase):
         self._dir = tempfile.TemporaryDirectory()
         self._env = dict(os.environ)
         os.environ["ARTISTAS_DATABASE"] = os.path.join(self._dir.name, "test.db")
-        for var in ("USUARIO_URL", "EVENTOS_URL", "ESPACIOS_URL"):
+        for var in ("USUARIO_URL", "EVENTOS_URL", "ESPACIOS_URL", "ARTISTAS_DATABASE_URL"):
             os.environ.pop(var, None)
         os.environ["ADMIN_TOKEN"] = "admin-token"
         from openapi_server import database
@@ -94,7 +94,7 @@ class ApiTestCase(unittest.TestCase):
         self._dir = tempfile.TemporaryDirectory()
         self._env = dict(os.environ)
         os.environ["ARTISTAS_DATABASE"] = os.path.join(self._dir.name, "test.db")
-        for var in ("USUARIO_URL", "EVENTOS_URL", "ESPACIOS_URL"):
+        for var in ("USUARIO_URL", "EVENTOS_URL", "ESPACIOS_URL", "ARTISTAS_DATABASE_URL"):
             os.environ.pop(var, None)
         os.environ["ADMIN_TOKEN"] = "admin-token"
         from openapi_server import database

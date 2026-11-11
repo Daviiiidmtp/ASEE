@@ -5,16 +5,25 @@ Se lee en cada llamada, no al importar, para que los tests puedan cambiarla.
 import os
 from pathlib import Path
 
+RAIZ = Path(__file__).resolve().parents[1]  # carpeta ARTISTA_MICRO_SERVICE
+
 REMOTE_TIMEOUT = float(os.environ.get("REMOTE_TIMEOUT", "3"))
 
 
+def _ruta(valor):
+    """Las rutas relativas del .env se toman respecto a la carpeta del servicio."""
+    ruta = Path(valor)
+    return ruta if ruta.is_absolute() else (RAIZ / ruta).resolve()
+
+
 def ruta_base_datos():
-    return Path(
-        os.environ.get(
-            "ARTISTAS_DATABASE",
-            Path(__file__).resolve().parents[1] / "artistas.db",
-        )
-    )
+    """Archivo SQLite: ARTISTAS_DATABASE, o artistas.db en la carpeta del servicio."""
+    return _ruta(os.environ.get("ARTISTAS_DATABASE") or RAIZ / "artistas.db")
+
+
+def database_url():
+    """Vacía o sin definir: SQLite (artistas.db). Con valor: base de datos SQL externa."""
+    return os.environ.get("ARTISTAS_DATABASE_URL") or f"sqlite:///{ruta_base_datos()}"
 
 
 def cors_origins():

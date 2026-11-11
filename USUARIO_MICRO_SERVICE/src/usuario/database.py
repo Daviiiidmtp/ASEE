@@ -8,8 +8,12 @@ class Base(DeclarativeBase):
     pass
 
 
-_args = {"check_same_thread": False} if config.DATABASE_URL.startswith("sqlite") else {}
-engine = create_engine(config.DATABASE_URL, connect_args=_args)
+if config.DATABASE_URL.startswith("sqlite"):
+    engine = create_engine(config.DATABASE_URL, connect_args={"check_same_thread": False})
+else:
+    # Base de datos externa (MySQL, MariaDB, PostgreSQL...) definida en USUARIO_DATABASE_URL.
+    # pool_pre_ping comprueba la conexión antes de usarla (MySQL cierra las inactivas).
+    engine = create_engine(config.DATABASE_URL, pool_pre_ping=True, pool_recycle=3600)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

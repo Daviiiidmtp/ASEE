@@ -62,12 +62,34 @@ Con Firebase real, las cuentas deben existir en Firebase con el mismo email.
 
 | Variable | Descripción |
 |---|---|
-| `USUARIO_DATABASE_URL` | Base de datos (por defecto `usuarios.db` en la carpeta del servicio) |
+| `USUARIO_DATABASE_URL` | Base de datos (por defecto SQLite, `usuarios.db` en la carpeta del servicio). Ver [Base de datos externa](#base-de-datos-externa). |
 | `FIREBASE_CREDENTIALS` | Ruta a `firebase-claves.json` (relativa a la carpeta del servicio) |
 | `AUTH_DEV` | `1` para pruebas sin Firebase: el token es el propio email |
 | `ADMIN_EMAILS` | Emails que se registran como administrador |
 | `CORS_ORIGINS` | Orígenes permitidos para el frontend |
 | `ESPACIOS_URL` | URL base del microservicio de Espacios (resumen de proveedores) |
+
+## Base de datos externa
+
+Por defecto se usa SQLite y no hay que configurar nada. Para usar una base de datos
+SQL externa (MySQL, MariaDB o PostgreSQL), basta con cambiar el `.env`:
+
+1. Crear la base de datos vacía (las tablas las crea el servicio al arrancar). En MySQL/MariaDB:
+   `CREATE DATABASE usuarios CHARACTER SET utf8mb4;`
+2. Instalar el driver en el entorno virtual:
+   - MySQL / MariaDB: `pip install PyMySQL`
+   - PostgreSQL: `pip install "psycopg[binary]"`
+3. Poner la URL en el `.env`:
+
+```
+USUARIO_DATABASE_URL=mysql+pymysql://usuario:contraseña@localhost:3306/usuarios?charset=utf8mb4
+USUARIO_DATABASE_URL=postgresql+psycopg://usuario:contraseña@localhost:5432/usuarios
+```
+
+Para MySQL/MariaDB hay que dejar `?charset=utf8mb4` (tildes, eñes y emojis).
+Para volver a SQLite, deja `USUARIO_DATABASE_URL=` vacía. Los datos no se copian de una base
+a otra: `python scripts/poblar_bd.py` carga los datos de prueba en la que esté configurada.
+Los tests siempre usan su propio SQLite.
 
 ## Docker
 

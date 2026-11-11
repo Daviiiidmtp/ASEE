@@ -14,6 +14,6 @@ class ArtistaDB(Base):
     id_artista: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     nombre: Mapped[str] = mapped_column(Text)
     img_url: Mapped[Optional[str]] = mapped_column(Text)
-    # Listas guardadas como texto JSON en la base de datos.
-    redes_sociales: Mapped[List[str]] = mapped_column(JSON, default=list, server_default="[]")
-    genero_musical: Mapped[List[str]] = mapped_column(JSON, default=list, server_default="[]")
+    # Listas guardadas como JSON (sin DEFAULT en la tabla: MySQL no lo admite en columnas JSON).
+    redes_sociales: Mapped[List[str]] = mapped_column(JSON, default=list)
+    genero_musical: Mapped[List[str]] = mapped_column(JSON, default=list)
