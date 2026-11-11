@@ -36,7 +36,8 @@ class AdministradorService:
         self._exigir_admin(sesion)
         resultado = []
         for proveedor in self.repositorio.listar_por_rol("proveedor"):
-            alquileres = await espacios_client.alquileres_de_proveedor(proveedor.email, sesion.token)
+            # Espacios identifica al proveedor por su id de Usuario
+            alquileres = await espacios_client.alquileres_de_proveedor(str(proveedor.id), sesion.token)
             activos = [a for a in alquileres if a.get("estado") not in ESTADOS_CERRADOS]
             espacio = activos[0].get("negocio") if activos else None
             resultado.append({

@@ -48,8 +48,9 @@ Las tablas las crea el servicio al arrancar (`src/main/resources/schema.sql`) si
 no existen. Los tests siempre usan H2 en memoria.
 
 Al arrancar también se cargan datos de ejemplo (`src/main/resources/data.sql`):
-4 espacios en los festivales 1, 2 y 3 de Eventos (Subsonic Belgium, Thailand y
-Brasil), sus servicios y una solicitud de alquiler pendiente del proveedor de
+4 espacios para alquilar y los 5 escenarios del cartel (ids 5 a 9, no se
+alquilan) en los festivales 1, 2 y 3 de Eventos (Subsonic Belgium, Thailand y
+Brasil), los servicios y una solicitud de alquiler pendiente del proveedor de
 prueba `proveedor@subsonic.com`, guardado con su identificador de Usuario (`2`).
 Cada tabla solo se rellena si está vacía, así
 que no se duplica nada al reiniciar. Para empezar sin datos, borra `data.sql`.

@@ -14,6 +14,7 @@ export const obtenerArtistas = () => obtenerJson('/api/artistas');
 
 // Devuelve los artistas con sus canciones en el formato que usa la sección de música:
 // { id, nombre, img, tags, playlist: [{ num, titulo, videoId, url }] }
+// Solo los que tienen canciones: los artistas del cartel sin playlist no salen aquí.
 export const obtenerMusicaFestival = async () => {
   const [artistas, canciones] = await Promise.all([
     obtenerJson('/api/artistas'),
@@ -33,5 +34,5 @@ export const obtenerMusicaFestival = async () => {
         videoId: cancion.videoId,
         url: cancion.url,
       })),
-  }));
+  })).filter((artista) => artista.playlist.length > 0);
 };

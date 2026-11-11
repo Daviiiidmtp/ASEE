@@ -1,0 +1,9 @@
+${AnsiColor.BRIGHT_CYAN}
+ _____ ____  ____   _    ____ ___ ___  ____  
+| ____/ ___||  _ \ / \  / ___|_ _/ _ \/ ___| 
+|  _| \___ \| |_) / _ \| |    | | | | \___ \ 
+| |___ ___) |  __/ ___ \ |___ | | |_| |___) |
+|_____|____/|_| /_/   \_\____|___\___/|____/ 
+                                             
+${AnsiColor.DEFAULT}
+ ${AnsiColor.GREEN}:: Microservicio de Espacios ::${AnsiColor.DEFAULT}   ${AnsiStyle.FAINT}puerto ${server.port}  -  Spring Boot ${spring-boot.version}${AnsiStyle.NORMAL}

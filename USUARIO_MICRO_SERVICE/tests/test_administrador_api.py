@@ -75,7 +75,10 @@ def test_proveedores_sin_espacios(client):
 
 
 def test_proveedores_con_alquileres(client, monkeypatch):
+    pedidos = []
+
     async def falso(id_proveedor, token):
+        pedidos.append(id_proveedor)
         return [{"estado": "confirmado", "negocio": "Burger Stand"}, {"estado": "cancelado"}]
 
     monkeypatch.setattr(espacios_client, "alquileres_de_proveedor", falso)
@@ -84,3 +87,5 @@ def test_proveedores_con_alquileres(client, monkeypatch):
     proveedor = client.get("/api/users/proveedores", headers=ADMIN).json()[0]
     assert proveedor["alquileres_activos"] == 1
     assert proveedor["espacio"] == "Burger Stand"
+    # A Espacios se le pide por el id de Usuario, no por el correo
+    assert pedidos == [proveedor["id"]]

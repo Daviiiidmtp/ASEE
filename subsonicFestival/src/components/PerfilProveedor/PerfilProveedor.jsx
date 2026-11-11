@@ -4,6 +4,8 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../../firebase/firebaseConfig';
 import './PerfilProveedor.css'; 
 import { actualizarPerfilUsuario, desactivarCuentaUsuario, eliminarCuentaUsuario  } from '../../firebase/userRoleService';
+import { obtenerEspacios, obtenerEspacio, solicitarAlquiler as solicitarAlquilerEspacio, obtenerAlquileresProveedor, cancelarAlquiler, ALQUILER_ACTIVO } from '../../services/espacioService';
+import { obtenerFestivales } from '../../services/eventoService';
 
 function FormularioCompletarPerfil({ onSubmit }) {
   const [tipoServicio, setTipoServicio] = useState('');
@@ -71,6 +73,7 @@ export default function PerfilProveedor({ datos }) {
   const [espacioSeleccionado, setEspacioSeleccionado] = useState(null);
   const navigate = useNavigate();
   const [espaciosLibres, setEspaciosLibres] = useState([]);
+  const [festivales, setFestivales] = useState([]);
   const [datosPersonales, setDatosPersonales] = useState({  // Datos para mostrar en el formulario.
     nombre: '',
     apellidos: '',
@@ -81,54 +84,40 @@ export default function PerfilProveedor({ datos }) {
     descripcion_servicio: ''
   });
 
-  const obtenerMensajeErrorBackend = (errorData, fallback = 'Ha ocurrido un error.') => {
-    const detail = errorData?.detail ?? errorData?.mensaje;
-    if (Array.isArray(detail)) {
-      const partes = detail.map((item) => item?.msg || JSON.stringify(item)).filter(Boolean);
-      return partes.length > 0 ? partes.join(' | ') : fallback;
-    }
-    if (detail && typeof detail === 'object') {
-      return detail.msg || JSON.stringify(detail);
-    }
-    if (typeof detail === 'string' && detail.trim()) {
-      return detail;
-    }
-    return fallback;
-  };
-
+  // Espacios (microservicio de Espacios), alquileres del proveedor y festivales (Eventos)
   const cargarDatosAlquiler = async () => {
-    try {
-      const proveedorId = datos?.email || datosPersonales.email || '';
-      const [resEspacios, resAlquileres] = await Promise.all([
-        fetch('http://127.0.0.1:8000/api/espacios/'),
-        proveedorId
-          ? fetch(`http://127.0.0.1:8000/api/espacios/mis-alquileres?proveedor_id=${encodeURIComponent(proveedorId)}`)
-          : Promise.resolve({ ok: false }),
-      ]);
-
-      if (resEspacios.ok) {
-        const datosEspacios = await resEspacios.json();
-        setEspaciosLibres(Array.isArray(datosEspacios) ? datosEspacios : []);
-      }
-
-      if (resAlquileres.ok) {
-        const datosAlquileres = await resAlquileres.json();
-        setMisAlquileres(Array.isArray(datosAlquileres) ? datosAlquileres : []);
-      } else {
-        setMisAlquileres([]);
-      }
-    } catch (err) {
-      console.error('Error al cargar datos de alquiler:', err);
-    }
+    const proveedorId = datos?.id || datosPersonales.id;
+    const [espacios, alquileres, listaFestivales] = await Promise.all([
+      obtenerEspacios().catch((err) => {
+        console.error('Error al cargar los espacios:', err);
+        return [];
+      }),
+      proveedorId
+        ? obtenerAlquileresProveedor(proveedorId).catch((err) => {
+          console.error('Error al cargar tus alquileres:', err);
+          return [];
+        })
+        : Promise.resolve([]),
+      obtenerFestivales().catch(() => []),
+    ]);
+    setEspaciosLibres(Array.isArray(espacios) ? espacios : []);
+    setMisAlquileres(Array.isArray(alquileres) ? alquileres : []);
+    setFestivales(Array.isArray(listaFestivales) ? listaFestivales : []);
   };
+
+  const nombreFestival = (idFestival) =>
+    festivales.find((f) => f.id === idFestival)?.titulo || `Festival ${idFestival}`;
+
+  const alquileresActivos = misAlquileres.filter((a) => ALQUILER_ACTIVO.includes(a.estado));
 
 
   useEffect(() => {
     if (seccionActiva === 'alquiler' || seccionActiva === 'mis-servicios') {
       cargarDatosAlquiler();
     }
-  }, [seccionActiva, datos?.email, datosPersonales.email]);
+  }, [seccionActiva, datos?.id, datosPersonales.id]);
 
+  // Historial: festivales ya terminados en los que el proveedor tuvo un alquiler confirmado o finalizado
   useEffect(() => {
     const cargarHistorial = async () => {
       if (seccionActiva !== 'historial-eventos') return;
@@ -137,26 +126,19 @@ export default function PerfilProveedor({ datos }) {
       setHistorialError('');
 
       try {
-        const user = auth.currentUser;
-        const token = user ? await user.getIdToken() : null;
-
-        if (!token) {
-          throw new Error('No hay token de autenticación disponible');
+        const proveedorId = datos?.id || datosPersonales.id;
+        if (!proveedorId) {
+          throw new Error('No se ha podido identificar al proveedor.');
         }
-
-        const response = await fetch('http://127.0.0.1:8000/api/espacios/historial', {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => null);
-          throw new Error(errorData?.detail || 'Error al cargar el historial de eventos');
-        }
-
-        const data = await response.json();
-        setHistorialEventos(Array.isArray(data) ? data : []);
+        const [alquileres, listaFestivales] = await Promise.all([
+          obtenerAlquileresProveedor(proveedorId),
+          obtenerFestivales(),
+        ]);
+        const idsFestivales = new Set(alquileres
+          .filter((a) => a.estado === 'confirmado' || a.estado === 'finalizado')
+          .map((a) => a.evento_id));
+        const ahora = new Date();
+        setHistorialEventos(listaFestivales.filter((f) => idsFestivales.has(f.id) && new Date(f.fechaFin) < ahora));
       } catch (error) {
         setHistorialError(error.message || 'Error al cargar el historial de eventos');
         setHistorialEventos([]);
@@ -166,7 +148,7 @@ export default function PerfilProveedor({ datos }) {
     };
 
     cargarHistorial();
-  }, [seccionActiva]);
+  }, [seccionActiva, datos?.id, datosPersonales.id]);
 
   const filteredEspacios = useMemo(() => {
     return espaciosLibres
@@ -231,14 +213,7 @@ export default function PerfilProveedor({ datos }) {
     setAlquilerError('');
 
     try {
-      const response = await fetch(`http://127.0.0.1:8000/api/espacios/${encodeURIComponent(espacio.id)}`);
-      if (!response.ok) {
-        setEspacioSeleccionado(espacio);
-        return;
-      }
-
-      const detalle = await response.json();
-      setEspacioSeleccionado(detalle);
+      setEspacioSeleccionado(await obtenerEspacio(espacio.id));
     } catch (error) {
       setEspacioSeleccionado(espacio);
     }
@@ -300,76 +275,58 @@ export default function PerfilProveedor({ datos }) {
     }
   };
 
-  // Función para solicitar el alquiler de un espacio
+  // Función para solicitar el alquiler de un espacio. El alquiler cubre las fechas del festival.
   const solicitarAlquiler = async (espacio) => {
-    const idEspacio = espacio.id; 
+    const idEspacio = espacio.id;
+    const proveedorId = datos?.id || datosPersonales.id;
 
     if (!idEspacio) {
       alert("No se ha podido identificar la parcela seleccionada.");
       return;
     }
+    if (!proveedorId) {
+      alert("No se ha podido identificar al proveedor. Vuelve a iniciar sesión.");
+      return;
+    }
 
-    // Construimos el objeto con TODOS los campos que pide tu DTO en el backend
+    const festival = festivales.find((f) => f.id === espacio.id_festival);
+    if (!festival) {
+      alert("No se ha encontrado el festival de esta parcela en el servicio de eventos.");
+      return;
+    }
+
     const solicitud = {
-      proveedor: datos?.email || datosPersonales.email || "proveedor@sin-email.local",
+      proveedor_id: String(proveedorId),
+      evento_id: espacio.id_festival,
       negocio: datosPersonales.nombre_negocio || `Negocio de ${datos?.nombre || 'Proveedor'}`,
       contacto: datosPersonales.telefono || datosPersonales.email || "Sin contacto",
-      fecha_ini: "2026-07-01T00:00:00",
-      fecha_fin: "2026-07-15T00:00:00",
-      detalles: `Alquiler de ${espacio.tipo} en ${espacio.ubicacion}`,
-      comentarios: "" 
+      fecha_ini: festival.fechaInicio,
+      fecha_fin: festival.fechaFin,
+      comentarios: `Alquiler de ${espacio.tipo} en ${espacio.ubicacion || 'ubicación sin indicar'}`,
     };
 
     try {
-      const respuesta = await fetch(`http://localhost:8000/api/espacios/${idEspacio}/alquilar`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(solicitud)
-      });
-
-      if (respuesta.ok) {
-        const resultado = await respuesta.json();
-        alert("¡Éxito! " + resultado.mensaje);
-        await cargarDatosAlquiler();
-      } else {
-        const errorData = await respuesta.json().catch(() => null);
-        const mensajeError = obtenerMensajeErrorBackend(errorData, 'Datos inválidos');
-        alert('Error del servidor: ' + mensajeError);
-      }
+      await solicitarAlquilerEspacio(idEspacio, solicitud);
+      alert("¡Éxito! Solicitud de alquiler enviada. Queda pendiente de aprobación.");
+      await cargarDatosAlquiler();
     } catch (error) {
       console.error("Error en la petición:", error);
-      alert("No se pudo conectar con el servidor.");
+      alert('Error del servidor: ' + error.message);
     }
   };
 
   const finalizarAlquiler = async (alquiler) => {
-    const confirmado = window.confirm('¿Quieres finalizar este alquiler? La parcela volvera a estar disponible.');
+    const confirmado = window.confirm('¿Quieres cancelar este alquiler? La parcela volverá a estar disponible en esas fechas.');
     if (!confirmado) {
       return;
     }
 
     try {
-      const proveedorId = datos?.email || datosPersonales.email || '';
-      const idAlquiler = Number(alquiler?.id_alquiler);
-      if (!Number.isInteger(idAlquiler)) {
-        await cargarDatosAlquiler();
-        throw new Error('El alquiler aún no estaba sincronizado. Se ha refrescado la lista, inténtalo de nuevo.');
-      }
-
-      const response = await fetch(`http://127.0.0.1:8000/api/espacios/alquileres/${encodeURIComponent(alquiler.id_alquiler)}/finalizar?proveedor_id=${encodeURIComponent(proveedorId)}`, {
-        method: 'POST',
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => null);
-        throw new Error(obtenerMensajeErrorBackend(errorData, 'No se pudo finalizar el alquiler.'));
-      }
-
-      const data = await response.json();
-      alert(data.mensaje || 'Alquiler finalizado correctamente.');
+      await cancelarAlquiler(alquiler.id_alquiler);
+      alert('Alquiler cancelado correctamente.');
       await cargarDatosAlquiler();
     } catch (error) {
-      alert(error.message || 'Error al finalizar el alquiler.');
+      alert(error.message || 'Error al cancelar el alquiler.');
     }
   };
 
@@ -648,20 +605,20 @@ export default function PerfilProveedor({ datos }) {
                 <div className="ticket-info">
                   <span className="ticket-type" style={{ background: '#00aa88' }}>Resumen</span>
                   <h3>Mis alquileres activos</h3>
-                  <p className="ticket-date"><i className="fa-solid fa-store"></i> Alquileres en curso: {misAlquileres.length}</p>
-                  <p className="ticket-location"><i className="fa-solid fa-info-circle"></i> Aquí puedes revisar y finalizar tus alquileres actuales.</p>
+                  <p className="ticket-date"><i className="fa-solid fa-store"></i> Alquileres en curso: {alquileresActivos.length}</p>
+                  <p className="ticket-location"><i className="fa-solid fa-info-circle"></i> Aquí puedes revisar y cancelar tus alquileres actuales.</p>
                 </div>
               </div>
 
-              {misAlquileres.length > 0 ? (
-                misAlquileres.map((alquiler) => (
+              {alquileresActivos.length > 0 ? (
+                alquileresActivos.map((alquiler) => (
                   <div className="ticket-card" key={alquiler.id_alquiler}>
                     <div className="ticket-info">
                       <span className="ticket-type" style={{ background: '#00aa88' }}>{alquiler.estado}</span>
-                      <h3>{alquiler.tipo} - {alquiler.ubicacion}</h3>
-                      <p className="ticket-date"><i className="fa-solid fa-calendar-days"></i> Evento: {alquiler.evento_id}</p>
-                      <p className="ticket-location"><i className="fa-solid fa-ruler-combined"></i> Tamaño: {alquiler.tamaño || 'No especificado'}</p>
-                      <p className="ticket-price" style={{ color: '#00ffcc' }}>{alquiler.precio} €</p>
+                      <h3>{alquiler.negocio || 'Alquiler'} - {nombreFestival(alquiler.evento_id)}</h3>
+                      <p className="ticket-date"><i className="fa-solid fa-calendar-days"></i> {new Date(alquiler.fecha_ini).toLocaleDateString('es-ES')} – {new Date(alquiler.fecha_fin).toLocaleDateString('es-ES')}</p>
+                      <p className="ticket-location"><i className="fa-solid fa-ruler-combined"></i> Dimensiones: {alquiler.resumenEspacio?.dimensiones || 'No especificadas'}</p>
+                      <p className="ticket-price" style={{ color: '#00ffcc' }}>{alquiler.resumenEspacio?.precio} €</p>
                     </div>
                     <div className="ticket-actions">
                       <button
@@ -670,7 +627,7 @@ export default function PerfilProveedor({ datos }) {
                         onClick={() => finalizarAlquiler(alquiler)}
                         style={{ padding: '8px 12px', fontSize: '0.82rem' }}
                       >
-                        Finalizar alquiler
+                        Cancelar alquiler
                       </button>
                     </div>
                   </div>
@@ -830,7 +787,7 @@ export default function PerfilProveedor({ datos }) {
                     >
                       <div className="ticket-info">
                         <span className="ticket-type" style={{ background: '#ff0055' }}>{espacio.tipo}</span>
-                        <h3>{espacio.id_festival}</h3>
+                        <h3>{nombreFestival(espacio.id_festival)}</h3>
                         <p className="ticket-date"><i className="fa-solid fa-location-dot"></i> {espacio.ubicacion || 'Sin ubicación'}</p>
                       </div>
                       <div className="ticket-actions">
@@ -853,12 +810,12 @@ export default function PerfilProveedor({ datos }) {
                   <>
                     <span className="ticket-type" style={{ background: '#00a8ff', color: '#fff' }}>{espacioSeleccionado.tipo}</span>
                     <h3>Detalle del espacio</h3>
-                    <p className="ticket-date"><i className="fa-solid fa-calendar-days"></i> Evento: {espacioSeleccionado.id_festival}</p>
+                    <p className="ticket-date"><i className="fa-solid fa-calendar-days"></i> Evento: {nombreFestival(espacioSeleccionado.id_festival)}</p>
                     <p className="ticket-location"><i className="fa-solid fa-location-dot"></i> Ubicación: {espacioSeleccionado.ubicacion || 'No especificada'}</p>
                     <p className="ticket-location"><i className="fa-solid fa-ruler-combined"></i> Tamaño: {espacioSeleccionado.tamaño || 'No especificado'}</p>
                     <p className="ticket-location"><i className="fa-solid fa-expand"></i> Dimensiones: {espacioSeleccionado.dimensiones || 'No especificadas'}</p>
                     <p className="ticket-location"><i className="fa-solid fa-list-check"></i> Servicios: {Array.isArray(espacioSeleccionado.servicios) && espacioSeleccionado.servicios.length > 0 ? espacioSeleccionado.servicios.join(', ') : 'No especificados'}</p>
-                    <p className="ticket-location"><i className="fa-solid fa-note-sticky"></i> Descripción: {espacioSeleccionado.desc || 'Sin descripción'}</p>
+                    <p className="ticket-location"><i className="fa-solid fa-note-sticky"></i> Descripción: {espacioSeleccionado.descripcion || 'Sin descripción'}</p>
                     <p className="ticket-price detalle-precio"><i className="fa-solid fa-euro-sign"></i> {espacioSeleccionado.precio} €</p>
 
                     <button className="btn-primary" onClick={() => solicitarAlquiler(espacioSeleccionado)}>

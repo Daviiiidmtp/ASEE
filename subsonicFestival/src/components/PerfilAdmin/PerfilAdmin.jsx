@@ -6,6 +6,7 @@ import { obtenerTodosUsuarios, obtenerEstadisticasAdmin, obtenerControlProveedor
 
 import { obtenerFestivales, guardarFestival, eliminarFestival } from '../../services/eventoService';
 import { obtenerArtistas } from '../../services/artistaService';
+import { obtenerEspacios, crearEspacio as crearEspacioServicio, actualizarEspacio as actualizarEspacioServicio, eliminarEspacio as eliminarEspacioServicio } from '../../services/espacioService';
 
 import './PerfilAdmin.css';
 
@@ -29,6 +30,7 @@ export default function PerfilAdmin({ datos }) {
     tipo: '', 
     tamaño: 'Grande', // valor por defecto
     precio: 0,
+    capacidad_maxima: 1,
     ubicacion: '',
     desc: '',
     dimensiones: '',
@@ -51,9 +53,11 @@ export default function PerfilAdmin({ datos }) {
           }));
           setArtistas(await obtenerArtistas().catch(() => []));
 
-          // Cargar Espacios
-          const resEspacios = await fetch('http://localhost:8000/api/espacios/');
-          if (resEspacios.ok) setEspacios(await resEspacios.json());
+          // Cargar Espacios (microservicio de Espacios)
+          setEspacios(await obtenerEspacios().catch((error) => {
+            console.error("Error cargando espacios:", error);
+            return [];
+          }));
 
         } catch (error) {
           console.error("Error cargando datos:", error);
@@ -288,6 +292,7 @@ export default function PerfilAdmin({ datos }) {
       tipo: '',
       tamaño: 'Grande',
       precio: 0,
+      capacidad_maxima: 1,
       ubicacion: '',
       desc: '',
       dimensiones: '',
@@ -298,73 +303,45 @@ export default function PerfilAdmin({ datos }) {
   
   // Función para crear parcelas/espacios libres en un festival
   const crearEspacio = async (nuevoEspacio) => {
-      try {
-        const respuesta = await fetch('http://localhost:8000/api/espacios/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(nuevoEspacio)
-        });
-
-        if (respuesta.ok) {
-          const objetoCreado = await respuesta.json();
-          setEspacios(prev => [...prev, objetoCreado]); // Actualiza la tabla automáticamente
-          alert("¡Parcela creada con éxito!");
-          resetFormularioEspacio();
-        } else {
-          alert("Hubo un error al crear el espacio");
-        }
-      } catch (error) {
-        console.error("Error:", error);
-      }
-    };
+    try {
+      const objetoCreado = await crearEspacioServicio(nuevoEspacio);
+      setEspacios(prev => [...prev, objetoCreado]); // Actualiza la tabla automáticamente
+      alert("¡Parcela creada con éxito!");
+      resetFormularioEspacio();
+    } catch (error) {
+      console.error("Error:", error);
+      alert('Hubo un error al crear el espacio: ' + error.message);
+    }
+  };
 
   const actualizarEspacio = async (idEspacio, espacioActualizado) => {
     try {
-      const respuesta = await fetch(`http://localhost:8000/api/espacios/${encodeURIComponent(idEspacio)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(espacioActualizado)
-      });
-
-      if (respuesta.ok) {
-        const objetoActualizado = await respuesta.json();
-        setEspacios(prev => prev.map((esp) => (esp.id === idEspacio ? objetoActualizado : esp)));
-        alert('¡Parcela actualizada con éxito!');
-        resetFormularioEspacio();
-      } else {
-        const errorData = await respuesta.json().catch(() => ({}));
-        alert(errorData?.detail || 'Hubo un error al actualizar la parcela');
-      }
+      const objetoActualizado = await actualizarEspacioServicio(idEspacio, espacioActualizado);
+      setEspacios(prev => prev.map((esp) => (esp.id === idEspacio ? objetoActualizado : esp)));
+      alert('¡Parcela actualizada con éxito!');
+      resetFormularioEspacio();
     } catch (error) {
       console.error('Error:', error);
-      alert('Error de conexión al actualizar la parcela.');
+      alert('Hubo un error al actualizar la parcela: ' + error.message);
     }
   };
 
   const eliminarEspacio = async (idEspacio) => {
-    const confirmado = window.confirm('¿Seguro que quieres eliminar esta parcela?');
+    const confirmado = window.confirm('¿Seguro que quieres eliminar esta parcela? También se eliminan sus alquileres.');
     if (!confirmado) {
       return;
     }
 
     try {
-      const respuesta = await fetch(`http://localhost:8000/api/espacios/${encodeURIComponent(idEspacio)}`, {
-        method: 'DELETE'
-      });
-
-      if (respuesta.ok) {
-        setEspacios((prev) => prev.filter((esp) => esp.id !== idEspacio));
-        if (espacioEnEdicion?.id === idEspacio) {
-          resetFormularioEspacio();
-        }
-        alert('Parcela eliminada correctamente.');
-      } else {
-        const errorData = await respuesta.json().catch(() => ({}));
-        alert(errorData?.detail || 'No se pudo eliminar la parcela.');
+      await eliminarEspacioServicio(idEspacio);
+      setEspacios((prev) => prev.filter((esp) => esp.id !== idEspacio));
+      if (espacioEnEdicion?.id === idEspacio) {
+        resetFormularioEspacio();
       }
+      alert('Parcela eliminada correctamente.');
     } catch (error) {
       console.error('Error:', error);
-      alert('Error de conexión al eliminar la parcela.');
+      alert('No se pudo eliminar la parcela: ' + error.message);
     }
   };
 
@@ -374,8 +351,9 @@ export default function PerfilAdmin({ datos }) {
       tipo: espacio.tipo || '',
       tamaño: espacio.tamaño || 'Grande',
       precio: Number(espacio.precio) || 0,
+      capacidad_maxima: Number(espacio.capacidad_maxima) || 1,
       ubicacion: espacio.ubicacion || '',
-      desc: espacio.desc || '',
+      desc: espacio.descripcion || '',
       dimensiones: espacio.dimensiones || '',
       servicios: Array.isArray(espacio.servicios) ? espacio.servicios.join(', ') : (espacio.servicios || '')
     });
@@ -396,21 +374,6 @@ export default function PerfilAdmin({ datos }) {
       };
       cargarUsuarios();
     }
-  }, [seccionActiva]);
-
-  useEffect(() => {
-    const cargarTodosLosEspacios = async () => {
-      try {
-        const res = await fetch('http://127.0.0.1:8000/api/espacios/');
-        if (res.ok) {
-          const datos = await res.json();
-          setEspacios(datos);
-        }
-      } catch (err) {
-        console.error("Error cargando espacios:", err);
-      }
-    };
-    cargarTodosLosEspacios();
   }, [seccionActiva]);
 
   return (
@@ -828,7 +791,7 @@ export default function PerfilAdmin({ datos }) {
                   <select 
                     style={{ padding: '12px', background: '#222', color: 'white', border: '1px solid #444', borderRadius: '8px', outline: 'none' }}
                     value={nuevoEspacioData.id_festival}
-                    onChange={(e) => setNuevoEspacioData({...nuevoEspacioData, id_festival: e.target.value})}
+                    onChange={(e) => setNuevoEspacioData({...nuevoEspacioData, id_festival: e.target.value ? Number(e.target.value) : ''})}
                   >
                     <option value="">-- Selecciona Festival --</option>
                     {eventos.map(ev => <option key={ev.id} value={ev.id}>{ev.titulo}</option>)}
@@ -848,6 +811,9 @@ export default function PerfilAdmin({ datos }) {
                     <option value="Food-truck">Food Truck</option>
                     <option value="Merchandising">Merchandising</option>
                     <option value="Alquiler-espacios">Alquiler de espacios</option>
+                    {nuevoEspacioData.tipo && !['Catering', 'Bebidas', 'Food-truck', 'Merchandising', 'Alquiler-espacios'].includes(nuevoEspacioData.tipo) && (
+                      <option value={nuevoEspacioData.tipo}>{nuevoEspacioData.tipo}</option>
+                    )}
                   </select>
                 </div>
 
@@ -872,6 +838,9 @@ export default function PerfilAdmin({ datos }) {
                     <option value="Grande">Grande</option>
                     <option value="Mediano">Mediano</option>
                     <option value="Pequeño">Pequeño</option>
+                    {nuevoEspacioData.tamaño && !['Grande', 'Mediano', 'Pequeño'].includes(nuevoEspacioData.tamaño) && (
+                      <option value={nuevoEspacioData.tamaño}>{nuevoEspacioData.tamaño}</option>
+                    )}
                   </select>
                 </div>
 
@@ -882,6 +851,18 @@ export default function PerfilAdmin({ datos }) {
                     type="number" 
                     value={nuevoEspacioData.precio}
                     onChange={(e) => setNuevoEspacioData({...nuevoEspacioData, precio: Number(e.target.value)})}
+                  />
+                </div>
+
+                <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <label style={{ color: 'var(--apagado)', fontSize: '0.9rem' }}>Capacidad máxima (personas o puestos)</label>
+                  <input 
+                    style={{ padding: '12px', background: '#222', color: 'white', border: '1px solid #444', borderRadius: '8px', width: '100%', boxSizing: 'border-box' }}
+                    type="number" 
+                    min="1"
+                    step="1"
+                    value={nuevoEspacioData.capacidad_maxima}
+                    onChange={(e) => setNuevoEspacioData({...nuevoEspacioData, capacidad_maxima: Number(e.target.value)})}
                   />
                 </div>
 
@@ -927,18 +908,25 @@ export default function PerfilAdmin({ datos }) {
                     alert("Por favor, selecciona un festival.");
                     return;
                   }
+                  if (!nuevoEspacioData.tipo) {
+                    alert("Por favor, selecciona el tipo de servicio.");
+                    return;
+                  }
+                  if (!Number.isInteger(Number(nuevoEspacioData.capacidad_maxima)) || Number(nuevoEspacioData.capacidad_maxima) < 1) {
+                    alert("La capacidad máxima debe ser un número entero mayor que 0.");
+                    return;
+                  }
 
-                  const idEspacio = espacioEnEdicion?.id || `esp-${Date.now()}`;
+                  // El id lo asigna Espacios al crear; al editar va en la URL
                   const dataAEnviar = {
-                    id: idEspacio,
-                    espacio_id: idEspacio,
                     tipo: nuevoEspacioData.tipo,
                     tamaño: nuevoEspacioData.tamaño,
                     ubicacion: nuevoEspacioData.ubicacion,
-                    precio: parseFloat(nuevoEspacioData.precio),
-                    disponibilidad: true,
-                    id_festival: nuevoEspacioData.id_festival,
-                    desc: nuevoEspacioData.desc,
+                    precio: parseFloat(nuevoEspacioData.precio) || 0,
+                    capacidad_maxima: Number(nuevoEspacioData.capacidad_maxima),
+                    disponibilidad: espacioEnEdicion ? espacioEnEdicion.disponibilidad !== false : true,
+                    id_festival: Number(nuevoEspacioData.id_festival),
+                    descripcion: nuevoEspacioData.desc,
                     dimensiones: nuevoEspacioData.dimensiones,
                     servicios: typeof nuevoEspacioData.servicios === 'string' 
                       ? nuevoEspacioData.servicios.split(',').map(s => s.trim()).filter(s => s !== "")
@@ -1027,7 +1015,7 @@ export default function PerfilAdmin({ datos }) {
                             <td>{espacio.dimensiones || '-'}</td>
                             <td>{serviciosFormato}</td>
                             <td>{espacio.precio} €</td>
-                            <td>{espacio.desc || '-'}</td>
+                            <td>{espacio.descripcion || '-'}</td>
                           </tr>
                         );
                       })}

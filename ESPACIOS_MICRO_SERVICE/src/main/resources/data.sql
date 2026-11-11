@@ -6,6 +6,9 @@
 -- Los festivales son los de Eventos: 1 Subsonic Belgium, 2 Subsonic Thailand y 3 Subsonic Brasil.
 
 -- ---------------------------------------------------------------- Espacios
+-- Los 4 primeros son para alquilar. Del 5 al 9 son los escenarios del cartel (no se alquilan):
+-- 5 Main Stage y 6 Trance Stage (Belgium), 7 Ocean Stage y 8 Jungle Stage (Thailand) y
+-- 9 Carnival Stage (Brasil). Los horarios de Artistas apuntan a estos ids.
 INSERT INTO espacios (tipo, tamano, ubicacion, dimensiones, precio, capacidad_maxima, disponibilidad,
                       id_festival, descripcion)
 SELECT tipo, tamano, ubicacion, dimensiones, precio, capacidad_maxima, disponibilidad, id_festival, descripcion
@@ -22,6 +25,21 @@ FROM (
     UNION ALL
     SELECT 4, 'carpa', 'grande', 'Zona chill out', '10x10 m', 900.0, 300, TRUE, 3,
            'Carpa cubierta para actividades y descanso.'
+    UNION ALL
+    SELECT 5, 'escenario', 'grande', 'Main Stage', '40x20 m', 0.0, 20000, FALSE, 1,
+           'Escenario principal de Subsonic Belgium.'
+    UNION ALL
+    SELECT 6, 'escenario', 'mediano', 'Trance Stage', '25x15 m', 0.0, 8000, FALSE, 1,
+           'Escenario de trance de Subsonic Belgium.'
+    UNION ALL
+    SELECT 7, 'escenario', 'grande', 'Ocean Stage', '40x20 m', 0.0, 15000, FALSE, 2,
+           'Escenario frente al mar de Subsonic Thailand.'
+    UNION ALL
+    SELECT 8, 'escenario', 'mediano', 'Jungle Stage', '25x15 m', 0.0, 6000, FALSE, 2,
+           'Escenario en la zona de selva de Subsonic Thailand.'
+    UNION ALL
+    SELECT 9, 'escenario', 'grande', 'Carnival Stage', '40x20 m', 0.0, 18000, FALSE, 3,
+           'Escenario principal de Subsonic Brasil.'
 ) datos
 WHERE NOT EXISTS (SELECT 1 FROM espacios)
 ORDER BY orden;
