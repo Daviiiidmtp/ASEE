@@ -11,6 +11,7 @@ import es.subsonic.eventos.dao.FestivalDAO;
 import es.subsonic.eventos.dao.PaseDAO;
 import es.subsonic.eventos.models.dto.Entrada;
 import es.subsonic.eventos.models.dto.EntradaRequest;
+import es.subsonic.eventos.models.dto.EstadoEntradaRequest;
 import es.subsonic.eventos.models.dto.Mensaje;
 import es.subsonic.eventos.models.entities.EntradaDB;
 import es.subsonic.eventos.models.entities.PaseDB;
@@ -21,6 +22,7 @@ public class EntradaService {
 
     static final String NO_ENCONTRADA = "Entrada no encontrada";
     private static final String ACTIVA = "activa";
+    private static final String CANCELACION_SOLICITADA = "cancelacion_solicitada";
 
     private final EntradaDAO entradas;
     private final FestivalDAO festivales;
@@ -32,8 +34,15 @@ public class EntradaService {
         this.pases = pases;
     }
 
-    public List<Entrada> listar() {
-        return entradas.listar().stream().map(Mappers::entrada).toList();
+    /** Un administrador ve todas las entradas; cualquier otro usuario, solo las suyas. */
+    public List<Entrada> listar(UsuarioActual usuario) {
+        if (usuario.esAdmin()) {
+            return entradas.listar().stream().map(Mappers::entrada).toList();
+        }
+        if (usuario.email() == null) {
+            return List.of();
+        }
+        return entradas.listarPorComprador(usuario.email()).stream().map(Mappers::entrada).toList();
     }
 
     /** Solo el comprador o un administrador. */
@@ -93,6 +102,38 @@ public class EntradaService {
                 peticion.compradorNombre().trim(), peticion.compradorEmail().trim(), actual.codigoQr(),
                 peticion.solicitudCancelacion() != null ? peticion.solicitudCancelacion()
                         : actual.solicitudCancelacion());
+        entradas.actualizar(entrada);
+        return Mappers.entrada(entrada);
+    }
+
+    /**
+     * Cambia el estado de una entrada.
+     * - Un administrador puede poner cualquier estado.
+     * - El comprador solo puede solicitar la cancelación de su entrada activa
+     *   (activa -> cancelacion_solicitada); un administrador decide después.
+     */
+    public Entrada cambiarEstado(String idEntrada, EstadoEntradaRequest peticion, UsuarioActual usuario) {
+        EntradaDB actual = entradas.buscar(idEntrada)
+                .orElseThrow(() -> ErrorServicio.noEncontrado(NO_ENCONTRADA));
+        String estado = peticion.estado();
+        if (!usuario.esAdmin()) {
+            if (!esSuya(usuario, actual.compradorEmail())) {
+                throw ErrorServicio.accesoDenegado("Acceso denegado");
+            }
+            if (!CANCELACION_SOLICITADA.equals(estado)) {
+                throw ErrorServicio.accesoDenegado("Solo puedes solicitar la cancelación de tu entrada");
+            }
+            if (!ACTIVA.equals(actual.estado())) {
+                throw ErrorServicio.peticionInvalida("Solo se puede cancelar una entrada activa (estado actual: "
+                        + actual.estado() + ")");
+            }
+        }
+        // La solicitud de cancelación queda marcada al pedirla y se quita si la entrada vuelve a estar activa
+        boolean solicitud = CANCELACION_SOLICITADA.equals(estado)
+                || (!ACTIVA.equals(estado) && actual.solicitudCancelacion());
+        EntradaDB entrada = new EntradaDB(actual.idEntrada(), actual.idFestival(), actual.evento(), actual.fecha(),
+                actual.lugar(), actual.tipo(), actual.precio(), estado, actual.compradorNombre(),
+                actual.compradorEmail(), actual.codigoQr(), solicitud);
         entradas.actualizar(entrada);
         return Mappers.entrada(entrada);
     }

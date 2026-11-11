@@ -3,6 +3,7 @@ package es.subsonic.eventos;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -110,11 +111,71 @@ class EntradaApiTest extends ApiTest {
     }
 
     @Test
-    void listarSoloAdmin() throws Exception {
-        comprar(ADMIN);
-        mvc.perform(get("/api/entradas").header(AUTH, ADMIN)).andExpect(jsonPath("$.length()").value(1));
-        mvc.perform(get("/api/entradas").header(AUTH, "Bearer otro")).andExpect(mensaje(403));
+    void listarTodasSiEsAdminYSoloLasSuyasSiEsCliente() throws Exception {
+        conUsuario();
+        when(usuarios.usuarioDelToken("otro"))
+                .thenReturn(new UsuarioRemoto("2", "Otro", "X", "otro@subsonic.com", "cliente"));
+        comprar(CLIENTE);
+        mvc.perform(conCuerpo(post("/api/entradas").header(AUTH, ADMIN), entrada("comprador_email", "otro@subsonic.com")))
+                .andExpect(status().isCreated());
+        mvc.perform(get("/api/entradas").header(AUTH, ADMIN)).andExpect(jsonPath("$.length()").value(2));
+        mvc.perform(get("/api/entradas").header(AUTH, CLIENTE))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].comprador_email").value("cliente@subsonic.com"));
         mvc.perform(get("/api/entradas")).andExpect(mensaje(401));
+    }
+
+    @Test
+    void sinUsuarioUnClienteNoVeEntradas() throws Exception {
+        comprar(ADMIN);
+        mvc.perform(get("/api/entradas").header(AUTH, "Bearer otro")).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder cambiarEstado(String id,
+            String token, String estado) throws Exception {
+        var peticion = patch("/api/entradas/" + id);
+        if (token != null) {
+            peticion = peticion.header(AUTH, token);
+        }
+        return conCuerpo(peticion, Map.of("estado", estado));
+    }
+
+    @Test
+    void elCompradorSolicitaLaCancelacion() throws Exception {
+        conUsuario();
+        when(usuarios.usuarioDelToken("otro"))
+                .thenReturn(new UsuarioRemoto("2", "Otro", "X", "otro@subsonic.com", "cliente"));
+        String id = comprar(CLIENTE);
+        mvc.perform(cambiarEstado(id, "Bearer otro", "cancelacion_solicitada")).andExpect(mensaje(403));
+        mvc.perform(cambiarEstado(id, null, "cancelacion_solicitada")).andExpect(mensaje(401));
+        mvc.perform(cambiarEstado("no-existe", CLIENTE, "cancelacion_solicitada")).andExpect(mensaje(404));
+        // El comprador no puede ponerla cancelada directamente: eso lo decide un admin
+        mvc.perform(cambiarEstado(id, CLIENTE, "cancelada")).andExpect(mensaje(403));
+        mvc.perform(cambiarEstado(id, CLIENTE, "rara")).andExpect(mensaje(400));
+        mvc.perform(cambiarEstado(id, CLIENTE, "cancelacion_solicitada"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id_entrada").value(id))
+                .andExpect(jsonPath("$.estado").value("cancelacion_solicitada"))
+                .andExpect(jsonPath("$.solicitud_cancelacion").value(true));
+        // Ya no está activa: no se puede volver a solicitar
+        mvc.perform(cambiarEstado(id, CLIENTE, "cancelacion_solicitada")).andExpect(mensaje(400));
+    }
+
+    @Test
+    void elAdminDecideLaCancelacion() throws Exception {
+        String id = comprar(ADMIN);
+        mvc.perform(cambiarEstado(id, ADMIN, "cancelacion_solicitada")).andExpect(status().isOk());
+        mvc.perform(cambiarEstado(id, ADMIN, "cancelada"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("cancelada"))
+                .andExpect(jsonPath("$.solicitud_cancelacion").value(true));
+        mvc.perform(cambiarEstado(id, ADMIN, "activa"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("activa"))
+                .andExpect(jsonPath("$.solicitud_cancelacion").value(false));
+        mvc.perform(patch("/api/entradas/" + id).header(AUTH, ADMIN).contentType("application/json").content("{}"))
+                .andExpect(mensaje(400));
     }
 
     @Test

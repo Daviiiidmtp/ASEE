@@ -46,6 +46,12 @@ public class EntradaDAOSQL implements EntradaDAO {
     }
 
     @Override
+    public List<EntradaDB> listarPorComprador(String email) {
+        return jdbc.query("SELECT " + COLUMNAS + " FROM entradas WHERE LOWER(comprador_email) = LOWER(?)"
+                + " ORDER BY id_festival, id_entrada", EntradaDAOSQL::fila, email);
+    }
+
+    @Override
     public Optional<EntradaDB> buscar(String idEntrada) {
         return jdbc.query("SELECT " + COLUMNAS + " FROM entradas WHERE id_entrada = ?", EntradaDAOSQL::fila,
                 idEntrada).stream().findFirst();

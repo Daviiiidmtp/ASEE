@@ -9,6 +9,9 @@ const obtenerJson = async (path) => {
   return response.json();
 };
 
+// Lista de artistas tal como la devuelve el microservicio: [{ id_artista, nombre, ... }]
+export const obtenerArtistas = () => obtenerJson('/api/artistas');
+
 // Devuelve los artistas con sus canciones en el formato que usa la sección de música:
 // { id, nombre, img, tags, playlist: [{ num, titulo, videoId, url }] }
 export const obtenerMusicaFestival = async () => {

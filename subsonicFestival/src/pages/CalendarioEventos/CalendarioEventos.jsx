@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { obtenerFestivales } from '../../services/eventoService';
 import './CalendarioEventos.css';
 
 export default function Calendario() {
@@ -7,8 +8,7 @@ export default function Calendario() {
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
-    fetch('http://127.0.0.1:8000/api/festivales/')
-      .then(res => res.json())
+    obtenerFestivales()
       .then(data => {
         setEventosBackend(data);
         setCargando(false);

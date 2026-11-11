@@ -253,11 +253,12 @@ paths:
     get:
       tags:
         - Entrada
-      summary: Listado de todas las entradas. Solo para el rol admin.
+      summary: Listado de entradas. El admin ve todas y el resto solo las suyas.
       description: |
         Las entradas pertenecen a Eventos. Eventos consulta al microservicio
-        de Usuario mediante GET /users para validar la identidad y el rol de
-        administrador antes de devolverlas.
+        de Usuario mediante GET /users para validar la identidad y el rol del
+        solicitante. Un administrador recibe todas las entradas. Cualquier otro
+        usuario recibe solo las compradas con el email de su cuenta.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -281,8 +282,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Mensaje'
         '403':
-          description: Acceso denegado (Requiere permisos de Administrador)
-
+          description: Acceso denegado (cuenta desactivada)
           content:
             application/json:
               schema:
@@ -427,6 +427,11 @@ paths:
         microservicio de Usuario mediante GET /users para validar la identidad
         y el rol de administrador.
 
+        - El festival (id_festival) debe existir (400 si no).
+        - El tipo y el precio no se comprueban contra los pases del festival.
+        - id_entrada y codigo_qr no cambian.
+        - Si no se envía estado o solicitud_cancelacion, se mantienen los actuales.
+
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
         Eventos -> Usuario -> GET /users
@@ -455,7 +460,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Entrada'
         '400':
-          description: Solicitud incorrecta (datos que no cumplen el esquema)
+          description: Solicitud incorrecta (datos que no cumplen el esquema) o el festival no existe
           content:
             application/json:
               schema:
@@ -542,6 +547,80 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Mensaje'
+    patch:
+      tags:
+        - Entrada
+      summary: Cambia el estado de una entrada.
+      description: |
+        Actualiza el estado de una entrada propiedad de Eventos. Antes,
+        consulta al microservicio de Usuario mediante GET /users para validar
+        la identidad y el rol del solicitante.
+
+        - El comprador solo puede solicitar la cancelación de su entrada
+          activa: de activa a cancelacion_solicitada (403 si pide otro estado,
+          400 si la entrada no está activa).
+        - Un administrador puede poner cualquier estado, por ejemplo aceptar
+          la solicitud (cancelada) o rechazarla (activa).
+
+        solicitud_cancelacion pasa a true al solicitar la cancelación y vuelve a
+        false si la entrada vuelve a estar activa.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Eventos -> Usuario -> GET /users
+      operationId: cambiar_estado_entrada
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_entrada
+          in: path
+          required: true
+          schema:
+            type: string
+          description: ID de la entrada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstadoEntradaRequest'
+      responses:
+        '200':
+          description: Estado actualizado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entrada'
+        '400':
+          description: Estado no válido o la entrada no está activa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '401':
+          description: 'No autorizado: falta el token o no es válido'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '403':
+          description: Acceso denegado (no es su entrada, pide un estado que solo puede poner un administrador o la cuenta está desactivada)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '404':
+          description: Entrada no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '500':
+          description: Error interno o microservicio externo no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
   /festivales:
     get:
       tags:
@@ -577,6 +656,12 @@ paths:
         administrador. Si la solicitud incluye horarios, Eventos los registra
         en Artista mediante POST /horarios (con el token del administrador).
         Si Artista rechaza algún horario, el festival no se crea.
+
+        Reglas (400 si no se cumplen):
+
+        - fecha_fin no puede ser anterior a fecha_inicio.
+        - Todos los ids_pases deben existir.
+        - Los horarios no llevan id_horario: lo asigna Artista al crearlos.
 
         Comunicación SÍNCRONA de tipo CONSULTA:
 
@@ -675,6 +760,13 @@ paths:
         sustituye a la escaleta actual en Artista: los que traen id_horario se
         actualizan (PUT), los nuevos se crean (POST) y los que ya no aparecen
         se eliminan (DELETE). Si no se envía horarios, la escaleta no cambia.
+
+        Reglas (400 si no se cumplen):
+
+        - fecha_fin no puede ser anterior a fecha_inicio.
+        - Todos los ids_pases deben existir.
+        - Un horario con id_horario debe pertenecer a este festival.
+        - Artista debe aceptar los horarios enviados.
 
         Comunicación SÍNCRONA de tipo CONSULTA:
 
@@ -1242,6 +1334,16 @@ components:
         solicitud_cancelacion:
           type: boolean
           default: false
+
+    EstadoEntradaRequest:
+      type: object
+      required:
+        - estado
+      properties:
+        estado:
+          type: string
+          enum: [activa, cancelacion_solicitada, cancelada]
+          example: cancelacion_solicitada
 
     # ---------------------------------- Festival
 

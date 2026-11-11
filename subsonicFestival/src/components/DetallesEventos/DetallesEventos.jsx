@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'; // Para leer la URL
 import ModalCheckout from '../ModalCheckout';
 import { auth } from '../../firebase/firebaseConfig';
 import { obtenerPerfilCompleto } from '../../firebase/userRoleService';
+import { obtenerFestival, obtenerPasesFestival, comprarEntrada } from '../../services/eventoService';
 import './DetallesEventos.css';
 
 export default function DetallesEventos() {
@@ -15,7 +16,6 @@ export default function DetallesEventos() {
   const [checkoutData, setCheckoutData] = useState(null);
   const [comprando, setComprando] = useState(false);
   const [pasesDisponibles, setPasesDisponibles] = useState([]);
-  const [serviciosActivos, setServiciosActivos] = useState([]);
   const [artistas_favoritos, setArtistasFavoritos] = useState([]);
 
   useEffect(() => {
@@ -25,34 +25,18 @@ export default function DetallesEventos() {
       setCargando(true);
 
       try {
-        const [festivalResponse, catalogoResponse, proveedoresResponse] = await Promise.all([
-          fetch(`http://127.0.0.1:8000/api/festivales/${id}`),
-          fetch(`http://127.0.0.1:8000/api/entradas/festival/${id}/catalogo`),
-          fetch(`http://127.0.0.1:8000/api/festivales/${id}/proveedores`), 
-        ]);
+        const data = await obtenerFestival(id);
 
-        if (!festivalResponse.ok) {
+        if (!data) {
           setEvento(null);
           return;
         }
 
-        const data = await festivalResponse.json();
-        let pases = [];
-        let proveedores = []; 
-
-        if (catalogoResponse.ok) {
-          const catalogoData = await catalogoResponse.json();
-          pases = Array.isArray(catalogoData?.pases) ? catalogoData.pases : [];
-        }
-
-        if (proveedoresResponse.ok) {
-           proveedores = await proveedoresResponse.json();
-        }
+        const pases = await obtenerPasesFestival(id).catch(() => []);
 
         if (!cancelado) {
           setEvento(data);
           setPasesDisponibles(pases);
-          setServiciosActivos(proveedores);
           
           // Cargar favoritos si hay usuario autenticado
           if (auth.currentUser) {
@@ -64,7 +48,6 @@ export default function DetallesEventos() {
         if (!cancelado) {
           setEvento(null);
           setPasesDisponibles([]);
-          setServiciosActivos([]);
         }
       } finally {
         if (!cancelado) {
@@ -163,43 +146,30 @@ export default function DetallesEventos() {
     setComprando(true);
 
     try {
-      const token = await currentUser.getIdToken();
       const perfil = await obtenerPerfilCompleto();
 
-      const response = await fetch('http://127.0.0.1:8000/api/entradas/comprar', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          id_festival: checkoutData.id_festival,
-          tipo: checkoutData.tipo,
-          comprador_nombre: `${perfil?.nombre || ''} ${perfil?.apellidos || ''}`.trim() || currentUser.displayName || 'Cliente',
-          comprador_email: perfil?.email || currentUser.email,
-        }),
+      const entrada = await comprarEntrada({
+        id_festival: checkoutData.id_festival,
+        evento: checkoutData.evento,
+        fecha: checkoutData.fecha,
+        lugar: checkoutData.lugar,
+        tipo: checkoutData.tipo,
+        precio: Number(checkoutData.precio),
+        comprador_nombre: `${perfil?.nombre || ''} ${perfil?.apellidos || ''}`.trim() || currentUser.displayName || 'Cliente',
+        comprador_email: perfil?.email || currentUser.email,
       });
 
-      if (response.ok) {
-        const entrada = await response.json();
-        alert(`Compra realizada. Entrada vinculada a ${entrada.comprador_email}.`);
-        setCheckoutData(null);
-        return;
-      }
-
-      const errorData = await response.json().catch(() => ({}));
-      const detalle = errorData?.detail || 'No se pudo completar la compra.';
-
-      if (response.status === 401) {
-        alert('Debes iniciar sesión para comprar entradas.');
-      } else if (response.status === 403) {
-        alert(`Acceso denegado. ${detalle}`);
-      } else {
-        alert(`Error al comprar entrada: ${detalle}`);
-      }
+      alert(`Compra realizada. Entrada vinculada a ${entrada.comprador_email}.`);
+      setCheckoutData(null);
     } catch (error) {
       console.error('Error al procesar la compra de entrada:', error);
-      alert('Error de conexión al procesar la compra de la entrada.');
+      if (error.status === 401) {
+        alert('Debes iniciar sesión para comprar entradas.');
+      } else if (error.status === 403) {
+        alert(`Acceso denegado. ${error.message}`);
+      } else {
+        alert(`Error al comprar entrada: ${error.message}`);
+      }
     } finally {
       setComprando(false);
     }

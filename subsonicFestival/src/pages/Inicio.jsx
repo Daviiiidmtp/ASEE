@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { obtenerMusicaFestival } from '../services/artistaService';
+import { obtenerFestivales, buscarFestivales } from '../services/eventoService';
 
 export default function Inicio() {
   // Estado para manejar la búsqueda
@@ -48,8 +49,7 @@ export default function Inicio() {
 
   // Llamada a la API al abrir la página
   useEffect(() => {
-    fetch('http://127.0.0.1:8000/api/festivales/')
-      .then(respuesta => respuesta.json())
+    obtenerFestivales()
       .then(datos => {
         setCatalogoEventos(datos);
         setEventosBackend(datos);
@@ -186,17 +186,16 @@ export default function Inicio() {
     }
 
     try {
-      const params = new URLSearchParams();
-      if (t) params.append('q', t);
-      if (f) params.append('fecha', f);
-      if (u) params.append('ubicacion', u);
-
-      const respuesta = await fetch(`http://127.0.0.1:8000/api/festivales/buscar?${params.toString()}`);
-      if (!respuesta.ok) {
-        throw new Error('No se pudo consultar la base de datos');
+      // El mes elegido se busca como AAAA-MM, con el año del festival de ese mes
+      let fecha = '';
+      if (f) {
+        const mes = MESES_ES.indexOf(f);
+        const festivalDelMes = catalogoEventos.find((ev) => new Date(ev.fechaInicio).getUTCMonth() === mes);
+        const anio = festivalDelMes ? new Date(festivalDelMes.fechaInicio).getUTCFullYear() : new Date().getFullYear();
+        fecha = `${anio}-${String(mes + 1).padStart(2, '0')}`;
       }
 
-      const festivales = await respuesta.json();
+      const festivales = await buscarFestivales({ q: t, fecha, ubicacion: u });
       setEventosBackend(festivales);
 
       if (festivales.length > 0) {

@@ -10,6 +10,9 @@ public interface EntradaDAO {
 
     List<EntradaDB> listar();
 
+    /** Entradas compradas con ese email (sin distinguir mayúsculas). */
+    List<EntradaDB> listarPorComprador(String email);
+
     Optional<EntradaDB> buscar(String idEntrada);
 
     void crear(EntradaDB entrada);

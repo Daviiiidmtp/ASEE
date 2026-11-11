@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.Map;
 
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.client.BufferingClientHttpRequestFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
@@ -26,7 +27,9 @@ abstract class ClienteRemoto {
         fabrica.setReadTimeout(espera);
         this.http = RestClient.builder()
                 .baseUrl(this.urlBase == null ? "http://no-configurado" : this.urlBase)
-                .requestFactory(fabrica)
+                // Con buffer se envía Content-Length en vez de un cuerpo "chunked", que
+                // algunos servidores (Connexion en Artistas) leen como vacío
+                .requestFactory(new BufferingClientHttpRequestFactory(fabrica))
                 .build();
     }
 

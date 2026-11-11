@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import es.subsonic.eventos.models.dto.Entrada;
 import es.subsonic.eventos.models.dto.EntradaRequest;
+import es.subsonic.eventos.models.dto.EstadoEntradaRequest;
 import es.subsonic.eventos.models.dto.Mensaje;
 import es.subsonic.eventos.security.Autenticacion;
 import es.subsonic.eventos.services.EntradaService;
@@ -37,8 +39,7 @@ public class EntradaController {
 
     @GetMapping
     public List<Entrada> obtenerEntradas(@RequestHeader(value = AUTH, required = false) String authorization) {
-        auth.requerirAdmin(authorization);
-        return servicio.listar();
+        return servicio.listar(auth.requerirUsuario(authorization));
     }
 
     @PostMapping
@@ -59,6 +60,12 @@ public class EntradaController {
             @PathVariable("id_entrada") String idEntrada, @Valid @RequestBody EntradaRequest body) {
         auth.requerirAdmin(authorization);
         return servicio.actualizar(idEntrada, body);
+    }
+
+    @PatchMapping("/{id_entrada}")
+    public Entrada cambiarEstadoEntrada(@RequestHeader(value = AUTH, required = false) String authorization,
+            @PathVariable("id_entrada") String idEntrada, @Valid @RequestBody EstadoEntradaRequest body) {
+        return servicio.cambiarEstado(idEntrada, body, auth.requerirUsuario(authorization));
     }
 
     @DeleteMapping("/{id_entrada}")

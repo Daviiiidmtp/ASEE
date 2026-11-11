@@ -4,6 +4,9 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../../firebase/firebaseConfig';
 import { obtenerTodosUsuarios, obtenerEstadisticasAdmin, obtenerControlProveedoresAdmin, actualizarRolUsuario, obtenerVentasPorEventoAdmin } from '../../firebase/userRoleService';
 
+import { obtenerFestivales, guardarFestival, eliminarFestival } from '../../services/eventoService';
+import { obtenerArtistas } from '../../services/artistaService';
+
 import './PerfilAdmin.css';
 
 export default function PerfilAdmin({ datos }) {
@@ -36,13 +39,17 @@ export default function PerfilAdmin({ datos }) {
   const [proveedores, setProveedores] = useState([]);
 
   const [cargando, setCargando] = useState(true);
+  const [artistas, setArtistas] = useState([]);
 
     useEffect(() => {
       const cargarDatos = async () => {
         try {
-          // Cargar Eventos
-          const resEventos = await fetch('http://localhost:8000/api/festivales/');
-          if (resEventos.ok) setEventos(await resEventos.json());
+          // Cargar Eventos (microservicio de Eventos) y artistas (microservicio de Artistas)
+          setEventos(await obtenerFestivales().catch((error) => {
+            console.error("Error cargando festivales:", error);
+            return [];
+          }));
+          setArtistas(await obtenerArtistas().catch(() => []));
 
           // Cargar Espacios
           const resEspacios = await fetch('http://localhost:8000/api/espacios/');
@@ -110,19 +117,17 @@ export default function PerfilAdmin({ datos }) {
       }
     }, [seccionActiva]);
 
-  const [artistas, setArtistas] = useState([]);
-
   const [nuevoEvento, setNuevoEvento] = useState({ 
     titulo: '',
     img: '',
     pais: '',
     ubicacion: '', 
-    fechas: '',
+    fechaInicio: '', // AAAA-MM-DD
+    fechaFin: '',
     desc: '',
     precioDia: '',
     precioFinde: '',
-    servicios: '', 
-    horarios: [] // Lista de escenarios: { stage: '', acts: [] }
+    horarios: [] // Lista de escenarios: { stage: '', acts: [{ artist, id_artista, id_espacio, time, id_horario }] }
   });
 
   // Controla si estamos creando (null) o editando un ID específico
@@ -132,6 +137,9 @@ export default function PerfilAdmin({ datos }) {
   const [tempStage, setTempStage] = useState('');
   const [tempArtista, setTempArtista] = useState('');
   const [tempHora, setTempHora] = useState('');
+  const [tempEspacio, setTempEspacio] = useState('');
+  // Pases que ya tiene el festival que se edita (para no duplicarlos)
+  const [pasesEnEdicion, setPasesEnEdicion] = useState([]);
 
   const [usuarios, setUsuarios] = useState([]);
   const navigate = useNavigate();
@@ -146,18 +154,24 @@ export default function PerfilAdmin({ datos }) {
 
   // Función para cargar los datos en el formulario al pulsar "Editar"
   const handleEditarClic = (evento) => {
+    // La ubicación guarda el país al final: "Dreamville Grounds, Boom, Bélgica"
+    const ubicacionSinPais = evento.pais && (evento.ubicacion || '').endsWith(`, ${evento.pais}`)
+      ? evento.ubicacion.slice(0, -(evento.pais.length + 2))
+      : (evento.ubicacion || '');
+
     setNuevoEvento({
       titulo: evento.titulo || '',
       img: evento.img || '',
       pais: evento.pais || '',
-      ubicacion: evento.ubicacion || '',
-      fechas: evento.fechas || '',
+      ubicacion: ubicacionSinPais,
+      fechaInicio: (evento.fechaInicio || '').slice(0, 10),
+      fechaFin: (evento.fechaFin || '').slice(0, 10),
       desc: evento.desc || '',
-      precioDia: evento.precios?.day || '',
-      precioFinde: evento.precios?.weekend || '',
-      servicios: Array.isArray(evento.servicios) ? evento.servicios.join(', ') : (evento.servicios || ''),
-      horarios: evento.horarios || []
+      precioDia: evento.precios?.day ?? '',
+      precioFinde: evento.precios?.weekend ?? '',
+      horarios: (evento.horarios || []).map((h) => ({ ...h, acts: h.acts.map((a) => ({ ...a })) }))
     });
+    setPasesEnEdicion(evento.pases || []);
     setEventoEnEdicion(evento.id);
     window.scrollTo({ top: 0, behavior: 'smooth' }); // Sube al formulario
   };
@@ -165,9 +179,10 @@ export default function PerfilAdmin({ datos }) {
   // Función para limpiar el formulario y cancelar edición
   const handleCancelarEdicion = () => {
     setNuevoEvento({ 
-      titulo: '', img: '', pais: '', ubicacion: '', fechas: '', desc: '', 
-      precioDia: '', precioFinde: '', servicios: '', horarios: [] 
+      titulo: '', img: '', pais: '', ubicacion: '', fechaInicio: '', fechaFin: '', desc: '', 
+      precioDia: '', precioFinde: '', horarios: [] 
     });
+    setPasesEnEdicion([]);
     setEventoEnEdicion(null);
   };
 
@@ -195,8 +210,9 @@ export default function PerfilAdmin({ datos }) {
 
     // Subimos los datos a campos temporales
     setTempStage(escenario);
-    setTempArtista(acto.artist);
+    setTempArtista(String(acto.id_artista));
     setTempHora(acto.time);
+    setTempEspacio(acto.id_espacio || '');
 
     // Lo quitamos de la lista para que al darle al "+" se actualice
     handleEliminarActo(stageIndex, actIndex);
@@ -211,60 +227,30 @@ export default function PerfilAdmin({ datos }) {
       return;
     }
 
-    // Si editamos, usamos su ID real. Si es nuevo, generamos uno.
-    const festivalId = eventoEnEdicion || `evento-${Date.now()}`;
+    if (nuevoEvento.fechaFin < nuevoEvento.fechaInicio) {
+      alert("Error: La fecha de fin no puede ser anterior a la de inicio.");
+      return;
+    }
 
-    const festivalData = {
-      id: festivalId,
-      titulo: nuevoEvento.titulo,
-      pais: nuevoEvento.pais,
-      ubicacion: nuevoEvento.ubicacion,
-      fechas: nuevoEvento.fechas,
-      desc: nuevoEvento.desc,
-      img: nuevoEvento.img || '/subsonic_belgica.jpg',
-      tagsBusqueda: [nuevoEvento.pais.toLowerCase()],
-      precios: { 
-        day: Number(nuevoEvento.precioDia), 
-        weekend: Number(nuevoEvento.precioFinde) 
-      },
-      // Limpieza de servicios para enviarlos siempre como Array
-      servicios: typeof nuevoEvento.servicios === 'string' 
-        ? nuevoEvento.servicios.split(',').map(s => s.trim()).filter(s => s !== "")
-        : nuevoEvento.servicios,
-      horarios: nuevoEvento.horarios
-    };
+    // El país se guarda al final de la ubicación
+    const ubicacion = nuevoEvento.pais
+      ? `${nuevoEvento.ubicacion}, ${nuevoEvento.pais}`
+      : nuevoEvento.ubicacion;
 
     try {
-      // Si hay un ID en edición usamos PUT, si no POST
-      const url = eventoEnEdicion 
-        ? `http://127.0.0.1:8000/api/festivales/${eventoEnEdicion}` 
-        : 'http://127.0.0.1:8000/api/festivales/';
-      
-      const method = eventoEnEdicion ? 'PUT' : 'POST';
+      await guardarFestival(
+        { ...nuevoEvento, ubicacion, img: nuevoEvento.img || '/subsonic_belgica.jpg' },
+        eventoEnEdicion,
+        pasesEnEdicion
+      );
+      alert(eventoEnEdicion ? "¡FESTIVAL ACTUALIZADO CON ÉXITO!" : "¡FESTIVAL PUBLICADO CON ÉXITO!");
 
-      const response = await fetch(url, {
-        method: method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(festivalData),
-      });
-
-      if (response.ok) {
-        alert(eventoEnEdicion ? "¡FESTIVAL ACTUALIZADO CON ÉXITO!" : "¡FESTIVAL PUBLICADO CON ÉXITO!");
-        
-        // Actualizamos la lista local para no tener que recargar la página
-        if (eventoEnEdicion) {
-          setEventos(eventos.map(ev => ev.id === eventoEnEdicion ? festivalData : ev));
-        } else {
-          setEventos([...eventos, festivalData]);
-        }
-        
-        handleCancelarEdicion(); // Limpia el formulario y resetea estados
-      } else {
-        alert("Error: El servidor no pudo procesar los datos.");
-      }
+      // Recargamos la lista para ver los datos tal como los ha guardado el servidor
+      setEventos(await obtenerFestivales());
+      handleCancelarEdicion(); // Limpia el formulario y resetea estados
     } catch (error) {
-      console.error("Error de conexión:", error);
-      alert("Error: No se pudo conectar con el servidor de Python.");
+      console.error("Error al guardar el festival:", error);
+      alert(`Error: ${error.message}`);
     }
   };
 
@@ -273,19 +259,12 @@ export default function PerfilAdmin({ datos }) {
     // Pedimos confirmación para no borrar por accidente
     if (window.confirm(`¿Estás seguro de que quieres eliminar permanentemente el festival "${titulo}"?`)) {
       try {
-        const response = await fetch(`http://localhost:8000/api/festivales/${id}`, {
-          method: 'DELETE',
-        });
-
-        if (response.ok) {
-          alert("¡Festival eliminado con éxito!");
-          setEventos(eventos.filter(ev => ev.id !== id));
-        } else {
-          alert("Hubo un problema al intentar eliminar el festival en el servidor.");
-        }
+        await eliminarFestival(id);
+        alert("¡Festival eliminado con éxito!");
+        setEventos(eventos.filter(ev => ev.id !== id));
       } catch (error) {
         console.error("Error al eliminar:", error);
-        alert("Error de conexión con el servidor.");
+        alert(`No se pudo eliminar el festival: ${error.message}`);
       }
     }
   };
@@ -591,7 +570,16 @@ export default function PerfilAdmin({ datos }) {
                 <input type="text" placeholder="Ubicación" value={nuevoEvento.ubicacion} onChange={e => setNuevoEvento({...nuevoEvento, ubicacion: e.target.value})} required style={{flex: 1, padding: '10px', borderRadius: '6px', background: '#222', color: '#fff', border: '1px solid #444'}} />
               </div>
 
-              <input type="text" placeholder="Fechas (Ej: 18 – 27 Julio 2026)" value={nuevoEvento.fechas} onChange={e => setNuevoEvento({...nuevoEvento, fechas: e.target.value})} required style={{padding: '10px', borderRadius: '6px', background: '#222', color: '#fff', border: '1px solid #444'}} />
+              <div style={{display: 'flex', gap: '10px'}}>
+                <label style={{flex: 1, display: 'flex', flexDirection: 'column', gap: '5px', color: '#aaa', fontSize: '13px'}}>
+                  Fecha de inicio
+                  <input type="date" value={nuevoEvento.fechaInicio} onChange={e => setNuevoEvento({...nuevoEvento, fechaInicio: e.target.value})} required style={{padding: '10px', borderRadius: '6px', background: '#222', color: '#fff', border: '1px solid #444'}} />
+                </label>
+                <label style={{flex: 1, display: 'flex', flexDirection: 'column', gap: '5px', color: '#aaa', fontSize: '13px'}}>
+                  Fecha de fin
+                  <input type="date" value={nuevoEvento.fechaFin} min={nuevoEvento.fechaInicio || undefined} onChange={e => setNuevoEvento({...nuevoEvento, fechaFin: e.target.value})} required style={{padding: '10px', borderRadius: '6px', background: '#222', color: '#fff', border: '1px solid #444'}} />
+                </label>
+              </div>
               
               <textarea placeholder="Descripción detallada..." value={nuevoEvento.desc} onChange={e => setNuevoEvento({...nuevoEvento, desc: e.target.value})} required style={{minHeight: '80px', padding: '10px', borderRadius: '8px', background: '#222', color: '#fff', border: '1px solid #444'}} />
 
@@ -599,8 +587,6 @@ export default function PerfilAdmin({ datos }) {
                 <input type="number" placeholder="Precio Día (€)" value={nuevoEvento.precioDia} onChange={e => setNuevoEvento({...nuevoEvento, precioDia: e.target.value})} required style={{flex: 1, padding: '10px', borderRadius: '6px', background: '#222', color: '#fff', border: '1px solid #444'}} />
                 <input type="number" placeholder="Precio Abono (€)" value={nuevoEvento.precioFinde} onChange={e => setNuevoEvento({...nuevoEvento, precioFinde: e.target.value})} required style={{flex: 1, padding: '10px', borderRadius: '6px', background: '#222', color: '#fff', border: '1px solid #444'}} />
               </div>
-
-              <input type="text" placeholder="Servicios (Separados por comas)" value={nuevoEvento.servicios} onChange={e => setNuevoEvento({...nuevoEvento, servicios: e.target.value})} style={{padding: '10px', borderRadius: '6px', background: '#222', color: '#fff', border: '1px solid #444'}} />
 
               {/* LÓGICA DE ESCENARIOS Y HORARIOS */}
               {/* LÓGICA DE ESCENARIOS Y HORARIOS */}
@@ -610,19 +596,37 @@ export default function PerfilAdmin({ datos }) {
                 <input type="text" placeholder="Nombre Escenario (ej: Main Stage)" value={tempStage} onChange={e => setTempStage(e.target.value)} style={{width: '100%', marginBottom: '10px', padding: '8px', borderRadius: '4px', background: '#333', color: '#fff', border: '1px solid #555'}} />
                 
                 <div style={{display: 'flex', gap: '5px'}}>
-                  <input type="text" placeholder="Artista" value={tempArtista} onChange={e => setTempArtista(e.target.value)} style={{flex: 2, padding: '8px', borderRadius: '4px', background: '#333', color: '#fff', border: '1px solid #555'}} />
-                  <input type="text" placeholder="Hora" value={tempHora} onChange={e => setTempHora(e.target.value)} style={{flex: 1, padding: '8px', borderRadius: '4px', background: '#333', color: '#fff', border: '1px solid #555'}} />
+                  {/* Los artistas vienen del microservicio de Artistas */}
+                  <select value={tempArtista} onChange={e => setTempArtista(e.target.value)} style={{flex: 2, padding: '8px', borderRadius: '4px', background: '#333', color: '#fff', border: '1px solid #555'}}>
+                    <option value="">{artistas.length ? 'Artista' : 'No hay artistas disponibles'}</option>
+                    {artistas.map(a => <option key={a.id_artista} value={a.id_artista}>{a.nombre}</option>)}
+                  </select>
+                  <input type="time" title="Hora (HH:MM)" value={tempHora} onChange={e => setTempHora(e.target.value)} style={{flex: 1, padding: '8px', borderRadius: '4px', background: '#333', color: '#fff', border: '1px solid #555'}} />
+                  <input type="text" list="lista-espacios" placeholder="ID espacio" value={tempEspacio} onChange={e => setTempEspacio(e.target.value)} style={{flex: 1, padding: '8px', borderRadius: '4px', background: '#333', color: '#fff', border: '1px solid #555'}} />
+                  <datalist id="lista-espacios">
+                    {espacios.map(esp => <option key={esp.id} value={esp.id}>{esp.tipo} - {esp.ubicacion}</option>)}
+                  </datalist>
                   <button type="button" onClick={() => {
-                      if (!tempStage || !tempArtista || !tempHora) return;
+                      if (!tempStage || !tempArtista || !tempHora || !tempEspacio) {
+                        alert("Rellena escenario, artista, hora y espacio.");
+                        return;
+                      }
+                      const artista = artistas.find(a => String(a.id_artista) === String(tempArtista));
+                      const acto = {
+                        artist: artista ? artista.nombre : `Artista ${tempArtista}`,
+                        id_artista: Number(tempArtista),
+                        time: tempHora.slice(0, 5),
+                        id_espacio: tempEspacio.trim(),
+                      };
                       let nuevosHorarios = [...nuevoEvento.horarios];
                       let idx = nuevosHorarios.findIndex(h => h.stage === tempStage);
                       if (idx > -1) {
-                        nuevosHorarios[idx].acts.push({ artist: tempArtista, time: tempHora });
+                        nuevosHorarios[idx].acts.push(acto);
                       } else {
-                        nuevosHorarios.push({ stage: tempStage, acts: [{ artist: tempArtista, time: tempHora }] });
+                        nuevosHorarios.push({ stage: tempStage, acts: [acto] });
                       }
                       setNuevoEvento({...nuevoEvento, horarios: nuevosHorarios});
-                      setTempArtista(''); setTempHora('');
+                      setTempArtista(''); setTempHora(''); setTempEspacio('');
                   }} style={{background: 'var(--color-admin)', color: '#fff', border: 'none', padding: '0 15px', borderRadius: '4px', cursor: 'pointer'}}> + </button>
                 </div>
 
@@ -637,6 +641,9 @@ export default function PerfilAdmin({ datos }) {
                             {a.artist} 
                             <span style={{color: '#aaa', marginLeft: '10px'}}>
                               <i className="fa-regular fa-clock"></i> {a.time}
+                            </span>
+                            <span style={{color: '#aaa', marginLeft: '10px'}}>
+                              <i className="fa-solid fa-location-dot"></i> {a.id_espacio}
                             </span>
                           </span>
                           

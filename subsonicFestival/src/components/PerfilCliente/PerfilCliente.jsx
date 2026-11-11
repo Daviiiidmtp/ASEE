@@ -8,6 +8,7 @@ import { auth } from '../../firebase/firebaseConfig';
 import '../PerfilCliente/PerfilCliente.css'; 
 
 import { obtenerPerfilCompleto, actualizarPerfilUsuario, desactivarCuentaUsuario, eliminarCuentaUsuario } from '../../firebase/userRoleService';
+import { obtenerFestivales, obtenerMisEntradas, obtenerEntrada, solicitarCancelacion } from '../../services/eventoService';
 
 export default function PerfilCliente({ datos }) {
   const [seccionActiva, setSeccionActiva] = useState('inicio');
@@ -59,17 +60,11 @@ export default function PerfilCliente({ datos }) {
       setErrorEntradas('');
 
       try {
-        const [entradasResponse, festivalesResponse] = await Promise.all([
-          fetch(`http://127.0.0.1:8000/api/entradas/mis-entradas?comprador_email=${encodeURIComponent(emailUsuario)}`),
-          fetch('http://127.0.0.1:8000/api/festivales/'),
+        const [data, festivalesData] = await Promise.all([
+          obtenerMisEntradas(),
+          obtenerFestivales().catch(() => []),
         ]);
 
-        if (!entradasResponse.ok) {
-          const data = await entradasResponse.json().catch(() => ({}));
-          throw new Error(data.detail || data.mensaje || 'No se pudieron cargar las entradas.');
-        }
-
-        const data = await entradasResponse.json();
         const entradasFormateadas = Array.isArray(data)
           ? data.map((entrada) => ({
               id: entrada.id_entrada,
@@ -83,12 +78,7 @@ export default function PerfilCliente({ datos }) {
 
         setTodasLasEntradas(entradasFormateadas);
 
-        if (festivalesResponse.ok) {
-          const festivalesData = await festivalesResponse.json();
-          setProximosEventos(Array.isArray(festivalesData) ? festivalesData : []);
-        } else {
-          setProximosEventos([]);
-        }
+        setProximosEventos(Array.isArray(festivalesData) ? festivalesData : []);
       } catch (error) {
         setTodasLasEntradas([]);
         setProximosEventos([]);
@@ -169,22 +159,14 @@ export default function PerfilCliente({ datos }) {
     if (!window.confirm('¿Seguro que quieres cancelar esta entrada?')) return;
 
     try {
-      const response = await fetch(`http://127.0.0.1:8000/api/entradas/${id_entrada}/cancelar?comprador_email=${encodeURIComponent(emailUsuario)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ motivo: 'Cancelación solicitada por el usuario' }),
-      });
-
-      if (!response.ok) throw new Error('Error al cancelar');
-
-      const entradaActualizada = await response.json();
+      const entradaActualizada = await solicitarCancelacion(id_entrada);
 
       setTodasLasEntradas((prev) =>
         prev.map((e) => (e.id === id_entrada ? { ...e, estado: entradaActualizada.estado } : e))
       );
       alert('Solicitud de cancelación enviada correctamente.');
-    } catch {
-      alert('No se pudo cancelar la entrada. Inténtalo de nuevo.');
+    } catch (error) {
+      alert(error.message || 'No se pudo cancelar la entrada. Inténtalo de nuevo.');
     }
   };
 
@@ -197,16 +179,7 @@ export default function PerfilCliente({ datos }) {
     setCargandoQR(true);
 
     try {
-      const response = await fetch(
-        `http://127.0.0.1:8000/api/entradas/${id_entrada}?comprador_email=${encodeURIComponent(emailUsuario)}`
-      );
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.detail || 'No se pudo cargar la entrada.');
-      }
-
-      const data = await response.json();
+      const data = await obtenerEntrada(id_entrada);
       setEntradaQR(data);
     } catch (error) {
       setErrorQR(error.message || 'No se pudo cargar el QR.');
