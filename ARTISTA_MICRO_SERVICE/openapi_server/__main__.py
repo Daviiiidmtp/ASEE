@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
 import os
+from pathlib import Path
 
-import connexion
+from dotenv import load_dotenv
 
-from openapi_server.controllers._helpers import warn_if_auth_not_configured
+# Carga la configuración de ARTISTA_MICRO_SERVICE/.env antes de importar el resto,
+# porque algunos módulos leen las variables al importarse.
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+
+import connexion  # noqa: E402
+
+from openapi_server.controllers._helpers import warn_if_auth_not_configured  # noqa: E402
 
 
 def main():

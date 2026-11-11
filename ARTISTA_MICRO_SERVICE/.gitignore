@@ -68,3 +68,6 @@ target/
 # Base de datos local (se crea sola al arrancar)
 *.db
 *.db-journal
+
+# Configuración local (puede contener tokens)
+.env

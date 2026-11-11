@@ -6,22 +6,56 @@ las operaciones de escritura requieren un token Bearer de administrador.
 
 ## Ejecución
 
-Desde esta carpeta:
+Todos los comandos se ejecutan desde la carpeta `ARTISTA_MICRO_SERVICE`.
+
+### 1. Crear el entorno virtual e instalar dependencias (solo la primera vez)
+
+Windows (PowerShell):
 
 ```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+python -m openapi_server
+```
+
+Linux / macOS:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m openapi_server
+```
+
+### 2. Configurar (solo la primera vez)
+
+Copia la plantilla de configuración y edita los valores que necesites:
+
+```powershell
+copy .env.example .env
+```
+
+### 3. Arrancar el servicio
+
+Con el entorno activado:
+
+```powershell
 python -m openapi_server
 ```
 
 - `http://localhost:8080/api/ui/`
 - `http://localhost:8080/api/openapi.json`
 
-## Configuración (variables de entorno)
+## Configuración (`.env`)
+
+El servicio lee estas variables del archivo `.env` al arrancar (ver `.env.example`).
+Si no existe `.env`, se usan los valores por defecto.
 
 | Variable | Descripción |
 |---|---|
 | `ARTISTAS_DATABASE` | Ruta del fichero SQLite (por defecto `artistas.db`). |
-| `USUARIO_URL` | URL base de Usuario (p. ej. `http://localhost:8000/api`). Si está definida, las escrituras validan el token con `GET /users` y exigen `rol == "admin"`. |
+| `USUARIO_URL` | URL base de Usuario (p. ej. `http://localhost:8081/api`). Si está definida, las escrituras validan el token con `GET /users` y exigen `rol == "admin"`. |
 | `ADMIN_TOKEN` | Token fijo de administrador para desarrollo/tests. |
 | `EVENTOS_URL` | Opcional. Si está definida, al registrar/actualizar un horario se comprueba `GET /festivales/{id}`. |
 | `ESPACIOS_URL` | Opcional. Igual, con `GET /espacios/{id}`. |
@@ -47,10 +81,13 @@ confirma en una transacción.
   inexistente (404).
 - No se permiten dos horarios para el mismo artista, festival y espacio (400).
 - Los datos mal formados devuelven 400 (campos obligatorios, tipos, listas de
-  cadenas, identificadores enteros).
+  cadenas, identificadores enteros mayores que 0, `id_espacio` de texto como
+  `espacio-001`, hora con formato `HH:MM`).
 - Al eliminar un artista se eliminan sus canciones y horarios (`ON DELETE CASCADE`).
 
 ## Tests
+
+Con el entorno activado:
 
 ```powershell
 python -m pip install -r test-requirements.txt
