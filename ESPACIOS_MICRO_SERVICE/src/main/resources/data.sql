@@ -1,0 +1,56 @@
+-- Datos de ejemplo del microservicio de Espacios (espacios, servicios y alquileres).
+-- Spring lo ejecuta en cada arranque, después de schema.sql.
+-- Cada tabla solo se rellena si está vacía, así que no duplica datos ni vuelve
+-- a crear lo que se haya borrado mientras quede algo en la tabla.
+-- Compatible con PostgreSQL y H2 (MODE=PostgreSQL).
+-- Los festivales son los de Eventos: 1 Subsonic Belgium, 2 Subsonic Thailand y 3 Subsonic Brasil.
+
+-- ---------------------------------------------------------------- Espacios
+INSERT INTO espacios (tipo, tamano, ubicacion, dimensiones, precio, capacidad_maxima, disponibilidad,
+                      id_festival, descripcion)
+SELECT tipo, tamano, ubicacion, dimensiones, precio, capacidad_maxima, disponibilidad, id_festival, descripcion
+FROM (
+    SELECT 1 AS orden, 'puesto gastronómico' AS tipo, 'mediano' AS tamano, 'Zona de restauración' AS ubicacion,
+           '3x3 m' AS dimensiones, 350.0 AS precio, 100 AS capacidad_maxima, TRUE AS disponibilidad,
+           1 AS id_festival, 'Puesto de comida junto al escenario principal.' AS descripcion
+    UNION ALL
+    SELECT 2, 'stand comercial', 'grande', 'Entrada principal', '6x4 m', 600.0, 200, TRUE, 1,
+           'Stand para marcas a la entrada del recinto.'
+    UNION ALL
+    SELECT 3, 'puesto gastronómico', 'pequeño', 'Zona de playa', '2x2 m', 250.0, 50, TRUE, 2,
+           'Puesto de bebidas frente al mar.'
+    UNION ALL
+    SELECT 4, 'carpa', 'grande', 'Zona chill out', '10x10 m', 900.0, 300, TRUE, 3,
+           'Carpa cubierta para actividades y descanso.'
+) datos
+WHERE NOT EXISTS (SELECT 1 FROM espacios)
+ORDER BY orden;
+
+-- ---------------------------------------------------------------- Servicios
+-- Se unen con su espacio por festival y ubicación
+INSERT INTO servicios (id_espacio, nombre)
+SELECT e.id, d.nombre
+FROM (
+    SELECT 1 AS orden, 1 AS id_festival, 'Zona de restauración' AS ubicacion, 'agua' AS nombre
+    UNION ALL SELECT 2, 1, 'Zona de restauración', 'electricidad'
+    UNION ALL SELECT 3, 1, 'Entrada principal', 'electricidad'
+    UNION ALL SELECT 4, 1, 'Entrada principal', 'wifi'
+    UNION ALL SELECT 5, 2, 'Zona de playa', 'agua'
+    UNION ALL SELECT 6, 3, 'Zona chill out', 'electricidad'
+    UNION ALL SELECT 7, 3, 'Zona chill out', 'agua'
+    UNION ALL SELECT 8, 3, 'Zona chill out', 'iluminación'
+) d
+JOIN espacios e ON e.id_festival = d.id_festival AND e.ubicacion = d.ubicacion
+WHERE NOT EXISTS (SELECT 1 FROM servicios)
+ORDER BY d.orden;
+
+-- ---------------------------------------------------------------- Alquileres
+-- Una solicitud pendiente del proveedor de prueba (proveedor@subsonic.com) en Subsonic Belgium
+INSERT INTO alquileres (id_espacio, proveedor_id, evento_id, negocio, contacto, fecha_ini, fecha_fin,
+                        comentarios, estado, precio_espacio, dimensiones_espacio)
+SELECT e.id, 'proveedor@subsonic.com', e.id_festival, 'Tacos Subsonic', '+34 600 000 000',
+       TIMESTAMP WITH TIME ZONE '2026-07-17 08:00:00+00', TIMESTAMP WITH TIME ZONE '2026-07-28 20:00:00+00',
+       'Necesitamos dos tomas de corriente.', 'pendiente', e.precio, e.dimensiones
+FROM espacios e
+WHERE e.id_festival = 1 AND e.ubicacion = 'Zona de restauración'
+  AND NOT EXISTS (SELECT 1 FROM alquileres);

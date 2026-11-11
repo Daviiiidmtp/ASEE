@@ -1,0 +1,756 @@
+openapi: 3.0.3
+info:
+  title: Microservicio de Gestión de Espacios
+  description: |
+    API del microservicio de Espacios, propietario de los espacios físicos,
+    sus servicios de instalación y las solicitudes de alquiler. Cuando una
+    operación necesita datos propiedad de otro dominio, Espacios se comunica
+    con el microservicio responsable mediante una llamada síncrona de consulta
+    o comando. Los límites documentados son Usuario (usuarios y proveedores)
+    y Eventos (festivales).
+  version: 1.0.0
+servers:
+  - url: /api
+    description: URI base del microservicio
+tags:
+  - name: Espacios
+    description: Áreas físicas disponibles dentro de los festivales.
+  - name: Alquileres
+    description: Solicitudes y contrataciones de espacios realizadas por proveedores.
+  - name: Servicios
+    description: Prestaciones de instalación asociadas a los espacios.
+paths:
+  /espacios:
+    get:
+      tags: [Espacios]
+      summary: Buscar espacios disponibles
+      description: |
+        Consulta el catálogo público de espacios, propiedad del microservicio de
+        Espacios. Al filtrar por festival, consulta los datos del festival en
+        Eventos.
+
+        Si el festival no existe en Eventos, la lista sale vacía. Los filtros
+        de texto no distinguen mayúsculas y precio_min no puede ser mayor que
+        precio_max (400).
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Eventos -> GET /festivales/{id_festival}
+      operationId: buscar_espacios
+      parameters:
+        - $ref: '#/components/parameters/Tipo'
+        - $ref: '#/components/parameters/Tamano'
+        - $ref: '#/components/parameters/Ubicacion'
+        - $ref: '#/components/parameters/PrecioMin'
+        - $ref: '#/components/parameters/PrecioMax'
+        - name: id_festival
+          in: query
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+          description: Filtrar por festival.
+        - name: disponibilidad
+          in: query
+          schema:
+            type: boolean
+          description: Filtrar por disponibilidad.
+      responses:
+        '200':
+          description: Espacios encontrados.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Espacio'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+    post:
+      tags: [Espacios]
+      summary: Crear un espacio
+      description: |
+        Registra un espacio en el microservicio de Espacios. Antes de crearlo,
+        valida la identidad y los permisos del usuario en Usuario, y comprueba
+        el festival asociado en Eventos. Solo para el rol admin.
+
+        Reglas (400 si no se cumplen):
+
+        - El festival (id_festival) debe existir en Eventos.
+        - Los servicios no pueden estar vacíos y los repetidos se guardan una vez.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
+
+        Espacios -> Eventos -> GET /festivales/{id_festival}
+      operationId: crear_espacio
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EspacioRequest'
+      responses:
+        '201':
+          description: Espacio creado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Espacio'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /espacios/{id_espacio}:
+    parameters:
+      - $ref: '#/components/parameters/IdEspacio'
+    get:
+      tags: [Espacios]
+      summary: Obtener un espacio por su identificador
+      description: |
+        Consulta un espacio propiedad del microservicio de Espacios. La
+        información se obtiene de este dominio y no requiere consultar otros
+        microservicios.
+      operationId: obtener_espacio
+      responses:
+        '200':
+          description: Espacio obtenido correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Espacio'
+        '404':
+          $ref: '#/components/responses/EspacioNoEncontrado'
+
+    put:
+      tags: [Espacios]
+      summary: Actualizar un espacio
+      description: |
+        Actualiza un espacio propiedad de Espacios. Antes de modificarlo,
+        valida la identidad y los permisos del usuario en Usuario, y comprueba
+        el festival asociado en Eventos. Solo para el rol admin.
+
+        Reglas (400 si no se cumplen):
+
+        - El festival (id_festival) debe existir en Eventos.
+        - Si el cuerpo trae id, tiene que ser el mismo que el de la ruta.
+
+        Si no se envían servicios, el espacio mantiene los que tenía.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
+
+        Espacios -> Eventos -> GET /festivales/{id_festival}
+      operationId: actualizar_espacio
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EspacioRequest'
+      responses:
+        '200':
+          description: Espacio actualizado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Espacio'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/EspacioNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+    delete:
+      tags: [Espacios]
+      summary: Eliminar un espacio
+      description: |
+        Elimina un espacio propiedad del microservicio de Espacios. Antes de
+        borrarlo, valida la identidad y los permisos del usuario en Usuario.
+        Solo para el rol admin. Al eliminarlo se eliminan también sus servicios
+        y sus alquileres.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
+      operationId: eliminar_espacio
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Espacio eliminado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/EspacioNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /espacios/{id_espacio}/servicios:
+    parameters:
+      - $ref: '#/components/parameters/IdEspacio'
+    get:
+      tags: [Servicios]
+      summary: Obtener los servicios de un espacio
+      description: |
+        Consulta los servicios asociados a un espacio. Estos datos pertenecen
+        al microservicio de Espacios y no requieren consultar otros
+        microservicios.
+      operationId: obtener_servicios_espacio
+      responses:
+        '200':
+          description: Servicios asociados al espacio.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        '404':
+          $ref: '#/components/responses/EspacioNoEncontrado'
+
+    post:
+      tags: [Servicios]
+      summary: Asociar un servicio a un espacio
+      description: |
+        Asocia un servicio al espacio en el microservicio de Espacios. Antes de
+        modificar los datos, valida la identidad y los permisos del usuario en
+        Usuario. Solo para el rol admin. El cuerpo es el nombre del servicio
+        (por ejemplo "agua") y no puede estar vacío. Si el espacio ya tiene ese
+        servicio, no se repite.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
+      operationId: asociar_servicio_espacio
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: string
+      responses:
+        '201':
+          description: Servicio asociado correctamente.
+          content:
+            application/json:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/EspacioNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /espacios/{id_espacio}/alquileres:
+    parameters:
+      - $ref: '#/components/parameters/IdEspacio'
+    post:
+      tags: [Alquileres]
+      summary: Solicitar el alquiler de un espacio
+      description: |
+        Registra una solicitud de alquiler en Espacios. Antes de crearla,
+        valida la identidad y los datos del proveedor en Usuario, y comprueba
+        el festival asociado en Eventos. La solicitud se crea en estado
+        pendiente.
+
+        Solo un proveedor a su nombre (proveedor_id es su identificador o su
+        correo) o el administrador (403 si no).
+
+        Reglas (400 si no se cumplen):
+
+        - fecha_fin tiene que ser posterior a fecha_ini.
+        - evento_id tiene que ser el festival del espacio y existir en Eventos.
+        - El espacio tiene que estar disponible.
+        - El espacio no puede tener otro alquiler pendiente o confirmado en esas fechas.
+
+        Comunicación SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
+
+        Espacios -> Eventos -> GET /festivales/{id_festival}
+      operationId: solicitar_alquiler
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlquilerRequest'
+      responses:
+        '201':
+          description: Solicitud de alquiler creada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlquilerResponse'
+        '400':
+          description: Datos no válidos, fechas inválidas o espacio no disponible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/EspacioNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+    get:
+      tags: [Alquileres]
+      summary: Consultar los alquileres de un espacio
+      description: |
+        Consulta los alquileres asociados a un espacio, propiedad de Espacios.
+        La operación valida la identidad y los permisos del usuario en Usuario.
+        El administrador ve todos y un proveedor solo los suyos.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
+      operationId: obtener_alquileres_espacio
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Alquileres asociados al espacio.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlquilerResponse'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/EspacioNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /alquileres/{id_alquiler}:
+    parameters:
+      - $ref: '#/components/parameters/IdAlquiler'
+    get:
+      tags: [Alquileres]
+      summary: Obtener una solicitud de alquiler
+      description: |
+        Consulta una solicitud de alquiler propiedad de Espacios. Antes de
+        devolverla, valida la identidad y los permisos del usuario en Usuario.
+        Solo el proveedor del alquiler o el administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
+      operationId: obtener_alquiler
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Alquiler obtenido correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlquilerResponse'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/AlquilerNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+    patch:
+      tags: [Alquileres]
+      summary: Actualizar el estado de un alquiler
+      description: |
+        Actualiza el estado de una solicitud de alquiler propiedad de Espacios.
+        Antes de modificarla, valida la identidad y los permisos del usuario en
+        Usuario. El administrador puede poner cualquier estado. El proveedor del
+        alquiler solo puede cancelarlo, y solo si está pendiente o confirmado
+        (400 si no).
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
+      operationId: actualizar_estado_alquiler
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstadoAlquilerRequest'
+      responses:
+        '200':
+          description: Estado actualizado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlquilerResponse'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/AlquilerNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /proveedores/{id_proveedor}/alquileres:
+    get:
+      tags: [Alquileres]
+      summary: Obtener los alquileres de un proveedor
+      description: |
+        Consulta los alquileres asociados al proveedor en Espacios. Valida la
+        identidad del solicitante y obtiene los datos del proveedor en Usuario.
+        Solo el propio proveedor o el administrador.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Espacios -> Usuario -> GET /users
+      operationId: obtener_alquileres_proveedor
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_proveedor
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identificador o correo del proveedor.
+      responses:
+        '200':
+          description: Alquileres del proveedor.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlquilerResponse'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/AlquilerNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+components:
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token de autenticación del usuario.
+
+  parameters:
+    IdEspacio:
+      name: id_espacio
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+      description: Identificador único del espacio.
+    IdAlquiler:
+      name: id_alquiler
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+      description: Identificador del alquiler.
+    Tipo:
+      name: tipo
+      in: query
+      schema:
+        type: string
+      description: Tipo de espacio.
+    Tamano:
+      name: tamaño
+      in: query
+      schema:
+        type: string
+      description: Tamaño del espacio.
+    Ubicacion:
+      name: ubicacion
+      in: query
+      schema:
+        type: string
+      description: Ubicación del espacio.
+    PrecioMin:
+      name: precio_min
+      in: query
+      schema:
+        type: number
+        format: float
+        minimum: 0
+      description: Precio mínimo.
+    PrecioMax:
+      name: precio_max
+      in: query
+      schema:
+        type: number
+        format: float
+        minimum: 0
+      description: Precio máximo.
+
+  responses:
+    DatosInvalidos:
+      description: Los datos enviados no son válidos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
+    NoAutorizado:
+      description: Se requiere autenticación.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
+    Prohibido:
+      description: El usuario autenticado no tiene permisos para realizar esta operación.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
+    EspacioNoEncontrado:
+      description: Espacio no encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
+    AlquilerNoEncontrado:
+      description: Alquiler no encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
+    ErrorInterno:
+      description: Error interno del servidor.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
+
+  schemas:
+    Mensaje:
+      type: object
+      required:
+        - mensaje
+      properties:
+        mensaje:
+          type: string
+          example: Espacio no encontrado
+
+    Espacio:
+      type: object
+      required:
+        - id
+        - tipo
+        - precio
+        - capacidad_maxima
+        - disponibilidad
+        - id_festival
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+          readOnly: true
+          description: Identificador único del espacio.
+          example: 1
+        tipo:
+          type: string
+          description: Tipo de recinto o área física.
+          example: puesto gastronómico
+        tamaño:
+          type: string
+          description: Tamaño comercial del espacio.
+          example: mediano
+        ubicacion:
+          type: string
+          example: Zona de restauración
+        dimensiones:
+          type: string
+          example: 3x3 m
+        precio:
+          type: number
+          format: float
+          minimum: 0
+          example: 350.0
+        capacidad_maxima:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Capacidad máxima de personas o puestos permitidos.
+          example: 100
+        disponibilidad:
+          type: boolean
+          default: true
+          example: true
+        id_festival:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Festival al que pertenece el espacio (id_festival del microservicio de Eventos).
+          example: 1
+        descripcion:
+          type: string
+          nullable: true
+        servicios:
+          type: array
+          description: Servicios de instalación disponibles en el espacio.
+          items:
+            type: string
+
+    EspacioRequest:
+      allOf:
+        - $ref: '#/components/schemas/Espacio'
+      description: Datos para crear o actualizar un espacio.
+
+    Alquiler:
+      type: object
+      required:
+        - id_alquiler
+        - proveedor_id
+        - evento_id
+        - fecha_ini
+        - fecha_fin
+        - estado
+      properties:
+        id_alquiler:
+          type: integer
+          format: int32
+          readOnly: true
+        proveedor_id:
+          type: string
+          description: Identificador o correo del proveedor.
+        evento_id:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Festival del alquiler (id_festival del microservicio de Eventos).
+        negocio:
+          type: string
+        contacto:
+          type: string
+        fecha_ini:
+          type: string
+          format: date-time
+        fecha_fin:
+          type: string
+          format: date-time
+        comentarios:
+          type: string
+          nullable: true
+        estado:
+          type: string
+          enum: [pendiente, confirmado, cancelado, finalizado]
+          example: pendiente
+
+    ResumenEspacio:
+      type: object
+      required:
+        - precio
+        - dimensiones
+      properties:
+        precio:
+          type: number
+          format: float
+          minimum: 0
+          description: Precio del espacio alquilado.
+        dimensiones:
+          type: string
+          description: Dimensiones del espacio alquilado.
+
+    AlquilerResponse:
+      allOf:
+        - $ref: '#/components/schemas/Alquiler'
+        - type: object
+          required:
+            - resumenEspacio
+          properties:
+            resumenEspacio:
+              $ref: '#/components/schemas/ResumenEspacio'
+
+    AlquilerRequest:
+      type: object
+      required:
+        - proveedor_id
+        - evento_id
+        - fecha_ini
+        - fecha_fin
+      properties:
+        proveedor_id:
+          type: string
+        evento_id:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Festival del alquiler (id_festival del microservicio de Eventos).
+        negocio:
+          type: string
+        contacto:
+          type: string
+        fecha_ini:
+          type: string
+          format: date-time
+        fecha_fin:
+          type: string
+          format: date-time
+        comentarios:
+          type: string
+          nullable: true
+
+    EstadoAlquilerRequest:
+      type: object
+      required:
+        - estado
+      properties:
+        estado:
+          type: string
+          enum: [pendiente, confirmado, cancelado, finalizado]

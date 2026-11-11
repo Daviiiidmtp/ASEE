@@ -29,9 +29,13 @@ paths:
         Espacios. Al filtrar por festival, consulta los datos del festival en
         Eventos.
 
+        Si el festival no existe en Eventos, la lista sale vacía. Los filtros
+        de texto no distinguen mayúsculas y precio_min no puede ser mayor que
+        precio_max (400).
+
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
-        Espacios -> Eventos -> GET /festivales
+        Espacios -> Eventos -> GET /festivales/{id_festival}
       operationId: buscar_espacios
       parameters:
         - $ref: '#/components/parameters/Tipo'
@@ -60,6 +64,10 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Espacio'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
 
     post:
       tags: [Espacios]
@@ -67,7 +75,12 @@ paths:
       description: |
         Registra un espacio en el microservicio de Espacios. Antes de crearlo,
         valida la identidad y los permisos del usuario en Usuario, y comprueba
-        el festival asociado en Eventos.
+        el festival asociado en Eventos. Solo para el rol admin.
+
+        Reglas (400 si no se cumplen):
+
+        - El festival (id_festival) debe existir en Eventos.
+        - Los servicios no pueden estar vacíos y los repetidos se guardan una vez.
 
         Comunicación SÍNCRONA de tipo CONSULTA:
 
@@ -94,6 +107,10 @@ paths:
           $ref: '#/components/responses/DatosInvalidos'
         '401':
           $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
 
   /espacios/{id_espacio}:
     parameters:
@@ -122,7 +139,14 @@ paths:
       description: |
         Actualiza un espacio propiedad de Espacios. Antes de modificarlo,
         valida la identidad y los permisos del usuario en Usuario, y comprueba
-        el festival asociado en Eventos.
+        el festival asociado en Eventos. Solo para el rol admin.
+
+        Reglas (400 si no se cumplen):
+
+        - El festival (id_festival) debe existir en Eventos.
+        - Si el cuerpo trae id, tiene que ser el mismo que el de la ruta.
+
+        Si no se envían servicios, el espacio mantiene los que tenía.
 
         Comunicación SÍNCRONA de tipo CONSULTA:
 
@@ -147,8 +171,14 @@ paths:
                 $ref: '#/components/schemas/Espacio'
         '400':
           $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/EspacioNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
 
     delete:
       tags: [Espacios]
@@ -156,6 +186,8 @@ paths:
       description: |
         Elimina un espacio propiedad del microservicio de Espacios. Antes de
         borrarlo, valida la identidad y los permisos del usuario en Usuario.
+        Solo para el rol admin. Al eliminarlo se eliminan también sus servicios
+        y sus alquileres.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -166,8 +198,18 @@ paths:
       responses:
         '200':
           description: Espacio eliminado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/EspacioNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
 
   /espacios/{id_espacio}/servicios:
     parameters:
@@ -198,7 +240,9 @@ paths:
       description: |
         Asocia un servicio al espacio en el microservicio de Espacios. Antes de
         modificar los datos, valida la identidad y los permisos del usuario en
-        Usuario.
+        Usuario. Solo para el rol admin. El cuerpo es el nombre del servicio
+        (por ejemplo "agua") y no puede estar vacío. Si el espacio ya tiene ese
+        servicio, no se repite.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -219,8 +263,16 @@ paths:
             application/json:
               schema:
                 type: string
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/EspacioNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
 
   /espacios/{id_espacio}/alquileres:
     parameters:
@@ -231,7 +283,18 @@ paths:
       description: |
         Registra una solicitud de alquiler en Espacios. Antes de crearla,
         valida la identidad y los datos del proveedor en Usuario, y comprueba
-        el festival asociado en Eventos.
+        el festival asociado en Eventos. La solicitud se crea en estado
+        pendiente.
+
+        Solo un proveedor a su nombre (proveedor_id es su identificador o su
+        correo) o el administrador (403 si no).
+
+        Reglas (400 si no se cumplen):
+
+        - fecha_fin tiene que ser posterior a fecha_ini.
+        - evento_id tiene que ser el festival del espacio y existir en Eventos.
+        - El espacio tiene que estar disponible.
+        - El espacio no puede tener otro alquiler pendiente o confirmado en esas fechas.
 
         Comunicación SÍNCRONA de tipo CONSULTA:
 
@@ -255,7 +318,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/AlquilerResponse'
         '400':
-          description: Fechas inválidas o espacio no disponible.
+          description: Datos no válidos, fechas inválidas o espacio no disponible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '401':
           $ref: '#/components/responses/NoAutorizado'
         '403':
@@ -271,6 +338,7 @@ paths:
       description: |
         Consulta los alquileres asociados a un espacio, propiedad de Espacios.
         La operación valida la identidad y los permisos del usuario en Usuario.
+        El administrador ve todos y un proveedor solo los suyos.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -305,6 +373,7 @@ paths:
       description: |
         Consulta una solicitud de alquiler propiedad de Espacios. Antes de
         devolverla, valida la identidad y los permisos del usuario en Usuario.
+        Solo el proveedor del alquiler o el administrador.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -334,7 +403,9 @@ paths:
       description: |
         Actualiza el estado de una solicitud de alquiler propiedad de Espacios.
         Antes de modificarla, valida la identidad y los permisos del usuario en
-        Usuario.
+        Usuario. El administrador puede poner cualquier estado. El proveedor del
+        alquiler solo puede cancelarlo, y solo si está pendiente o confirmado
+        (400 si no).
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -373,6 +444,7 @@ paths:
       description: |
         Consulta los alquileres asociados al proveedor en Espacios. Valida la
         identidad del solicitante y obtiene los datos del proveedor en Usuario.
+        Solo el propio proveedor o el administrador.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -469,22 +541,51 @@ components:
   responses:
     DatosInvalidos:
       description: Los datos enviados no son válidos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
     NoAutorizado:
       description: Se requiere autenticación.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
     Prohibido:
       description: El usuario autenticado no tiene permisos para realizar esta operación.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
     EspacioNoEncontrado:
       description: Espacio no encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
     AlquilerNoEncontrado:
       description: Alquiler no encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
     ErrorInterno:
       description: Error interno del servidor.
-    PuertaDeEnlaceIncorrecta:
-      description: Puerta de enlace incorrecta.
-    ServicioNoDisponible:
-      description: Servicio no disponible.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
 
   schemas:
+    Mensaje:
+      type: object
+      required:
+        - mensaje
+      properties:
+        mensaje:
+          type: string
+          example: Espacio no encontrado
+
     Espacio:
       type: object
       required:
