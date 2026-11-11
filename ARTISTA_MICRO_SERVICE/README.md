@@ -59,7 +59,7 @@ Si no existe `.env`, se usan los valores por defecto.
 | `ADMIN_TOKEN` | Token fijo de administrador para desarrollo/tests. |
 | `EVENTOS_URL` | Opcional. Si está definida, al registrar/actualizar un horario se comprueba `GET /festivales/{id}`. |
 | `ESPACIOS_URL` | Opcional. Igual, con `GET /espacios/{id}`. |
-| `HOST` / `PORT` | Dirección y puerto (por defecto `0.0.0.0:8080`). |
+| `HOST` / `PORT` | Dirección y puerto (por defecto `127.0.0.1:8080`). |
 | `REMOTE_TIMEOUT` | Timeout en segundos de las llamadas a otros servicios (3). |
 
 **Aviso:** si no se define ni `USUARIO_URL` ni `ADMIN_TOKEN`, cualquier Bearer

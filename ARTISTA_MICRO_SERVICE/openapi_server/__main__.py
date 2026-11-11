@@ -18,9 +18,10 @@ def main():
     app = crear_app()
 
     warn_if_auth_not_configured()
-    # 0.0.0.0 es necesario dentro de Docker para que el puerto publicado
-    # sea accesible desde fuera del contenedor.
-    app.run(host=os.environ.get('HOST', '0.0.0.0'),
+    # Por defecto solo acepta conexiones desde esta misma máquina (127.0.0.1).
+    # Para aceptarlas desde fuera (otra máquina o un contenedor sin red host),
+    # pon HOST=0.0.0.0 en el .env.
+    app.run(host=os.environ.get('HOST', '127.0.0.1'),
             port=int(os.environ.get('PORT', '8080')))
 
 

@@ -71,3 +71,5 @@ target/
 
 # Configuración local (puede contener tokens)
 .env
+
+artistas.db
