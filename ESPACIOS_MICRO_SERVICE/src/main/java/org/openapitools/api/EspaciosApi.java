@@ -80,7 +80,7 @@ public interface EspaciosApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<Espacio> actualizarEspacio(
-        @Parameter(name = "id_espacio", description = "Identificador único del espacio.", required = true, in = ParameterIn.PATH) @PathVariable("id_espacio") String idEspacio,
+        @Parameter(name = "id_espacio", description = "Identificador único del espacio.", required = true, in = ParameterIn.PATH) @PathVariable("id_espacio") Integer idEspacio,
         @Parameter(name = "EspacioRequest", description = "", required = true) @Valid @RequestBody EspacioRequest espacioRequest
     ) {
         getRequest().ifPresent(request -> {
@@ -129,7 +129,7 @@ public interface EspaciosApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<String> asociarServicioEspacio(
-        @Parameter(name = "id_espacio", description = "Identificador único del espacio.", required = true, in = ParameterIn.PATH) @PathVariable("id_espacio") String idEspacio,
+        @Parameter(name = "id_espacio", description = "Identificador único del espacio.", required = true, in = ParameterIn.PATH) @PathVariable("id_espacio") Integer idEspacio,
         @Parameter(name = "body", description = "", required = true) @Valid @RequestBody String body
     ) {
         return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
@@ -266,7 +266,7 @@ public interface EspaciosApi {
         value = EspaciosApi.PATH_ELIMINAR_ESPACIO
     )
     default ResponseEntity<Void> eliminarEspacio(
-        @Parameter(name = "id_espacio", description = "Identificador único del espacio.", required = true, in = ParameterIn.PATH) @PathVariable("id_espacio") String idEspacio
+        @Parameter(name = "id_espacio", description = "Identificador único del espacio.", required = true, in = ParameterIn.PATH) @PathVariable("id_espacio") Integer idEspacio
     ) {
         return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
 
@@ -309,7 +309,7 @@ public interface EspaciosApi {
         produces = { "application/json" }
     )
     default ResponseEntity<List<AlquilerResponse>> obtenerAlquileresEspacio(
-        @Parameter(name = "id_espacio", description = "Identificador único del espacio.", required = true, in = ParameterIn.PATH) @PathVariable("id_espacio") String idEspacio
+        @Parameter(name = "id_espacio", description = "Identificador único del espacio.", required = true, in = ParameterIn.PATH) @PathVariable("id_espacio") Integer idEspacio
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
@@ -352,7 +352,7 @@ public interface EspaciosApi {
         produces = { "application/json" }
     )
     default ResponseEntity<Espacio> obtenerEspacio(
-        @Parameter(name = "id_espacio", description = "Identificador único del espacio.", required = true, in = ParameterIn.PATH) @PathVariable("id_espacio") String idEspacio
+        @Parameter(name = "id_espacio", description = "Identificador único del espacio.", required = true, in = ParameterIn.PATH) @PathVariable("id_espacio") Integer idEspacio
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
@@ -395,7 +395,7 @@ public interface EspaciosApi {
         produces = { "application/json" }
     )
     default ResponseEntity<List<String>> obtenerServiciosEspacio(
-        @Parameter(name = "id_espacio", description = "Identificador único del espacio.", required = true, in = ParameterIn.PATH) @PathVariable("id_espacio") String idEspacio
+        @Parameter(name = "id_espacio", description = "Identificador único del espacio.", required = true, in = ParameterIn.PATH) @PathVariable("id_espacio") Integer idEspacio
     ) {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
@@ -451,7 +451,7 @@ public interface EspaciosApi {
         consumes = { "application/json" }
     )
     default ResponseEntity<AlquilerResponse> solicitarAlquiler(
-        @Parameter(name = "id_espacio", description = "Identificador único del espacio.", required = true, in = ParameterIn.PATH) @PathVariable("id_espacio") String idEspacio,
+        @Parameter(name = "id_espacio", description = "Identificador único del espacio.", required = true, in = ParameterIn.PATH) @PathVariable("id_espacio") Integer idEspacio,
         @Parameter(name = "AlquilerRequest", description = "", required = true) @Valid @RequestBody AlquilerRequest alquilerRequest
     ) {
         getRequest().ifPresent(request -> {

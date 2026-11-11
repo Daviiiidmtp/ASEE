@@ -19,7 +19,7 @@ public class EspaciosClient extends ClienteRemoto {
 
     /** Lo que Eventos usa de un Espacio. */
     public record EspacioRemoto(
-            @JsonProperty("id") String id,
+            @JsonProperty("id") Integer id,
             @JsonProperty("tipo") String tipo,
             @JsonProperty("ubicacion") String ubicacion,
             @JsonProperty("descripcion") String descripcion,
@@ -51,7 +51,7 @@ public class EspaciosClient extends ClienteRemoto {
     }
 
     /** GET /espacios/{id}/servicios; vacío si el espacio ya no existe (404). */
-    public List<String> serviciosDeEspacio(String idEspacio) {
+    public List<String> serviciosDeEspacio(int idEspacio) {
         try {
             List<String> servicios = http.get().uri("/espacios/{id}/servicios", idEspacio).retrieve()
                     .body(new ParameterizedTypeReference<List<String>>() { });
@@ -67,7 +67,7 @@ public class EspaciosClient extends ClienteRemoto {
     }
 
     /** GET /espacios/{id}/alquileres con el token del solicitante. */
-    public List<AlquilerRemoto> alquileresDeEspacio(String token, String idEspacio) {
+    public List<AlquilerRemoto> alquileresDeEspacio(String token, int idEspacio) {
         try {
             List<AlquilerRemoto> alquileres = http.get().uri("/espacios/{id}/alquileres", idEspacio)
                     .header(HttpHeaders.AUTHORIZATION, bearer(token))

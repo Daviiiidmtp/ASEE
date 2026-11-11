@@ -105,8 +105,8 @@ confirma en una transacción.
   inexistente (404).
 - No se permiten dos horarios para el mismo artista, festival y espacio (400).
 - Los datos mal formados devuelven 400 (campos obligatorios, tipos, listas de
-  cadenas, identificadores enteros mayores que 0, `id_espacio` de texto como
-  `espacio-001`, hora con formato `HH:MM`).
+  cadenas, identificadores enteros mayores que 0, también `id_espacio`, hora con
+  formato `HH:MM`).
 - Al eliminar un artista se eliminan sus canciones y horarios (`ON DELETE CASCADE`).
 
 ## Tests

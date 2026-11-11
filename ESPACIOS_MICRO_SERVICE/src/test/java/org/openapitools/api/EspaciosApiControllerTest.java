@@ -30,29 +30,33 @@ class EspaciosApiControllerTest {
         ProveedoresApiController proveedores = new ProveedoresApiController(null, repository);
 
         EspacioRequest espacioRequest = new EspacioRequest(
-                "espacio-api", "puesto", 80.0f, 10, true, 1);
+                "puesto", 80.0f, 10, true, 1);
         espacioRequest.setDimensiones("2x2 m");
         espacioRequest.setServicios(List.of("agua"));
-        assertEquals(HttpStatus.CREATED, espacios.crearEspacio(espacioRequest).getStatusCode());
-        assertEquals(HttpStatus.OK, espacios.obtenerEspacio("espacio-api").getStatusCode());
+        var creado = espacios.crearEspacio(espacioRequest);
+        assertEquals(HttpStatus.CREATED, creado.getStatusCode());
+        // El id lo genera la base de datos
+        Integer idEspacio = creado.getBody().getId();
+        assertEquals(1, idEspacio);
+        assertEquals(HttpStatus.OK, espacios.obtenerEspacio(idEspacio).getStatusCode());
         assertEquals(List.of("agua"),
-                espacios.obtenerServiciosEspacio("espacio-api").getBody());
+                espacios.obtenerServiciosEspacio(idEspacio).getBody());
         assertEquals(HttpStatus.CREATED,
-                espacios.asociarServicioEspacio("espacio-api", "electricidad").getStatusCode());
+                espacios.asociarServicioEspacio(idEspacio, "electricidad").getStatusCode());
         assertEquals(List.of("agua", "electricidad"),
-                espacios.obtenerServiciosEspacio("espacio-api").getBody());
+                espacios.obtenerServiciosEspacio(idEspacio).getBody());
 
         AlquilerRequest alquilerRequest = new AlquilerRequest(
                 "proveedor-api",
                 1,
                 OffsetDateTime.parse("2026-12-10T10:00:00Z"),
                 OffsetDateTime.parse("2026-12-10T12:00:00Z"));
-        var createResponse = espacios.solicitarAlquiler("espacio-api", alquilerRequest);
+        var createResponse = espacios.solicitarAlquiler(idEspacio, alquilerRequest);
         AlquilerResponse alquiler = createResponse.getBody();
         assertTrue(alquiler != null);
         assertEquals(HttpStatus.CREATED, createResponse.getStatusCode());
         assertEquals(HttpStatus.BAD_REQUEST, espacios.solicitarAlquiler(
-                "espacio-api",
+                idEspacio,
                 new AlquilerRequest(
                         "otro-proveedor",
                         1,
@@ -80,10 +84,10 @@ class EspaciosApiControllerTest {
                 OffsetDateTime.parse("2026-12-10T12:00:00Z"),
                 OffsetDateTime.parse("2026-12-10T10:00:00Z"));
         assertEquals(HttpStatus.BAD_REQUEST,
-                controller.solicitarAlquiler("missing", invalidDates).getStatusCode());
+                controller.solicitarAlquiler(999, invalidDates).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND,
-                controller.obtenerEspacio("missing").getStatusCode());
+                controller.obtenerEspacio(999).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND,
-                controller.obtenerServiciosEspacio("missing").getStatusCode());
+                controller.obtenerServiciosEspacio(999).getStatusCode());
     }
 }

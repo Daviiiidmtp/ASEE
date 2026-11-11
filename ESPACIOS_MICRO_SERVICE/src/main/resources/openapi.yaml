@@ -594,7 +594,9 @@ components:
       name: id_espacio
       required: true
       schema:
-        type: string
+        format: int32
+        minimum: 1
+        type: integer
       style: simple
     IdAlquiler:
       description: Identificador del alquiler.
@@ -675,8 +677,7 @@ components:
   schemas:
     Espacio:
       example:
-        id: espacio-001
-        espacio_id: espacio-001
+        id: 1
         tipo: puesto gastronómico
         tamaño: mediano
         ubicacion: Zona de restauración
@@ -692,12 +693,11 @@ components:
       properties:
         id:
           description: Identificador único del espacio.
-          example: espacio-001
-          type: string
-        espacio_id:
-          example: espacio-001
+          example: 1
+          format: int32
+          minimum: 1
           readOnly: true
-          type: string
+          type: integer
         tipo:
           description: Tipo de recinto o área física.
           example: puesto gastronómico
@@ -755,8 +755,7 @@ components:
       - $ref: "#/components/schemas/Espacio"
       description: Datos para crear o actualizar un espacio.
       example:
-        id: espacio-001
-        espacio_id: espacio-001
+        id: 1
         tipo: puesto gastronómico
         tamaño: mediano
         ubicacion: Zona de restauración

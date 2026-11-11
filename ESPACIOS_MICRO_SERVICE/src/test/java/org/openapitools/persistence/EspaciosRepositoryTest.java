@@ -24,19 +24,20 @@ class EspaciosRepositoryTest {
         Path database = temporaryDirectory.resolve("espacios.db");
         EspaciosRepository repository = new EspaciosRepository(database);
         EspacioRequest espacio = new EspacioRequest(
-                "espacio-1", "puesto", 120.0f, 20, true, 1);
+                "puesto", 120.0f, 20, true, 1);
         espacio.setDimensiones("3x3 m");
         espacio.setServicios(List.of("electricidad", "agua", "electricidad"));
 
-        assertTrue(repository.createEspacio(espacio));
+        Integer id = repository.createEspacio(espacio).orElseThrow();
+        assertEquals(1, id);
         assertEquals(1, repository.findEspacios(
                 "PUESTO", null, null, 100.0f, 150.0f, 1, true).size());
 
         EspaciosRepository reopenedRepository = new EspaciosRepository(database);
         assertEquals(List.of("electricidad", "agua"),
-                reopenedRepository.findServicios("espacio-1").orElseThrow());
+                reopenedRepository.findServicios(id).orElseThrow());
         assertEquals("3x3 m",
-                reopenedRepository.findEspacio("espacio-1").orElseThrow().getDimensiones());
+                reopenedRepository.findEspacio(id).orElseThrow().getDimensiones());
     }
 
     @Test
@@ -44,20 +45,20 @@ class EspaciosRepositoryTest {
         EspaciosRepository repository = new EspaciosRepository(
                 temporaryDirectory.resolve("reservas.db"));
         EspacioRequest espacio = new EspacioRequest(
-                "espacio-2", "escenario", 300.0f, 100, true, 2);
+                "escenario", 300.0f, 100, true, 2);
         espacio.setDimensiones("10x10 m");
-        assertTrue(repository.createEspacio(espacio));
+        Integer id = repository.createEspacio(espacio).orElseThrow();
 
         AlquilerRequest firstRequest = booking(
                 "proveedor-1", "2026-11-01T10:00:00Z", "2026-11-01T12:00:00Z");
-        AlquilerResponse first = repository.createAlquiler("espacio-2", firstRequest)
+        AlquilerResponse first = repository.createAlquiler(id, firstRequest)
                 .orElseThrow();
         assertEquals(AlquilerResponse.EstadoEnum.PENDIENTE, first.getEstado());
         assertEquals(300.0f, first.getResumenEspacio().getPrecio());
 
         AlquilerRequest overlapping = booking(
                 "proveedor-2", "2026-11-01T11:00:00Z", "2026-11-01T13:00:00Z");
-        assertTrue(repository.createAlquiler("espacio-2", overlapping).isEmpty());
+        assertTrue(repository.createAlquiler(id, overlapping).isEmpty());
 
         AlquilerResponse updated = repository.updateEstadoAlquiler(
                 first.getIdAlquiler(), AlquilerResponse.EstadoEnum.CONFIRMADO).orElseThrow();

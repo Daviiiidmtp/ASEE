@@ -419,7 +419,9 @@ components:
       in: path
       required: true
       schema:
-        type: string
+        type: integer
+        format: int32
+        minimum: 1
       description: Identificador único del espacio.
     IdAlquiler:
       name: id_alquiler
@@ -494,13 +496,12 @@ components:
         - id_festival
       properties:
         id:
-          type: string
-          description: Identificador único del espacio.
-          example: espacio-001
-        espacio_id:
-          type: string
+          type: integer
+          format: int32
+          minimum: 1
           readOnly: true
-          example: espacio-001
+          description: Identificador único del espacio.
+          example: 1
         tipo:
           type: string
           description: Tipo de recinto o área física.

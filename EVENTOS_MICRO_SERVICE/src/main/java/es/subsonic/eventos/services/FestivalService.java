@@ -349,7 +349,7 @@ public class FestivalService {
     }
 
     private static HorarioArtistas aArtistas(int idFestival, HorarioFestivalRequest h) {
-        return new HorarioArtistas(idFestival, h.idEspacio().trim(), h.idArtista(), h.stage().trim(), h.hora());
+        return new HorarioArtistas(idFestival, h.idEspacio(), h.idArtista(), h.stage().trim(), h.hora());
     }
 
     private static boolean tiene(String valor) {

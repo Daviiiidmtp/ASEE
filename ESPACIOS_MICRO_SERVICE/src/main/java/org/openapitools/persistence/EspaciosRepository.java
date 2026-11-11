@@ -32,7 +32,7 @@ public class EspaciosRepository {
     private static final String SCHEMA = """
             PRAGMA foreign_keys = ON;
             CREATE TABLE IF NOT EXISTS espacios (
-                id TEXT PRIMARY KEY,
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
                 tipo TEXT NOT NULL,
                 tamano TEXT,
                 ubicacion TEXT,
@@ -45,14 +45,14 @@ public class EspaciosRepository {
             );
             CREATE TABLE IF NOT EXISTS servicios (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                id_espacio TEXT NOT NULL,
+                id_espacio INTEGER NOT NULL,
                 nombre TEXT NOT NULL,
                 FOREIGN KEY (id_espacio) REFERENCES espacios(id) ON DELETE CASCADE,
                 UNIQUE (id_espacio, nombre)
             );
             CREATE TABLE IF NOT EXISTS alquileres (
                 id_alquiler INTEGER PRIMARY KEY AUTOINCREMENT,
-                id_espacio TEXT NOT NULL,
+                id_espacio INTEGER NOT NULL,
                 proveedor_id TEXT NOT NULL,
                 evento_id INTEGER NOT NULL CHECK (evento_id > 0),
                 negocio TEXT,
@@ -141,11 +141,11 @@ public class EspaciosRepository {
         }
     }
 
-    public Optional<Espacio> findEspacio(String id) {
+    public Optional<Espacio> findEspacio(Integer id) {
         try (Connection connection = openConnection();
              PreparedStatement statement = connection.prepareStatement(
                      "SELECT * FROM espacios WHERE id = ?")) {
-            statement.setString(1, id);
+            statement.setInt(1, id);
             try (ResultSet results = statement.executeQuery()) {
                 return results.next()
                         ? Optional.of(mapEspacio(connection, results))
@@ -156,24 +156,26 @@ public class EspaciosRepository {
         }
     }
 
-    public boolean createEspacio(EspacioRequest espacio) {
+    /** Crea el espacio y devuelve el id que le asigna la base de datos (vacío si no se puede crear). */
+    public Optional<Integer> createEspacio(EspacioRequest espacio) {
         try (Connection connection = openConnection()) {
             connection.setAutoCommit(false);
             try (PreparedStatement statement = connection.prepareStatement("""
                     INSERT INTO espacios
-                        (id, tipo, tamano, ubicacion, dimensiones, precio,
+                        (tipo, tamano, ubicacion, dimensiones, precio,
                          capacidad_maxima, disponibilidad, id_festival, descripcion)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """)) {
-                bindEspacio(statement, espacio);
+                bindEspacioFields(statement, espacio, 1);
                 statement.executeUpdate();
-                replaceServicios(connection, espacio.getId(), espacio.getServicios());
+                int id = ultimoIdInsertado(connection);
+                replaceServicios(connection, id, espacio.getServicios());
                 connection.commit();
-                return true;
+                return Optional.of(id);
             } catch (SQLException exception) {
                 connection.rollback();
                 if (isConstraintViolation(exception)) {
-                    return false;
+                    return Optional.empty();
                 }
                 throw exception;
             }
@@ -182,7 +184,7 @@ public class EspaciosRepository {
         }
     }
 
-    public boolean updateEspacio(String id, EspacioRequest espacio) {
+    public boolean updateEspacio(Integer id, EspacioRequest espacio) {
         try (Connection connection = openConnection()) {
             connection.setAutoCommit(false);
             try (PreparedStatement statement = connection.prepareStatement("""
@@ -192,7 +194,7 @@ public class EspaciosRepository {
                     WHERE id = ?
                     """)) {
                 bindEspacioFields(statement, espacio, 1);
-                statement.setString(10, id);
+                statement.setInt(10, id);
                 if (statement.executeUpdate() == 0) {
                     connection.rollback();
                     return false;
@@ -209,25 +211,25 @@ public class EspaciosRepository {
         }
     }
 
-    public boolean deleteEspacio(String id) {
+    public boolean deleteEspacio(Integer id) {
         try (Connection connection = openConnection();
              PreparedStatement statement = connection.prepareStatement(
                      "DELETE FROM espacios WHERE id = ?")) {
-            statement.setString(1, id);
+            statement.setInt(1, id);
             return statement.executeUpdate() > 0;
         } catch (SQLException exception) {
             throw databaseFailure(exception);
         }
     }
 
-    public Optional<String> addServicio(String idEspacio, String servicio) {
+    public Optional<String> addServicio(Integer idEspacio, String servicio) {
         try (Connection connection = openConnection()) {
             if (!exists(connection, "espacios", "id", idEspacio)) {
                 return Optional.empty();
             }
             try (PreparedStatement statement = connection.prepareStatement(
                     "INSERT OR IGNORE INTO servicios (id_espacio, nombre) VALUES (?, ?)")) {
-                statement.setString(1, idEspacio);
+                statement.setInt(1, idEspacio);
                 statement.setString(2, servicio);
                 statement.executeUpdate();
                 return Optional.of(servicio);
@@ -237,14 +239,14 @@ public class EspaciosRepository {
         }
     }
 
-    public Optional<List<String>> findServicios(String idEspacio) {
+    public Optional<List<String>> findServicios(Integer idEspacio) {
         try (Connection connection = openConnection()) {
             if (!exists(connection, "espacios", "id", idEspacio)) {
                 return Optional.empty();
             }
             try (PreparedStatement statement = connection.prepareStatement(
                     "SELECT nombre FROM servicios WHERE id_espacio = ? ORDER BY id")) {
-                statement.setString(1, idEspacio);
+                statement.setInt(1, idEspacio);
                 try (ResultSet results = statement.executeQuery()) {
                     List<String> servicios = new ArrayList<>();
                     while (results.next()) {
@@ -258,7 +260,7 @@ public class EspaciosRepository {
         }
     }
 
-    public Optional<AlquilerResponse> createAlquiler(String idEspacio, AlquilerRequest alquiler) {
+    public Optional<AlquilerResponse> createAlquiler(Integer idEspacio, AlquilerRequest alquiler) {
         try (Connection connection = openConnection()) {
             connection.setAutoCommit(false);
             try {
@@ -277,8 +279,8 @@ public class EspaciosRepository {
                              fecha_ini, fecha_fin, comentarios, estado,
                              precio_espacio, dimensiones_espacio)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?)
-                        """, Statement.RETURN_GENERATED_KEYS)) {
-                    statement.setString(1, idEspacio);
+                        """)) {
+                    statement.setInt(1, idEspacio);
                     statement.setString(2, alquiler.getProveedorId().trim());
                     statement.setInt(3, alquiler.getEventoId());
                     statement.setString(4, alquiler.getNegocio());
@@ -289,12 +291,7 @@ public class EspaciosRepository {
                     statement.setFloat(9, espacio.getPrecio());
                     statement.setString(10, espacio.getDimensiones());
                     statement.executeUpdate();
-                    try (ResultSet keys = statement.getGeneratedKeys()) {
-                        if (!keys.next()) {
-                            throw new SQLException("La base de datos no devolvió el identificador del alquiler");
-                        }
-                        idAlquiler = keys.getInt(1);
-                    }
+                    idAlquiler = ultimoIdInsertado(connection);
                 }
                 connection.commit();
                 return findAlquiler(connection, idAlquiler);
@@ -315,7 +312,7 @@ public class EspaciosRepository {
         }
     }
 
-    public List<AlquilerResponse> findAlquileresPorEspacio(String idEspacio) {
+    public List<AlquilerResponse> findAlquileresPorEspacio(Integer idEspacio) {
         return findAlquileres("id_espacio", idEspacio);
     }
 
@@ -339,11 +336,11 @@ public class EspaciosRepository {
         }
     }
 
-    private List<AlquilerResponse> findAlquileres(String column, String value) {
+    private List<AlquilerResponse> findAlquileres(String column, Object value) {
         try (Connection connection = openConnection();
              PreparedStatement statement = connection.prepareStatement(
                      "SELECT * FROM alquileres WHERE " + column + " = ? ORDER BY id_alquiler")) {
-            statement.setString(1, value);
+            statement.setObject(1, value);
             try (ResultSet results = statement.executeQuery()) {
                 List<AlquilerResponse> alquileres = new ArrayList<>();
                 while (results.next()) {
@@ -370,13 +367,13 @@ public class EspaciosRepository {
     }
 
     private boolean hasOverlappingAlquiler(
-            Connection connection, String idEspacio,
+            Connection connection, Integer idEspacio,
             OffsetDateTime fechaIni, OffsetDateTime fechaFin) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 SELECT fecha_ini, fecha_fin FROM alquileres
                 WHERE id_espacio = ? AND estado IN ('pendiente', 'confirmado')
                 """)) {
-            statement.setString(1, idEspacio);
+            statement.setInt(1, idEspacio);
             try (ResultSet results = statement.executeQuery()) {
                 while (results.next()) {
                     OffsetDateTime existingStart = OffsetDateTime.parse(results.getString("fecha_ini"));
@@ -390,10 +387,10 @@ public class EspaciosRepository {
         }
     }
 
-    private Espacio findEspacio(Connection connection, String id) throws SQLException {
+    private Espacio findEspacio(Connection connection, Integer id) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
                 "SELECT * FROM espacios WHERE id = ?")) {
-            statement.setString(1, id);
+            statement.setInt(1, id);
             try (ResultSet results = statement.executeQuery()) {
                 return results.next() ? mapEspacio(connection, results) : null;
             }
@@ -402,13 +399,12 @@ public class EspaciosRepository {
 
     private Espacio mapEspacio(Connection connection, ResultSet result) throws SQLException {
         Espacio espacio = new Espacio(
-                result.getString("id"),
+                result.getInt("id"),
                 result.getString("tipo"),
                 result.getFloat("precio"),
                 result.getInt("capacidad_maxima"),
                 result.getInt("disponibilidad") != 0,
                 result.getInt("id_festival"));
-        espacio.setEspacioId(espacio.getId());
         espacio.setTamaño(result.getString("tamano"));
         espacio.setUbicacion(result.getString("ubicacion"));
         espacio.setDimensiones(result.getString("dimensiones"));
@@ -436,11 +432,6 @@ public class EspaciosRepository {
         return alquiler;
     }
 
-    private void bindEspacio(PreparedStatement statement, EspacioRequest espacio) throws SQLException {
-        statement.setString(1, espacio.getId());
-        bindEspacioFields(statement, espacio, 2);
-    }
-
     private void bindEspacioFields(
             PreparedStatement statement, EspacioRequest espacio, int firstIndex) throws SQLException {
         statement.setString(firstIndex, espacio.getTipo().trim());
@@ -454,11 +445,11 @@ public class EspaciosRepository {
         statement.setString(firstIndex + 8, nullableValue(espacio.getDescripcion()));
     }
 
-    private void replaceServicios(Connection connection, String id, List<String> servicios)
+    private void replaceServicios(Connection connection, Integer id, List<String> servicios)
             throws SQLException {
         try (PreparedStatement delete = connection.prepareStatement(
                 "DELETE FROM servicios WHERE id_espacio = ?")) {
-            delete.setString(1, id);
+            delete.setInt(1, id);
             delete.executeUpdate();
         }
         if (servicios == null) {
@@ -471,7 +462,7 @@ public class EspaciosRepository {
         try (PreparedStatement insert = connection.prepareStatement(
                 "INSERT INTO servicios (id_espacio, nombre) VALUES (?, ?)")) {
             for (String servicio : uniqueServices) {
-                insert.setString(1, id);
+                insert.setInt(1, id);
                 insert.setString(2, servicio);
                 insert.addBatch();
             }
@@ -479,10 +470,10 @@ public class EspaciosRepository {
         }
     }
 
-    private List<String> findServicios(Connection connection, String id) throws SQLException {
+    private List<String> findServicios(Connection connection, Integer id) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
                 "SELECT nombre FROM servicios WHERE id_espacio = ? ORDER BY id")) {
-            statement.setString(1, id);
+            statement.setInt(1, id);
             try (ResultSet results = statement.executeQuery()) {
                 List<String> servicios = new ArrayList<>();
                 while (results.next()) {
@@ -493,14 +484,28 @@ public class EspaciosRepository {
         }
     }
 
-    private boolean exists(Connection connection, String table, String column, String value)
+    private boolean exists(Connection connection, String table, String column, Object value)
             throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
                 "SELECT 1 FROM " + table + " WHERE " + column + " = ?")) {
-            statement.setString(1, value);
+            statement.setObject(1, value);
             try (ResultSet results = statement.executeQuery()) {
                 return results.next();
             }
+        }
+    }
+
+    /**
+     * Id autoincremental de la última fila insertada con esta conexión. El driver de
+     * SQLite ya no implementa getGeneratedKeys(), así que se pide a SQLite directamente.
+     */
+    private static int ultimoIdInsertado(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement();
+             ResultSet result = statement.executeQuery("SELECT last_insert_rowid()")) {
+            if (!result.next()) {
+                throw new SQLException("La base de datos no devolvió el identificador insertado");
+            }
+            return result.getInt(1);
         }
     }
 

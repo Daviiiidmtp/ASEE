@@ -32,7 +32,7 @@ import es.subsonic.eventos.services.ErrorServicio;
 class FestivalApiTest extends ApiTest {
 
     private static Map<String, Object> horario(int idArtista, String hora) {
-        return Map.of("id_espacio", "espacio-001", "id_artista", idArtista, "stage", "Main Stage", "hora", hora);
+        return Map.of("id_espacio", 1, "id_artista", idArtista, "stage", "Main Stage", "hora", hora);
     }
 
     // ------------------------------------------------------------ CRUD
@@ -171,10 +171,19 @@ class FestivalApiTest extends ApiTest {
     }
 
     @Test
+    void horarioConIdEspacioNoEntero400() throws Exception {
+        for (Object malo : List.of("espacio-001", 0)) {
+            mvc.perform(conCuerpo(post("/api/festivales").header(AUTH, ADMIN), festival("X", "horarios",
+                    List.of(Map.of("id_espacio", malo, "id_artista", 1, "stage", "Main", "hora", "20:00")))))
+                    .andExpect(mensaje(400));
+        }
+    }
+
+    @Test
     void listarIncluyeHorariosDeArtistas() throws Exception {
         int id = crearFestival(festival("X"));
         when(artistas.configurado()).thenReturn(true);
-        when(artistas.horarios()).thenReturn(List.of(new Horario(1, id, "espacio-001", 3, "Main", "19:30")));
+        when(artistas.horarios()).thenReturn(List.of(new Horario(1, id, 1, 3, "Main", "19:30")));
         mvc.perform(get("/api/festivales")).andExpect(jsonPath("$[0].horarios[0].hora").value("19:30"));
     }
 
@@ -194,9 +203,9 @@ class FestivalApiTest extends ApiTest {
         int id = crearFestival(festival("X"));
         when(artistas.configurado()).thenReturn(true);
         when(artistas.horariosDeFestival(id)).thenReturn(List.of(
-                new Horario(1, id, "espacio-001", 3, "Main", "19:30"),
-                new Horario(2, id, "espacio-002", 3, "Second", "22:00"),
-                new Horario(3, id, "espacio-001", 4, "Main", "23:00")));
+                new Horario(1, id, 1, 3, "Main", "19:30"),
+                new Horario(2, id, 2, 3, "Second", "22:00"),
+                new Horario(3, id, 1, 4, "Main", "23:00")));
         when(artistas.artista(3)).thenReturn(Optional.of(new ArtistaResumeResponse(3, "Tiësto")));
         when(artistas.artista(4)).thenReturn(Optional.empty());
         mvc.perform(get("/api/festivales/" + id + "/horarios")).andExpect(jsonPath("$.horarios.length()").value(3));
@@ -211,10 +220,10 @@ class FestivalApiTest extends ApiTest {
         int id = crearFestival(festival("X"));
         when(artistas.configurado()).thenReturn(true);
         when(artistas.horariosDeFestival(id)).thenReturn(List.of(
-                new Horario(1, id, "espacio-001", 3, "Main", "19:30"),
-                new Horario(2, id, "espacio-001", 4, "Main", "21:00")));
-        when(artistas.actualizarHorario(any(), eq(1), any())).thenReturn(new Horario(1, id, "espacio-001", 3, "Main", "20:00"));
-        when(artistas.crearHorario(any(), any())).thenReturn(new Horario(9, id, "espacio-001", 5, "Main", "23:00"));
+                new Horario(1, id, 1, 3, "Main", "19:30"),
+                new Horario(2, id, 1, 4, "Main", "21:00")));
+        when(artistas.actualizarHorario(any(), eq(1), any())).thenReturn(new Horario(1, id, 1, 3, "Main", "20:00"));
+        when(artistas.crearHorario(any(), any())).thenReturn(new Horario(9, id, 1, 5, "Main", "23:00"));
         Map<String, Object> conservado = new java.util.HashMap<>(horario(3, "20:00"));
         conservado.put("id_horario", 1);
         mvc.perform(conCuerpo(put("/api/festivales/" + id).header(AUTH, ADMIN),
@@ -240,7 +249,7 @@ class FestivalApiTest extends ApiTest {
     void eliminarBorraLaEscaletaEnArtistas() throws Exception {
         int id = crearFestival(festival("X"));
         when(artistas.configurado()).thenReturn(true);
-        when(artistas.horariosDeFestival(id)).thenReturn(List.of(new Horario(5, id, "espacio-001", 3, "Main", "19:30")));
+        when(artistas.horariosDeFestival(id)).thenReturn(List.of(new Horario(5, id, 1, 3, "Main", "19:30")));
         mvc.perform(delete("/api/festivales/" + id).header(AUTH, ADMIN)).andExpect(mensaje(200));
         verify(artistas).eliminarHorario("admin-token", 5);
     }
@@ -252,10 +261,10 @@ class FestivalApiTest extends ApiTest {
         int id = crearFestival(festival("X"));
         when(espacios.configurado()).thenReturn(true);
         when(espacios.espaciosDeFestival(id)).thenReturn(List.of(
-                new EspacioRemoto("espacio-001", "puesto", "Zona A", null, id),
-                new EspacioRemoto("espacio-002", "puesto", "Zona B", null, id)));
-        when(espacios.serviciosDeEspacio("espacio-001")).thenReturn(List.of("agua", "luz"));
-        when(espacios.serviciosDeEspacio("espacio-002")).thenReturn(List.of("luz", "wifi"));
+                new EspacioRemoto(1, "puesto", "Zona A", null, id),
+                new EspacioRemoto(2, "puesto", "Zona B", null, id)));
+        when(espacios.serviciosDeEspacio(1)).thenReturn(List.of("agua", "luz"));
+        when(espacios.serviciosDeEspacio(2)).thenReturn(List.of("luz", "wifi"));
         mvc.perform(get("/api/festivales/" + id + "/servicios"))
                 .andExpect(jsonPath("$.servicios.length()").value(3))
                 .andExpect(jsonPath("$.servicios[2]").value("wifi"));
@@ -268,8 +277,8 @@ class FestivalApiTest extends ApiTest {
         int id = crearFestival(festival("X"));
         when(espacios.configurado()).thenReturn(true);
         when(usuarios.configurado()).thenReturn(false);
-        when(espacios.espaciosDeFestival(id)).thenReturn(List.of(new EspacioRemoto("espacio-001", "food-truck", "Zona A", null, id)));
-        when(espacios.alquileresDeEspacio("admin-token", "espacio-001")).thenReturn(List.of(
+        when(espacios.espaciosDeFestival(id)).thenReturn(List.of(new EspacioRemoto(1, "food-truck", "Zona A", null, id)));
+        when(espacios.alquileresDeEspacio("admin-token", 1)).thenReturn(List.of(
                 new AlquilerRemoto("ana@subsonic.com", id, "Hamburguesas Ana", "Ana", "confirmado"),
                 new AlquilerRemoto("otro@subsonic.com", id, "Tacos", "Luis", "pendiente")));
         mvc.perform(get("/api/festivales/" + id + "/proveedores").header(AUTH, ADMIN))
@@ -288,8 +297,8 @@ class FestivalApiTest extends ApiTest {
         when(espacios.configurado()).thenReturn(true);
         when(usuarios.configurado()).thenReturn(true);
         when(usuarios.proveedores("admin-token")).thenReturn(List.of(new ProveedorRemoto("2", "Ana Martínez", "ana@subsonic.com")));
-        when(espacios.espaciosDeFestival(id)).thenReturn(List.of(new EspacioRemoto("espacio-001", "food-truck", "Zona A", null, id)));
-        when(espacios.alquileresDeEspacio("admin-token", "espacio-001"))
+        when(espacios.espaciosDeFestival(id)).thenReturn(List.of(new EspacioRemoto(1, "food-truck", "Zona A", null, id)));
+        when(espacios.alquileresDeEspacio("admin-token", 1))
                 .thenReturn(List.of(new AlquilerRemoto("ana@subsonic.com", id, "Hamburguesas", "Ana", "confirmado")));
         mvc.perform(get("/api/festivales/" + id + "/proveedores").header(AUTH, ADMIN))
                 .andExpect(jsonPath("$[0].proveedor_nombre").value("Ana Martínez"));

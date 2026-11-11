@@ -12,8 +12,7 @@ class HorarioDB(Base):
 
     id_horario: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     id_festival: Mapped[int] = mapped_column(index=True)  # pertenece a Eventos
-    # String con longitud: forma parte del UNIQUE y MySQL no admite índices sobre TEXT.
-    id_espacio: Mapped[str] = mapped_column(String(100))  # pertenece a Espacios
+    id_espacio: Mapped[int] = mapped_column()  # pertenece a Espacios
     id_artista: Mapped[int] = mapped_column(
         ForeignKey("artistas.id_artista", ondelete="CASCADE"),
         index=True,

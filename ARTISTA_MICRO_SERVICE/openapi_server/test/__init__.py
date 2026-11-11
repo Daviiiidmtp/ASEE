@@ -125,7 +125,7 @@ class ApiTestCase(unittest.TestCase):
         return r.json()["id_cancion"]
 
     def crear_horario(self, id_artista, **extra):
-        datos = {"id_festival": 1, "id_espacio": "espacio-001", "id_artista": id_artista,
+        datos = {"id_festival": 1, "id_espacio": 1, "id_artista": id_artista,
                  "stage": "Main Stage", "hora": "19:30", **extra}
         r = self.client.post("/api/horarios", json=datos, headers=ADMIN)
         self.assertEqual(r.status_code, 201, r.text)

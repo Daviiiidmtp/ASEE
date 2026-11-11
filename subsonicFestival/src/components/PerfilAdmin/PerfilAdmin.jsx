@@ -212,7 +212,7 @@ export default function PerfilAdmin({ datos }) {
     setTempStage(escenario);
     setTempArtista(String(acto.id_artista));
     setTempHora(acto.time);
-    setTempEspacio(acto.id_espacio || '');
+    setTempEspacio(acto.id_espacio ? String(acto.id_espacio) : '');
 
     // Lo quitamos de la lista para que al darle al "+" se actualice
     handleEliminarActo(stageIndex, actIndex);
@@ -602,13 +602,15 @@ export default function PerfilAdmin({ datos }) {
                     {artistas.map(a => <option key={a.id_artista} value={a.id_artista}>{a.nombre}</option>)}
                   </select>
                   <input type="time" title="Hora (HH:MM)" value={tempHora} onChange={e => setTempHora(e.target.value)} style={{flex: 1, padding: '8px', borderRadius: '4px', background: '#333', color: '#fff', border: '1px solid #555'}} />
-                  <input type="text" list="lista-espacios" placeholder="ID espacio" value={tempEspacio} onChange={e => setTempEspacio(e.target.value)} style={{flex: 1, padding: '8px', borderRadius: '4px', background: '#333', color: '#fff', border: '1px solid #555'}} />
-                  <datalist id="lista-espacios">
-                    {espacios.map(esp => <option key={esp.id} value={esp.id}>{esp.tipo} - {esp.ubicacion}</option>)}
-                  </datalist>
+                  {/* id numérico del espacio en el microservicio de Espacios */}
+                  <input type="number" min="1" step="1" placeholder="ID espacio" value={tempEspacio} onChange={e => setTempEspacio(e.target.value)} style={{flex: 1, padding: '8px', borderRadius: '4px', background: '#333', color: '#fff', border: '1px solid #555'}} />
                   <button type="button" onClick={() => {
                       if (!tempStage || !tempArtista || !tempHora || !tempEspacio) {
                         alert("Rellena escenario, artista, hora y espacio.");
+                        return;
+                      }
+                      if (!Number.isInteger(Number(tempEspacio)) || Number(tempEspacio) < 1) {
+                        alert("El ID del espacio debe ser un número entero mayor que 0.");
                         return;
                       }
                       const artista = artistas.find(a => String(a.id_artista) === String(tempArtista));
@@ -616,7 +618,7 @@ export default function PerfilAdmin({ datos }) {
                         artist: artista ? artista.nombre : `Artista ${tempArtista}`,
                         id_artista: Number(tempArtista),
                         time: tempHora.slice(0, 5),
-                        id_espacio: tempEspacio.trim(),
+                        id_espacio: Number(tempEspacio),
                       };
                       let nuevosHorarios = [...nuevoEvento.horarios];
                       let idx = nuevosHorarios.findIndex(h => h.stage === tempStage);

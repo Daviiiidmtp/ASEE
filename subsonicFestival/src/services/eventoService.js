@@ -204,7 +204,7 @@ export const guardarFestival = async (datos, idFestival = null, pasesActuales = 
     ids_pases: idsPases,
     horarios: datos.horarios.flatMap((escenario) => escenario.acts.map((acto) => ({
       ...(idFestival && acto.id_horario ? { id_horario: acto.id_horario } : {}),
-      id_espacio: acto.id_espacio,
+      id_espacio: Number(acto.id_espacio),
       id_artista: Number(acto.id_artista),
       stage: escenario.stage,
       hora: acto.time,

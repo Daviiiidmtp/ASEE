@@ -24,7 +24,7 @@ public class ArtistaClient extends ClienteRemoto {
     /** Cuerpo de POST y PUT /horarios en Artistas (HorarioRequest). */
     public record HorarioArtistas(
             @JsonProperty("id_festival") Integer idFestival,
-            @JsonProperty("id_espacio") String idEspacio,
+            @JsonProperty("id_espacio") Integer idEspacio,
             @JsonProperty("id_artista") Integer idArtista,
             @JsonProperty("stage") String stage,
             @JsonProperty("hora") String hora) {

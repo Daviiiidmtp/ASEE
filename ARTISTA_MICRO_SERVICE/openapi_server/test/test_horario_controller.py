@@ -13,7 +13,7 @@ class HorarioTests(ApiTestCase):
         self.id_artista = self.crear_artista()
 
     def datos(self, **cambios):
-        return {"id_festival": 1, "id_espacio": "espacio-001", "id_artista": self.id_artista,
+        return {"id_festival": 1, "id_espacio": 1, "id_artista": self.id_artista,
                 "stage": "Main Stage", "hora": "19:30", **cambios}
 
     # ---- GET /horarios
@@ -48,7 +48,7 @@ class HorarioTests(ApiTestCase):
     def test_registrar_201(self):
         r = self.client.post("/api/horarios", json=self.datos(), headers=ADMIN)
         self.assertEqual(r.status_code, 201)
-        self.assertEqual(r.json()["id_espacio"], "espacio-001")
+        self.assertEqual(r.json()["id_espacio"], 1)
 
     def test_registrar_duplicado_400(self):
         self.crear_horario(self.id_artista)
@@ -91,7 +91,7 @@ class HorarioTests(ApiTestCase):
              mock.patch("requests.get", return_value=FakeResponse(404)) as get:
             r = self.client.post("/api/horarios", json=self.datos(), headers=ADMIN)
         self.assertMensaje(r, 404)
-        self.assertEqual(get.call_args.args[0], "http://espacios/api/espacios/espacio-001")
+        self.assertEqual(get.call_args.args[0], "http://espacios/api/espacios/1")
 
     def test_festival_y_espacio_existen_201(self):
         env = {"EVENTOS_URL": "http://eventos/api", "ESPACIOS_URL": "http://espacios/api"}

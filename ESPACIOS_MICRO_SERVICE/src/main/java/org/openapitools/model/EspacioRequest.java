@@ -28,9 +28,7 @@ import jakarta.annotation.Generated;
 @Generated(value = "org.openapitools.codegen.languages.SpringCodegen", date = "2026-10-19T19:10:40.663180100+02:00[Europe/Madrid]", comments = "Generator version: 7.26.0")
 public class EspacioRequest {
 
-  private String id;
-
-  private @Nullable String espacioId;
+  private @Nullable Integer id;
 
   private String tipo;
 
@@ -59,8 +57,7 @@ public class EspacioRequest {
   /**
    * Constructor with only required parameters
    */
-  public EspacioRequest(String id, String tipo, Float precio, Integer capacidadMaxima, Boolean disponibilidad, Integer idFestival) {
-    this.id = id;
+  public EspacioRequest(String tipo, Float precio, Integer capacidadMaxima, Boolean disponibilidad, Integer idFestival) {
     this.tipo = tipo;
     this.precio = precio;
     this.capacidadMaxima = capacidadMaxima;
@@ -68,7 +65,7 @@ public class EspacioRequest {
     this.idFestival = idFestival;
   }
 
-  public EspacioRequest id(String id) {
+  public EspacioRequest id(@Nullable Integer id) {
     this.id = id;
     return this;
   }
@@ -77,37 +74,16 @@ public class EspacioRequest {
    * Identificador único del espacio.
    * @return id
    */
-  @NotNull 
-  @Schema(name = "id", example = "espacio-001", description = "Identificador único del espacio.", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Min(value = 1) 
+  @Schema(name = "id", accessMode = Schema.AccessMode.READ_ONLY, example = "1", description = "Identificador único del espacio (lo genera la base de datos; no se envía).", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   @JsonProperty("id")
-  public String getId() {
+  public @Nullable Integer getId() {
     return id;
   }
 
   @JsonProperty("id")
-  public void setId(String id) {
+  public void setId(@Nullable Integer id) {
     this.id = id;
-  }
-
-  public EspacioRequest espacioId(@Nullable String espacioId) {
-    this.espacioId = espacioId;
-    return this;
-  }
-
-  /**
-   * Get espacioId
-   * @return espacioId
-   */
-  
-  @Schema(name = "espacio_id", accessMode = Schema.AccessMode.READ_ONLY, example = "espacio-001", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-  @JsonProperty("espacio_id")
-  public @Nullable String getEspacioId() {
-    return espacioId;
-  }
-
-  @JsonProperty("espacio_id")
-  public void setEspacioId(@Nullable String espacioId) {
-    this.espacioId = espacioId;
   }
 
   public EspacioRequest tipo(String tipo) {
@@ -340,7 +316,6 @@ public class EspacioRequest {
     }
     EspacioRequest espacioRequest = (EspacioRequest) o;
     return Objects.equals(this.id, espacioRequest.id) &&
-        Objects.equals(this.espacioId, espacioRequest.espacioId) &&
         Objects.equals(this.tipo, espacioRequest.tipo) &&
         Objects.equals(this.tamaño, espacioRequest.tamaño) &&
         Objects.equals(this.ubicacion, espacioRequest.ubicacion) &&
@@ -359,7 +334,7 @@ public class EspacioRequest {
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, espacioId, tipo, tamaño, ubicacion, dimensiones, precio, capacidadMaxima, disponibilidad, idFestival, hashCodeNullable(descripcion), servicios);
+    return Objects.hash(id, tipo, tamaño, ubicacion, dimensiones, precio, capacidadMaxima, disponibilidad, idFestival, hashCodeNullable(descripcion), servicios);
   }
 
   private static <T> int hashCodeNullable(JsonNullable<T> a) {
@@ -374,7 +349,6 @@ public class EspacioRequest {
     StringBuilder sb = new StringBuilder();
     sb.append("class EspacioRequest {\n");
     sb.append("    id: ").append(toIndentedString(id)).append("\n");
-    sb.append("    espacioId: ").append(toIndentedString(espacioId)).append("\n");
     sb.append("    tipo: ").append(toIndentedString(tipo)).append("\n");
     sb.append("    tamaño: ").append(toIndentedString(tamaño)).append("\n");
     sb.append("    ubicacion: ").append(toIndentedString(ubicacion)).append("\n");

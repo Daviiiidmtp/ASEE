@@ -869,7 +869,7 @@ components:
       example:
         id_horario: 1
         id_festival: 1
-        id_espacio: espacio-001
+        id_espacio: 1
         id_artista: 1
         stage: Main Stage
         hora: "19:30"
@@ -887,9 +887,11 @@ components:
           type: integer
         id_espacio:
           description: ID del espacio asignado al horario
-          example: espacio-001
+          example: 1
+          format: int32
+          minimum: 1
           title: id_espacio
-          type: string
+          type: integer
         id_artista:
           description: ID del artista asignado al horario
           format: int32
@@ -920,7 +922,7 @@ components:
     HorarioRequest:
       example:
         id_festival: 1
-        id_espacio: espacio-001
+        id_espacio: 1
         id_artista: 1
         stage: Main Stage
         hora: "19:30"
@@ -931,9 +933,11 @@ components:
           title: id_festival
           type: integer
         id_espacio:
-          example: espacio-001
+          example: 1
+          format: int32
+          minimum: 1
           title: id_espacio
-          type: string
+          type: integer
         id_artista:
           format: int32
           minimum: 1

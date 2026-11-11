@@ -51,18 +51,19 @@ public class EspaciosApiController implements EspaciosApi {
     }
 
     @Override
-    public ResponseEntity<Espacio> actualizarEspacio(String idEspacio, EspacioRequest espacioRequest) {
+    public ResponseEntity<Espacio> actualizarEspacio(Integer idEspacio, EspacioRequest espacioRequest) {
+        // El id va en la URL; si también se envía en el cuerpo, debe coincidir
         if (!validEspacio(espacioRequest)
                 || (espacioRequest.getId() != null && !idEspacio.equals(espacioRequest.getId()))) {
             return ResponseEntity.badRequest().build();
         }
         return repository.updateEspacio(idEspacio, espacioRequest)
-                ? ResponseEntity.ok(toEspacio(espacioRequest))
+                ? ResponseEntity.ok(toEspacio(idEspacio, espacioRequest))
                 : ResponseEntity.notFound().build();
     }
 
     @Override
-    public ResponseEntity<String> asociarServicioEspacio(String idEspacio, String body) {
+    public ResponseEntity<String> asociarServicioEspacio(Integer idEspacio, String body) {
         if (!isText(body)) {
             return ResponseEntity.badRequest().build();
         }
@@ -90,20 +91,21 @@ public class EspaciosApiController implements EspaciosApi {
         if (!validEspacio(espacioRequest)) {
             return ResponseEntity.badRequest().build();
         }
+        // El id lo genera la base de datos (autoincremental)
         return repository.createEspacio(espacioRequest)
-                ? ResponseEntity.status(HttpStatus.CREATED).body(toEspacio(espacioRequest))
-                : ResponseEntity.badRequest().build();
+                .map(id -> ResponseEntity.status(HttpStatus.CREATED).body(toEspacio(id, espacioRequest)))
+                .orElseGet(() -> ResponseEntity.badRequest().build());
     }
 
     @Override
-    public ResponseEntity<Void> eliminarEspacio(String idEspacio) {
+    public ResponseEntity<Void> eliminarEspacio(Integer idEspacio) {
         return repository.deleteEspacio(idEspacio)
                 ? ResponseEntity.ok().build()
                 : ResponseEntity.notFound().build();
     }
 
     @Override
-    public ResponseEntity<List<AlquilerResponse>> obtenerAlquileresEspacio(String idEspacio) {
+    public ResponseEntity<List<AlquilerResponse>> obtenerAlquileresEspacio(Integer idEspacio) {
         if (repository.findEspacio(idEspacio).isEmpty()) {
             return ResponseEntity.notFound().build();
         }
@@ -111,14 +113,14 @@ public class EspaciosApiController implements EspaciosApi {
     }
 
     @Override
-    public ResponseEntity<Espacio> obtenerEspacio(String idEspacio) {
+    public ResponseEntity<Espacio> obtenerEspacio(Integer idEspacio) {
         return repository.findEspacio(idEspacio)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @Override
-    public ResponseEntity<List<String>> obtenerServiciosEspacio(String idEspacio) {
+    public ResponseEntity<List<String>> obtenerServiciosEspacio(Integer idEspacio) {
         return repository.findServicios(idEspacio)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -126,7 +128,7 @@ public class EspaciosApiController implements EspaciosApi {
 
     @Override
     public ResponseEntity<AlquilerResponse> solicitarAlquiler(
-            String idEspacio, AlquilerRequest alquilerRequest) {
+            Integer idEspacio, AlquilerRequest alquilerRequest) {
         if (!validAlquiler(alquilerRequest)) {
             return ResponseEntity.badRequest().build();
         }
@@ -139,7 +141,7 @@ public class EspaciosApiController implements EspaciosApi {
     }
 
     private static boolean validEspacio(EspacioRequest espacio) {
-        if (espacio == null || !isText(espacio.getId()) || !isText(espacio.getTipo())
+        if (espacio == null || !isText(espacio.getTipo())
                 || !isPositive(espacio.getIdFestival()) || espacio.getPrecio() == null
                 || !Float.isFinite(espacio.getPrecio()) || espacio.getPrecio() < 0
                 || espacio.getCapacidadMaxima() == null || espacio.getCapacidadMaxima() < 1
@@ -166,15 +168,14 @@ public class EspaciosApiController implements EspaciosApi {
         return value != null && value >= 1;
     }
 
-    private static Espacio toEspacio(EspacioRequest request) {
+    private static Espacio toEspacio(Integer id, EspacioRequest request) {
         Espacio espacio = new Espacio(
-                request.getId(),
+                id,
                 request.getTipo().trim(),
                 request.getPrecio(),
                 request.getCapacidadMaxima(),
                 request.getDisponibilidad(),
                 request.getIdFestival());
-        espacio.setEspacioId(request.getId());
         espacio.setTamaño(request.getTamaño());
         espacio.setUbicacion(request.getUbicacion());
         espacio.setDimensiones(request.getDimensiones());

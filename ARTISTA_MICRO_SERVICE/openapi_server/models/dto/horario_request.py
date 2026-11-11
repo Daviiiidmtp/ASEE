@@ -6,7 +6,7 @@ class HorarioRequest:
     """Esquema HorarioRequest (cuerpo de POST y PUT /horarios)."""
 
     id_festival: int
-    id_espacio: str
+    id_espacio: int
     id_artista: int
     stage: str
     hora: str

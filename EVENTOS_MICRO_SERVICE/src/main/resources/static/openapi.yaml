@@ -1450,9 +1450,11 @@ components:
           minimum: 1
           description: 'Solo en PUT: horario existente que se actualiza'
         id_espacio:
-          type: string
-          minLength: 1
-          example: espacio-001
+          type: integer
+          format: int32
+          minimum: 1
+          description: ID del espacio
+          example: 1
         id_artista:
           type: integer
           format: int32
@@ -1503,9 +1505,11 @@ components:
           minimum: 1
           description: ID del festival asociado al horario
         id_espacio:
-          type: string
+          type: integer
+          format: int32
+          minimum: 1
           description: ID del espacio asignado al horario
-          example: espacio-001
+          example: 1
         id_artista:
           type: integer
           format: int32

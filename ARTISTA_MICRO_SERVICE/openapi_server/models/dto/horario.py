@@ -7,7 +7,7 @@ class Horario:
 
     id_horario: int
     id_festival: int
-    id_espacio: str
+    id_espacio: int
     id_artista: int
     stage: str
     hora: str

@@ -22,10 +22,8 @@ HORA = re.compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")  # HH:MM, igual que la esp
 
 def _validar_formato(cuerpo):
     exigir_campos(cuerpo, OBLIGATORIOS)
-    if not all(es_entero(cuerpo[c]) and cuerpo[c] >= 1 for c in ("id_festival", "id_artista")):
+    if not all(es_entero(cuerpo[c]) and cuerpo[c] >= 1 for c in ("id_festival", "id_espacio", "id_artista")):
         raise PeticionInvalida("Los identificadores deben ser enteros mayores que 0")
-    if not es_texto(cuerpo["id_espacio"]):
-        raise PeticionInvalida("El id_espacio es obligatorio")
     if not es_texto(cuerpo["stage"]):
         raise PeticionInvalida("El stage es obligatorio")
     if not es_texto(cuerpo["hora"]) or not HORA.match(cuerpo["hora"]):

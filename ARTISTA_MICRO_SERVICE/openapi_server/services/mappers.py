@@ -27,7 +27,7 @@ def horario_a_dto(horario: HorarioDB):
     return Horario(
         id_horario=horario.id_horario,
         id_festival=horario.id_festival,
-        id_espacio=str(horario.id_espacio),
+        id_espacio=horario.id_espacio,
         id_artista=horario.id_artista,
         stage=horario.stage,
         hora=horario.hora,
