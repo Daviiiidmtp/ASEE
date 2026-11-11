@@ -34,44 +34,46 @@ class AlquilerApiTest extends ApiTest {
     @Test
     void elProveedorSolicitaUnAlquilerPendiente() throws Exception {
         mvc.perform(conCuerpo(post("/api/espacios/" + espacio + "/alquileres").header(AUTH, PROVEEDOR),
-                alquiler("proveedor@subsonic.com", 1, INICIO, FIN)))
+                alquiler("2", 1, INICIO, FIN)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id_alquiler").isNumber())
-                .andExpect(jsonPath("$.proveedor_id").value("proveedor@subsonic.com"))
+                .andExpect(jsonPath("$.proveedor_id").value("2"))
                 .andExpect(jsonPath("$.evento_id").value(1))
                 .andExpect(jsonPath("$.estado").value("pendiente"))
                 .andExpect(jsonPath("$.fecha_ini").value(INICIO))
                 .andExpect(jsonPath("$.fecha_fin").value(FIN))
                 .andExpect(jsonPath("$.resumenEspacio.precio").value(350.0))
                 .andExpect(jsonPath("$.resumenEspacio.dimensiones").value("3x3 m"));
-        // Con su id de Usuario también vale
-        solicitar(PROVEEDOR, alquiler("u-prov", 1, "2026-08-01T00:00:00Z", "2026-08-02T00:00:00Z"));
+        // Con su correo no vale: proveedor_id es su identificador de Usuario
+        mvc.perform(conCuerpo(post("/api/espacios/" + espacio + "/alquileres").header(AUTH, PROVEEDOR),
+                alquiler("proveedor@subsonic.com", 1, "2026-08-01T00:00:00Z", "2026-08-02T00:00:00Z")))
+                .andExpect(mensaje(403));
     }
 
     @Test
     void soloProveedoresYASuNombre() throws Exception {
         mvc.perform(conCuerpo(post("/api/espacios/" + espacio + "/alquileres"),
-                alquiler("proveedor@subsonic.com", 1, INICIO, FIN))).andExpect(mensaje(401));
+                alquiler("2", 1, INICIO, FIN))).andExpect(mensaje(401));
         mvc.perform(conCuerpo(post("/api/espacios/" + espacio + "/alquileres").header(AUTH, CLIENTE),
-                alquiler("cliente@subsonic.com", 1, INICIO, FIN))).andExpect(mensaje(403));
+                alquiler("1", 1, INICIO, FIN))).andExpect(mensaje(403));
         mvc.perform(conCuerpo(post("/api/espacios/" + espacio + "/alquileres").header(AUTH, OTRO_PROVEEDOR),
-                alquiler("proveedor@subsonic.com", 1, INICIO, FIN))).andExpect(mensaje(403));
-        solicitar(ADMIN, alquiler("proveedor@subsonic.com", 1, INICIO, FIN));
+                alquiler("2", 1, INICIO, FIN))).andExpect(mensaje(403));
+        solicitar(ADMIN, alquiler("2", 1, INICIO, FIN));
     }
 
     @Test
     void solicitudesNoValidas() throws Exception {
         String ruta = "/api/espacios/" + espacio + "/alquileres";
-        mvc.perform(conCuerpo(post(ruta).header(AUTH, PROVEEDOR), alquiler("proveedor@subsonic.com", 1, FIN, INICIO)))
+        mvc.perform(conCuerpo(post(ruta).header(AUTH, PROVEEDOR), alquiler("2", 1, FIN, INICIO)))
                 .andExpect(mensaje(400));
-        mvc.perform(conCuerpo(post(ruta).header(AUTH, PROVEEDOR), alquiler("proveedor@subsonic.com", 2, INICIO, FIN)))
+        mvc.perform(conCuerpo(post(ruta).header(AUTH, PROVEEDOR), alquiler("2", 2, INICIO, FIN)))
                 .andExpect(mensaje(400));
-        mvc.perform(conCuerpo(post(ruta).header(AUTH, PROVEEDOR), alquiler("proveedor@subsonic.com", 1, "ayer", FIN)))
+        mvc.perform(conCuerpo(post(ruta).header(AUTH, PROVEEDOR), alquiler("2", 1, "ayer", FIN)))
                 .andExpect(mensaje(400));
         mvc.perform(conCuerpo(post(ruta).header(AUTH, PROVEEDOR), alquiler("", 1, INICIO, FIN)))
                 .andExpect(mensaje(400));
         mvc.perform(conCuerpo(post("/api/espacios/9999/alquileres").header(AUTH, PROVEEDOR),
-                alquiler("proveedor@subsonic.com", 1, INICIO, FIN))).andExpect(mensaje(404));
+                alquiler("2", 1, INICIO, FIN))).andExpect(mensaje(404));
     }
 
     @Test
@@ -79,39 +81,39 @@ class AlquilerApiTest extends ApiTest {
         when(eventos.configurado()).thenReturn(true);
         when(eventos.existeFestival(1)).thenReturn(false);
         mvc.perform(conCuerpo(post("/api/espacios/" + espacio + "/alquileres").header(AUTH, PROVEEDOR),
-                alquiler("proveedor@subsonic.com", 1, INICIO, FIN))).andExpect(mensaje(400));
+                alquiler("2", 1, INICIO, FIN))).andExpect(mensaje(400));
     }
 
     @Test
     void espacioNoDisponibleOFechasOcupadas400() throws Exception {
-        solicitar(PROVEEDOR, alquiler("proveedor@subsonic.com", 1, INICIO, FIN));
+        solicitar(PROVEEDOR, alquiler("2", 1, INICIO, FIN));
         mvc.perform(conCuerpo(post("/api/espacios/" + espacio + "/alquileres").header(AUTH, OTRO_PROVEEDOR),
-                alquiler("otro@subsonic.com", 1, "2026-07-20T00:00:00Z", "2026-07-30T00:00:00Z")))
+                alquiler("4", 1, "2026-07-20T00:00:00Z", "2026-07-30T00:00:00Z")))
                 .andExpect(mensaje(400));
         // Justo después sí se puede
-        solicitar(OTRO_PROVEEDOR, alquiler("otro@subsonic.com", 1, FIN, "2026-07-30T00:00:00Z"));
+        solicitar(OTRO_PROVEEDOR, alquiler("4", 1, FIN, "2026-07-30T00:00:00Z"));
 
         int ocupado = crearEspacio(espacio(1, "disponibilidad", false));
         mvc.perform(conCuerpo(post("/api/espacios/" + ocupado + "/alquileres").header(AUTH, PROVEEDOR),
-                alquiler("proveedor@subsonic.com", 1, INICIO, FIN))).andExpect(mensaje(400));
+                alquiler("2", 1, INICIO, FIN))).andExpect(mensaje(400));
     }
 
     @Test
     void unAlquilerCanceladoLiberaLasFechas() throws Exception {
-        int id = solicitar(PROVEEDOR, alquiler("proveedor@subsonic.com", 1, INICIO, FIN));
+        int id = solicitar(PROVEEDOR, alquiler("2", 1, INICIO, FIN));
         mvc.perform(conCuerpo(patch("/api/alquileres/" + id).header(AUTH, PROVEEDOR), Map.of("estado", "cancelado")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("cancelado"));
-        solicitar(OTRO_PROVEEDOR, alquiler("otro@subsonic.com", 1, INICIO, FIN));
+        solicitar(OTRO_PROVEEDOR, alquiler("4", 1, INICIO, FIN));
     }
 
     @Test
     void alquileresDelEspacio() throws Exception {
-        solicitar(PROVEEDOR, alquiler("proveedor@subsonic.com", 1, INICIO, FIN));
-        solicitar(OTRO_PROVEEDOR, alquiler("otro@subsonic.com", 1, FIN, "2026-07-30T00:00:00Z"));
+        solicitar(PROVEEDOR, alquiler("2", 1, INICIO, FIN));
+        solicitar(OTRO_PROVEEDOR, alquiler("4", 1, FIN, "2026-07-30T00:00:00Z"));
         String ruta = "/api/espacios/" + espacio + "/alquileres";
         mvc.perform(get(ruta).header(AUTH, ADMIN)).andExpect(jsonPath("$.length()").value(2));
         mvc.perform(get(ruta).header(AUTH, PROVEEDOR)).andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].proveedor_id").value("proveedor@subsonic.com"));
+                .andExpect(jsonPath("$[0].proveedor_id").value("2"));
         mvc.perform(get(ruta).header(AUTH, CLIENTE)).andExpect(mensaje(403));
         mvc.perform(get(ruta)).andExpect(mensaje(401));
         mvc.perform(get("/api/espacios/9999/alquileres").header(AUTH, ADMIN)).andExpect(mensaje(404));
@@ -119,7 +121,7 @@ class AlquilerApiTest extends ApiTest {
 
     @Test
     void obtenerAlquiler() throws Exception {
-        int id = solicitar(PROVEEDOR, alquiler("proveedor@subsonic.com", 1, INICIO, FIN));
+        int id = solicitar(PROVEEDOR, alquiler("2", 1, INICIO, FIN));
         mvc.perform(get("/api/alquileres/" + id).header(AUTH, PROVEEDOR)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.id_alquiler").value(id));
         mvc.perform(get("/api/alquileres/" + id).header(AUTH, ADMIN)).andExpect(status().isOk());
@@ -130,7 +132,7 @@ class AlquilerApiTest extends ApiTest {
 
     @Test
     void cambiarEstado() throws Exception {
-        int id = solicitar(PROVEEDOR, alquiler("proveedor@subsonic.com", 1, INICIO, FIN));
+        int id = solicitar(PROVEEDOR, alquiler("2", 1, INICIO, FIN));
         String ruta = "/api/alquileres/" + id;
         mvc.perform(conCuerpo(patch(ruta).header(AUTH, PROVEEDOR), Map.of("estado", "confirmado")))
                 .andExpect(mensaje(403));
@@ -151,22 +153,28 @@ class AlquilerApiTest extends ApiTest {
 
     @Test
     void alquileresDelProveedor() throws Exception {
-        solicitar(PROVEEDOR, alquiler("proveedor@subsonic.com", 1, INICIO, FIN));
-        solicitar(OTRO_PROVEEDOR, alquiler("otro@subsonic.com", 1, FIN, "2026-07-30T00:00:00Z"));
-        mvc.perform(get("/api/proveedores/PROVEEDOR@subsonic.com/alquileres").header(AUTH, PROVEEDOR))
+        solicitar(PROVEEDOR, alquiler("2", 1, INICIO, FIN));
+        solicitar(OTRO_PROVEEDOR, alquiler("4", 1, FIN, "2026-07-30T00:00:00Z"));
+        // El administrador ve los de cualquier proveedor
+        mvc.perform(get("/api/proveedores/4/alquileres").header(AUTH, ADMIN))
                 .andExpect(jsonPath("$.length()").value(1));
-        mvc.perform(get("/api/proveedores/otro@subsonic.com/alquileres").header(AUTH, ADMIN))
-                .andExpect(jsonPath("$.length()").value(1));
-        mvc.perform(get("/api/proveedores/otro@subsonic.com/alquileres").header(AUTH, PROVEEDOR))
-                .andExpect(mensaje(403));
-        mvc.perform(get("/api/proveedores/nadie@subsonic.com/alquileres").header(AUTH, ADMIN))
+        mvc.perform(get("/api/proveedores/99/alquileres").header(AUTH, ADMIN))
                 .andExpect(jsonPath("$.length()").value(0));
-        mvc.perform(get("/api/proveedores/otro@subsonic.com/alquileres")).andExpect(mensaje(401));
+        // Un proveedor solo los suyos, por su identificador
+        mvc.perform(get("/api/proveedores/2/alquileres").header(AUTH, PROVEEDOR))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].proveedor_id").value("2"));
+        mvc.perform(get("/api/proveedores/4/alquileres").header(AUTH, PROVEEDOR)).andExpect(mensaje(403));
+        mvc.perform(get("/api/proveedores/proveedor@subsonic.com/alquileres").header(AUTH, PROVEEDOR))
+                .andExpect(mensaje(403));
+        // Sin rol proveedor no, aunque sea su propio identificador
+        mvc.perform(get("/api/proveedores/1/alquileres").header(AUTH, CLIENTE)).andExpect(mensaje(403));
+        mvc.perform(get("/api/proveedores/2/alquileres")).andExpect(mensaje(401));
     }
 
     @Test
     void borrarElEspacioBorraSusAlquileres() throws Exception {
-        int id = solicitar(PROVEEDOR, alquiler("proveedor@subsonic.com", 1, INICIO, FIN));
+        int id = solicitar(PROVEEDOR, alquiler("2", 1, INICIO, FIN));
         mvc.perform(delete("/api/espacios/" + espacio).header(AUTH, ADMIN)).andExpect(mensaje(200));
         mvc.perform(get("/api/alquileres/" + id).header(AUTH, ADMIN)).andExpect(mensaje(404));
     }

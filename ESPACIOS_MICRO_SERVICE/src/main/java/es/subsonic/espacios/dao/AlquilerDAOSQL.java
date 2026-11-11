@@ -57,8 +57,8 @@ public class AlquilerDAOSQL implements AlquilerDAO {
 
     @Override
     public List<AlquilerDB> listarPorProveedor(String proveedorId) {
-        return jdbc.query("SELECT " + COLUMNAS + " FROM alquileres WHERE LOWER(proveedor_id) = LOWER(?)"
-                + " ORDER BY id_alquiler", AlquilerDAOSQL::fila, proveedorId.trim());
+        return jdbc.query("SELECT " + COLUMNAS + " FROM alquileres WHERE proveedor_id = ? ORDER BY id_alquiler",
+                AlquilerDAOSQL::fila, proveedorId.trim());
     }
 
     @Override

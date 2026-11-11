@@ -80,11 +80,11 @@ public abstract class ApiTest {
     protected void conUsuarios() {
         when(usuarios.configurado()).thenReturn(true);
         when(usuarios.usuarioDelToken("proveedor-token"))
-                .thenReturn(new UsuarioRemoto("u-prov", "Proveedor", "proveedor@subsonic.com", "proveedor"));
+                .thenReturn(new UsuarioRemoto("2", "Proveedor", "proveedor@subsonic.com", "proveedor"));
         when(usuarios.usuarioDelToken("otro-proveedor-token"))
-                .thenReturn(new UsuarioRemoto("u-otro", "Otro", "otro@subsonic.com", "proveedor"));
+                .thenReturn(new UsuarioRemoto("4", "Otro", "otro@subsonic.com", "proveedor"));
         when(usuarios.usuarioDelToken("cliente-token"))
-                .thenReturn(new UsuarioRemoto("u-cli", "Cliente", "cliente@subsonic.com", "cliente"));
+                .thenReturn(new UsuarioRemoto("1", "Cliente", "cliente@subsonic.com", "cliente"));
     }
 
     // ------------------------------------------------------------ peticiones

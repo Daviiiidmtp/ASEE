@@ -145,6 +145,7 @@ paths:
 
         - El festival (id_festival) debe existir en Eventos.
         - Si el cuerpo trae id, tiene que ser el mismo que el de la ruta.
+        - Los servicios no pueden estar vacíos y los repetidos se guardan una vez.
 
         Si no se envían servicios, el espacio mantiene los que tenía.
 
@@ -286,8 +287,8 @@ paths:
         el festival asociado en Eventos. La solicitud se crea en estado
         pendiente.
 
-        Solo un proveedor a su nombre (proveedor_id es su identificador o su
-        correo) o el administrador (403 si no).
+        Solo un usuario con rol proveedor a su nombre (proveedor_id es su
+        identificador) o el administrador (403 si no).
 
         Reglas (400 si no se cumplen):
 
@@ -443,8 +444,10 @@ paths:
       summary: Obtener los alquileres de un proveedor
       description: |
         Consulta los alquileres asociados al proveedor en Espacios. Valida la
-        identidad del solicitante y obtiene los datos del proveedor en Usuario.
-        Solo el propio proveedor o el administrador.
+        identidad y el rol del solicitante en Usuario. El administrador puede
+        consultar los de cualquier proveedor. Cualquier otro usuario tiene que
+        tener rol proveedor y pedir los suyos (id_proveedor es su identificador).
+        Si no, 403.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -458,7 +461,7 @@ paths:
           required: true
           schema:
             type: string
-          description: Identificador o correo del proveedor.
+          description: Identificador del proveedor.
       responses:
         '200':
           description: Alquileres del proveedor.
@@ -472,8 +475,6 @@ paths:
           $ref: '#/components/responses/NoAutorizado'
         '403':
           $ref: '#/components/responses/Prohibido'
-        '404':
-          $ref: '#/components/responses/AlquilerNoEncontrado'
         '500':
           $ref: '#/components/responses/ErrorInterno'
 
@@ -668,7 +669,7 @@ components:
           readOnly: true
         proveedor_id:
           type: string
-          description: Identificador o correo del proveedor.
+          description: Identificador del proveedor.
         evento_id:
           type: integer
           format: int32

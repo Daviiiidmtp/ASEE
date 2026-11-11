@@ -115,7 +115,10 @@ public class AlquilerService {
         return Mappers.alquiler(buscar(idAlquiler));
     }
 
-    /** Alquileres de un proveedor: solo él mismo o un administrador. */
+    /**
+     * Alquileres de un proveedor. El administrador puede consultar los de cualquiera.
+     * Cualquier otro usuario tiene que tener rol proveedor y pedir los suyos (su identificador).
+     */
     public List<AlquilerResponse> deProveedor(String idProveedor, UsuarioActual usuario) {
         if (!usuario.esAdmin() && !usuario.esElProveedor(idProveedor)) {
             throw ErrorServicio.accesoDenegado("Acceso denegado");

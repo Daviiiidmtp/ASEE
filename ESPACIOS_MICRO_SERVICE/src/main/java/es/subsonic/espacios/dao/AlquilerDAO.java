@@ -13,7 +13,7 @@ public interface AlquilerDAO {
 
     List<AlquilerDB> listarPorEspacio(int idEspacio);
 
-    /** Alquileres de un proveedor por su identificador o correo (sin distinguir mayúsculas). */
+    /** Alquileres de un proveedor por su identificador de Usuario. */
     List<AlquilerDB> listarPorProveedor(String proveedorId);
 
     /** True si el espacio tiene un alquiler pendiente o confirmado que se cruza con esas fechas. */

@@ -45,10 +45,12 @@ WHERE NOT EXISTS (SELECT 1 FROM servicios)
 ORDER BY d.orden;
 
 -- ---------------------------------------------------------------- Alquileres
--- Una solicitud pendiente del proveedor de prueba (proveedor@subsonic.com) en Subsonic Belgium
+-- Una solicitud pendiente del proveedor de prueba en Subsonic Belgium. proveedor_id es su
+-- identificador en Usuario: 2 es el de proveedor@subsonic.com si Usuario se rellenó con
+-- scripts/poblar_bd.py sobre una base de datos vacía. Si en tu Usuario tiene otro id, cámbialo aquí.
 INSERT INTO alquileres (id_espacio, proveedor_id, evento_id, negocio, contacto, fecha_ini, fecha_fin,
                         comentarios, estado, precio_espacio, dimensiones_espacio)
-SELECT e.id, 'proveedor@subsonic.com', e.id_festival, 'Tacos Subsonic', '+34 600 000 000',
+SELECT e.id, '2', e.id_festival, 'Tacos Subsonic', '+34 600 000 000',
        TIMESTAMP WITH TIME ZONE '2026-07-17 08:00:00+00', TIMESTAMP WITH TIME ZONE '2026-07-28 20:00:00+00',
        'Necesitamos dos tomas de corriente.', 'pendiente', e.precio, e.dimensiones
 FROM espacios e
