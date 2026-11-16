@@ -1,81 +1,179 @@
-#  OpenApi Generator _typescript-nestjs-server_
+# Microservicio de Productos
 
-Usage: The generated output is intended to be its own module, that can be imported into your NestJS App Module. You do not need to change generated files, just import the module and implement the API
+Propietario del **catálogo de merchandising, el carrito y las compras** de
+Subsonic Festival. Implementado con NestJS (TypeScript) y MongoDB (Mongoose).
+El contrato de la API está en `OpenApi/PRODUCTOS_MICROSERVICE.yaml`.
 
-Currently, only Express is supported.
+## Puesta en marcha
 
-Example usage (with the openapi sample `petstore.yaml`):
+Requisitos: Node.js 20 o superior y Docker Desktop (para MongoDB).
 
-1. Invoke openapi-generator
-   ```
-   openapi-generator-cli.jar generate -i petstore.yaml -g typescript-nestjs-server -o api-module/
-   ```
-2. implement the contracts from `api-module/api`  
-   `handlers/PetService.ts`:
-   ```typescript
-   import { Pet, ApiResponse } from "models";
-   import { Observable } from "rxjs";
-   import { PetApi } from "../api";
-   import { Inject, Injectable } from "@nestjs/common";
-   
-   @Injectable()
-   export class PetService implements PetApi {
-     addPet(pet: Pet, request: Request): Pet | Promise<Pet> | Observable<Pet> {
-       throw new Error("Method not implemented.");
-     }
-   
-     deletePet(petId: number, apiKey: string, request: Request): void | Promise<void> | Observable<void> {
-       throw new Error("Method not implemented.");
-     }
-   
-   ...
-   ```
-3. Import the generated `ApiModule` with `ApiModule.forRoot` and provide an instance of `ApiImplementations` with a reference to your implementation  
-   `app.module.ts`
-   ```typescript
-   import { Module } from "@nestjs/common";
-   import { ApiModule, ApiImplementations } from "api-module";
-   import { PetService } from "./handlers/PetService";
-   import { UserService } from "./handlers/UserService";
-   import { StoreService } from "./handlers/StoreService";
-   
-   const apiImplementations: ApiImplementations = {
-     petApi: PetService,
-     userApi: UserService,
-     storeApi: StoreService,
-   }
-   
-   @Module({
-     imports: [
-       ApiModule.forRoot({
-         apiImplementations: apiImplementations,
-         providers: [
-           // additional providers for services injected into apiImplementations
-         ]
-   }),
-     ],
-     controllers: [],
-     providers: [],
-   })
-   export class AppModule {}
-   ```
+Todos los comandos se ejecutan desde la carpeta `PRODUCTOS_MICRO_SERVICE`,
+porque ahí se lee el `.env`.
 
-You now can regenerate the API module as often as you want without overriding your implementation.
+### 1. Instalar y configurar (solo la primera vez)
 
-## Using Cookie parameters
-
-In order for cookie parameters to work, the framework specific cookie middleware must be enabled.
-
-For Express, the [cookie-parser](https://www.npmjs.com/package/cookie-parser) middleware must be installed and enabled.
-
-```
-npm install cookie-parser
+```powershell
+npm install
+copy .env.example .env
 ```
 
-in  `main.ts`
+En Linux/macOS: `cp .env.example .env`.
+
+### 2. Arrancar MongoDB
+
+La primera vez (crea el contenedor; más detalles en [mongo/README.md](mongo/README.md)):
+
+```powershell
+docker run -d --name productos-mongo -p 127.0.0.1:27017:27017 -v productos-mongo-datos:/data/db mongo:8.0
+```
+
+Las siguientes veces basta con `docker start productos-mongo`.
+
+### 3. Arrancar el servicio
+
+```powershell
+npm run start:dev
+```
+
+- API: http://localhost:8084/api (por ejemplo, http://localhost:8084/api/productos)
+- Con `start:dev` el servicio se reinicia solo cada vez que se guarda un fichero.
+
+Si MongoDB no está arrancado, el servicio lo reintenta durante un rato y lo
+avisa en la consola (`Unable to connect to the database`).
+
+## Datos de ejemplo
+
+Al arrancar, si la colección `productos` está vacía, se cargan los tres
+productos que tenía la tienda original (`src/datos/datos-iniciales.ts`):
+Camiseta Oficial (`M001`), Gorra Black (`M002`) y Sudadera Red (`M003`, sin
+stock). Si ya hay productos no se toca nada, así que no se duplican al reiniciar.
+
+## Configuración (.env)
+
+| Variable | Descripción |
+|---|---|
+| `PORT` / `HOST` | Puerto y dirección (por defecto `127.0.0.1:8084`). |
+| `PRODUCTOS_DATABASE_URL` | URL de MongoDB. Vacía = `mongodb://127.0.0.1:27017/productos`. |
+| `USUARIO_URL` | URL base de Usuario. Vacía = `http://127.0.0.1:8081/api`. Valida los tokens con `GET /users`. |
+| `REMOTE_TIMEOUT_MS` | Espera máxima de las llamadas a otros servicios (3000). |
+| `CORS_ORIGINS` | Orígenes del frontend permitidos (por defecto `http://localhost:5173`). |
+
+## Pruebas
+
+```powershell
+npm test
+```
+
+Las pruebas arrancan el microservicio completo con un MongoDB en memoria
+(`mongodb-memory-server`) y sustituyen a Usuario por un simulado: no hace falta
+tener arrancado Docker ni ningún otro servicio, y no tocan la base de datos de
+desarrollo. La primera vez, `npm install` descarga el MongoDB de pruebas, así
+que tarda un poco más.
+
+| Fichero | Qué prueba |
+|---|---|
+| `test/productos.api.spec.ts` | Catálogo público |
+| `test/administracion.api.spec.ts` | Alta, cambio y baja de productos; permisos y validación |
+| `test/carrito.api.spec.ts` | Carrito del cliente |
+| `test/compras.api.spec.ts` | Compras y control de stock |
+| `test/usuario.client.spec.ts` | Cliente HTTP de Usuario (respuestas 401, 403, 500, tiempo de espera…) |
+
+## Estructura
 
 ```
-import * as cookieParser from 'cookie-parser';
-
-app.use(cookieParser());
+src/
+├── main.ts                 # Arranque: prefijo /api, CORS y puerto
+├── app.module.ts           # Módulo raíz: une configuración, MongoDB y todas las piezas
+├── config/
+│   └── configuracion.ts    # Variables del .env con sus valores por defecto
+├── controllers/            # Rutas HTTP: reciben la petición y devuelven la respuesta
+│   ├── productos.controller.ts       # Catálogo público
+│   ├── administracion.controller.ts  # Alta, cambio y baja de productos (admin)
+│   ├── carrito.controller.ts         # Carrito del cliente
+│   ├── compras.controller.ts         # Compra de un producto (cliente)
+│   └── filtro-errores.ts   # Convierte los errores en {"mensaje": "..."}
+├── services/               # Reglas de negocio
+│   ├── producto.service.ts
+│   ├── carrito.service.ts
+│   ├── compra.service.ts
+│   ├── validaciones.ts     # Comprueba los cuerpos de las peticiones (400 si no cumplen)
+│   ├── mappers.ts          # Documento de MongoDB -> JSON de la especificación
+│   └── error-servicio.ts   # Errores de negocio con su código HTTP
+├── security/               # Identificación del usuario a partir del token
+│   ├── autenticacion.guard.ts
+│   ├── requiere-rol.decorator.ts     # @RequiereRol('admin') protege una ruta
+│   └── usuario-actual.decorator.ts   # @UsuarioActual() entrega el usuario identificado
+├── clients/
+│   └── usuario.client.ts   # Llamadas al microservicio de Usuario
+├── repositories/           # Único acceso a MongoDB
+│   ├── producto.repository.ts
+│   ├── carrito.repository.ts
+│   └── compra.repository.ts
+├── models/
+│   ├── dto/                # DTO: uno por cada esquema de la especificación OpenAPI
+│   └── entities/           # Documentos de MongoDB (esquemas de Mongoose)
+└── datos/
+    └── datos-iniciales.ts  # Productos de ejemplo (solo si el catálogo está vacío)
+test/                       # Pruebas de la API (ver Pruebas)
+└── apoyo.ts                # Arranca el servicio con MongoDB en memoria y Usuario simulado
+mongo/
+└── README.md               # MongoDB con Docker
 ```
+
+Flujo de una petición: `controller` → `service` → `repository` → MongoDB.
+
+El esqueleto inicial (rutas y DTO) se generó con OpenAPI Generator 7.26.0
+(`typescript-nestjs-server`) y después se reorganizó en estas capas, las mismas
+que usan el resto de microservicios.
+
+## Endpoints
+
+| Método | Ruta | Descripción | Estado |
+|---|---|---|---|
+| GET | `/api/productos` | Catálogo de productos | Hecho |
+| GET | `/api/productos/{id_producto}` | Detalle de un producto | Hecho |
+| GET | `/api/merchandising` | Catálogo en el formato de la tienda | Hecho |
+| POST | `/api/productos` | Crear un producto (admin) | Hecho |
+| PUT | `/api/productos/{id_producto}` | Actualizar un producto (admin) | Hecho |
+| DELETE | `/api/productos/{id_producto}` | Eliminar un producto (admin) | Hecho |
+| GET | `/api/carrito` | Carrito del cliente | Hecho |
+| POST | `/api/carrito/items` | Añadir un producto al carrito | Hecho |
+| PUT | `/api/carrito/items/{id_producto}` | Cambiar la cantidad de un producto del carrito | Hecho |
+| DELETE | `/api/carrito/items/{id_producto}` | Quitar un producto del carrito | Hecho |
+| POST | `/api/merchandising/comprar` | Comprar un producto (cliente) | Hecho |
+
+## Reglas del carrito
+
+- Cada cliente tiene un carrito, guardado en la colección `carritos` con su id de Usuario.
+- Añadir un producto que ya está en el carrito suma las unidades a las que había.
+- No se pueden llevar más unidades de las que hay en stock (400).
+- Cambiar o quitar un producto que no está en el carrito responde 404.
+- Si un administrador elimina un producto del catálogo, desaparece de todos los carritos.
+
+## Reglas de la compra
+
+- Comprar descuenta las unidades del stock y deja la compra registrada en la colección
+  `compras` (cliente, producto, cantidad, precio del momento, total y fecha).
+- Si no hay stock suficiente responde 400; si el producto no existe, 404.
+- El stock se comprueba y se descuenta en una sola operación de MongoDB, así que dos
+  compras simultáneas no pueden llevarse la misma unidad.
+- La compra es independiente del carrito: no lo modifica.
+
+## Autenticación
+
+Las operaciones protegidas esperan la cabecera `Authorization: Bearer <token>`.
+Productos no valida el token por su cuenta: se lo pasa a Usuario, que responde
+quién es el usuario y qué rol tiene.
+
+| Respuesta | Cuándo |
+|---|---|
+| 401 | Falta el token o Usuario no lo reconoce. |
+| 403 | El token es válido pero el usuario no tiene el rol que pide la operación, o su cuenta está desactivada. |
+| 500 | Usuario no responde o devuelve algo inesperado. |
+
+## Comunicación con otros microservicios
+
+| Operación | Llamada |
+|---|---|
+| Operaciones protegidas | Usuario `GET /users` (identidad y rol). Síncrona, consulta. |

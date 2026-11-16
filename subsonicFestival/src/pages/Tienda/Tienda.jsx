@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import ModalCheckout from '../../components/ModalCheckout';
 import { auth } from '../../firebase/firebaseConfig';
 import './Tienda.css';
+const API_BASE_URL = import.meta.env.VITE_URL_MICRO_SERVICE_PRODUCTOS_BASE;
 
 export default function Tienda() {
     // Estados para recibir los productos de tu backend
@@ -38,7 +39,7 @@ export default function Tienda() {
                 id_producto: checkoutData.idProducto,
                 cantidad: 1
             });
-            const response = await fetch("http://127.0.0.1:8000/api/merchandising/comprar", {
+            const response = await fetch(`${API_BASE_URL}/api/merchandising/comprar`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -54,12 +55,10 @@ export default function Tienda() {
                 const data = await response.json();
                 alert(data.mensaje); // ¡Compra realizada con éxito!
                 setCheckoutData(null); // Cerramos el modal
-            } else if (response.status === 403) {
-                alert("Acceso denegado: Solo los usuarios registrados como 'cliente' pueden comprar.");
-            } else if (response.status === 400) {
-                alert("Error: No hay stock suficiente de este producto.");
             } else {
-                alert("Error de conexión al procesar la compra.");
+                // Productos devuelve cada error como { mensaje: "..." } (sin stock, no es cliente, etc.)
+                const error = await response.json().catch(() => ({}));
+                alert(error.mensaje || "No se ha podido procesar la compra.");
             }
         } catch (error) {
             console.error("Error al procesar la compra:", error);
@@ -68,7 +67,7 @@ export default function Tienda() {
 
     // Conexión al backend 
     useEffect(() => {
-        fetch("http://127.0.0.1:8000/api/merchandising")
+        fetch(`${API_BASE_URL}/api/merchandising`)
             .then((respuesta) => respuesta.json())
             .then((resultado) => {
                 setProductos(resultado.data);
