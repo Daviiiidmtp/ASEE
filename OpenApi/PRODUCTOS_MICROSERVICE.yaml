@@ -4,7 +4,7 @@ info:
   description: |
     API del microservicio de Productos, responsable del catálogo de
     merchandising, el carrito del cliente y las compras. Las consultas del
-    catálogo son públicas; las operaciones de gestión requieren permisos de
+    catálogo son públicas. Las operaciones de gestión requieren permisos de
     administrador y las operaciones del carrito y compra requieren un cliente
     autenticado. Para validar la identidad y el rol en las operaciones
     protegidas, Productos consulta al microservicio de Usuario.
@@ -47,7 +47,12 @@ paths:
       description: |
         Registra un producto nuevo en el catálogo, propiedad de Productos.
         Antes de crearlo, valida con Usuario la identidad y el rol de
-        administrador.
+        administrador. El id_producto lo genera Productos (M001, M002...).
+
+        Reglas (400 si no se cumplen):
+
+        - nombre no puede estar vacío.
+        - precio y stock no pueden ser negativos y stock tiene que ser entero.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -105,6 +110,11 @@ paths:
         de modificarlo, valida con Usuario la identidad y el rol de
         administrador.
 
+        Reglas (400 si no se cumplen):
+
+        - nombre no puede estar vacío.
+        - precio y stock no pueden ser negativos y stock tiene que ser entero.
+
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
         Productos -> Usuario -> GET /users
@@ -140,7 +150,8 @@ paths:
       summary: Eliminar un producto
       description: |
         Elimina un producto del catálogo de Productos. Antes de borrarlo,
-        valida con Usuario la identidad y el rol de administrador.
+        valida con Usuario la identidad y el rol de administrador. El producto
+        también se quita de los carritos en los que estuviera.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -151,6 +162,10 @@ paths:
       responses:
         '200':
           description: Producto eliminado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
         '401':
           $ref: '#/components/responses/NoAutorizado'
         '403':
@@ -166,8 +181,9 @@ paths:
       summary: Obtener el carrito del cliente autenticado
       description: |
         Devuelve los artículos y el total del carrito asociado al cliente. El
-        carrito pertenece a Productos; Usuario valida la identidad y el rol de
-        cliente a partir del token.
+        carrito pertenece a Productos y Usuario valida la identidad y el rol de
+        cliente a partir del token. Si el cliente todavía no tiene carrito, se
+        devuelve vacío. Los productos que ya no están en el catálogo no aparecen.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -195,13 +211,19 @@ paths:
       summary: Añadir un producto al carrito
       description: |
         Añade al carrito del cliente el producto y la cantidad indicados. El
-        carrito y el catálogo pertenecen a Productos; Usuario valida la
-        identidad y el rol de cliente.
+        carrito y el catálogo pertenecen a Productos y Usuario valida la
+        identidad y el rol de cliente. Si el producto ya estaba en el carrito,
+        se suman las unidades.
+
+        Reglas (400 si no se cumplen):
+
+        - id_producto no puede estar vacío y cantidad tiene que ser un entero mayor o igual que 1.
+        - Las unidades del carrito no pueden superar el stock del producto.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
         Productos -> Usuario -> GET /users
-      operationId: añadir_producto_carrito
+      operationId: anadir_producto_carrito
       security:
         - HTTPBearer: []
       requestBody:
@@ -237,7 +259,12 @@ paths:
       description: |
         Cambia la cantidad de un producto que ya está en el carrito del
         cliente. Usuario valida la identidad y el rol de cliente antes de
-        aplicar el cambio.
+        aplicar el cambio. Si el producto no está en el carrito, responde 404.
+
+        Reglas (400 si no se cumplen):
+
+        - cantidad tiene que ser un entero mayor o igual que 1.
+        - La cantidad no puede superar el stock del producto.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -250,14 +277,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required:
-                - cantidad
-              properties:
-                cantidad:
-                  type: integer
-                  format: int32
-                  minimum: 1
+              $ref: '#/components/schemas/ActualizarCantidadCarritoRequest'
       responses:
         '200':
           description: Cantidad actualizada correctamente.
@@ -281,7 +301,8 @@ paths:
       summary: Eliminar un producto del carrito
       description: |
         Quita del carrito del cliente el producto indicado en la ruta. Usuario
-        valida la identidad y el rol de cliente antes de aplicar el cambio.
+        valida la identidad y el rol de cliente antes de aplicar el cambio. Si
+        el producto no está en el carrito, responde 404.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -310,7 +331,7 @@ paths:
       tags: [Productos]
       summary: Listar el catálogo de la tienda
       description: Devuelve el catálogo de merchandising en el formato de respuesta de la tienda. Es una consulta pública.
-      operationId: obtener_productos
+      operationId: obtener_catalogo_tienda
       responses:
         '200':
           description: Catálogo obtenido correctamente.
@@ -320,10 +341,6 @@ paths:
                 $ref: '#/components/schemas/CatalogoResponse'
         '500':
           $ref: '#/components/responses/ErrorInterno'
-        '502':
-          $ref: '#/components/responses/PuertaDeEnlaceIncorrecta'
-        '503':
-          $ref: '#/components/responses/ServicioNoDisponible'
 
   /merchandising/comprar:
     post:
@@ -333,6 +350,11 @@ paths:
         Registra la compra del producto y la cantidad solicitados, y actualiza
         el stock en Productos. Antes de realizarla, valida con Usuario la
         identidad y el rol de cliente.
+
+        Reglas (400 si no se cumplen):
+
+        - id_producto no puede estar vacío y cantidad tiene que ser un entero mayor o igual que 1.
+        - Tiene que haber stock suficiente del producto.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -363,10 +385,6 @@ paths:
           $ref: '#/components/responses/ProductoNoEncontrado'
         '500':
           $ref: '#/components/responses/ErrorInterno'
-        '502':
-          $ref: '#/components/responses/PuertaDeEnlaceIncorrecta'
-        '503':
-          $ref: '#/components/responses/ServicioNoDisponible'
 
 components:
   securitySchemes:
@@ -388,22 +406,45 @@ components:
   responses:
     DatosInvalidos:
       description: Solicitud incorrecta.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
     NoAutorizado:
       description: No autorizado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
     AccesoDenegado:
       description: Acceso denegado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
     ProductoNoEncontrado:
-      description: No encontrado.
-    CarritoNoEncontrado:
-      description: No encontrado.
+      description: Producto no encontrado o no está en el carrito.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
     ErrorInterno:
-      description: Error interno del servidor.
-    PuertaDeEnlaceIncorrecta:
-      description: Puerta de enlace incorrecta.
-    ServicioNoDisponible:
-      description: Servicio no disponible.
+      description: Error interno del servidor o el microservicio de Usuario no responde.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
 
   schemas:
+    Mensaje:
+      type: object
+      required:
+        - mensaje
+      properties:
+        mensaje:
+          type: string
+          example: Producto no encontrado
+
     Producto:
       type: object
       required:
@@ -453,6 +494,9 @@ components:
       properties:
         nombre:
           type: string
+          minLength: 1
+          pattern: '\S'
+          description: No puede estar vacío ni tener solo espacios.
         descripcion:
           type: string
         precio:
@@ -475,6 +519,18 @@ components:
       properties:
         id_producto:
           type: string
+          minLength: 1
+          pattern: '\S'
+        cantidad:
+          type: integer
+          format: int32
+          minimum: 1
+
+    ActualizarCantidadCarritoRequest:
+      type: object
+      required:
+        - cantidad
+      properties:
         cantidad:
           type: integer
           format: int32
@@ -535,6 +591,8 @@ components:
       properties:
         id_producto:
           type: string
+          minLength: 1
+          pattern: '\S'
           description: Identificador del producto que se quiere comprar.
           example: M001
         cantidad:

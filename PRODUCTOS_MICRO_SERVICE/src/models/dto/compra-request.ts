@@ -1,6 +1,4 @@
-
-
-export interface CompraRequest { 
+export interface CompraRequest {
   /**
    * Identificador del producto que se quiere comprar.
    */
@@ -10,4 +8,3 @@ export interface CompraRequest {
    */
   cantidad: number;
 }
-

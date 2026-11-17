@@ -5,6 +5,6 @@ export * from './carrito-response';
 export * from './catalogo-response';
 export * from './compra-request';
 export * from './compra-response';
+export * from './mensaje';
 export * from './producto';
 export * from './producto-request';
- 

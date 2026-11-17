@@ -18,7 +18,7 @@ export class ProductosController {
   }
 
   @Get('merchandising')
-  obtenerProductos(): Promise<CatalogoResponse> {
+  obtenerCatalogoTienda(): Promise<CatalogoResponse> {
     return this.productos.catalogo();
   }
 }

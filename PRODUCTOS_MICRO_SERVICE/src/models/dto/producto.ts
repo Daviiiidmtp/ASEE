@@ -1,6 +1,4 @@
-
-
-export interface Producto { 
+export interface Producto {
   /**
    * Identificador único del producto.
    */
@@ -26,4 +24,3 @@ export interface Producto {
    */
   stock: number;
 }
-

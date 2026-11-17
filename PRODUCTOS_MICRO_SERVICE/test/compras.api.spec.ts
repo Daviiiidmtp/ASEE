@@ -72,6 +72,8 @@ describe('Compras', () => {
 
   it.each([
     ['cantidad 0', { id_producto: 'M001', cantidad: 0 }],
+    ['cantidad mayor que int32', { id_producto: 'M001', cantidad: 2147483648 }],
+    ['id_producto solo con espacios', { id_producto: '   ', cantidad: 1 }],
     ['cantidad como texto', { id_producto: 'M001', cantidad: '1' }],
     ['falta la cantidad', { id_producto: 'M001' }],
     ['falta el id_producto', { cantidad: 1 }],

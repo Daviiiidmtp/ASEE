@@ -1,5 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
 import { Response } from 'express';
+import { Mensaje } from '../models/dto';
 import { ErrorServicio } from '../services/error-servicio';
 
 const MENSAJES: Record<number, string> = {
@@ -19,7 +20,8 @@ export class FiltroErrores implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost): void {
     const respuesta = host.switchToHttp().getResponse<Response>();
     const { estado, mensaje } = this.traducir(error);
-    respuesta.status(estado).json({ mensaje });
+    const cuerpo: Mensaje = { mensaje };
+    respuesta.status(estado).json(cuerpo);
   }
 
   private traducir(error: unknown): { estado: number; mensaje: string } {

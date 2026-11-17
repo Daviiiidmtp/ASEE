@@ -66,6 +66,16 @@ describe('Administración de productos', () => {
       expect(cuerpo).toMatchObject({ descripcion: '', imagen: null, precio: 0, stock: 0 });
     });
 
+    it('admite el stock máximo de int32 (2147483647)', async () => {
+      const { estado, cuerpo } = await servicio.peticion('POST', '/productos', {
+        token: ADMIN,
+        cuerpo: { ...TAZA, stock: 2147483647 },
+      });
+
+      expect(estado).toBe(201);
+      expect(cuerpo.stock).toBe(2147483647);
+    });
+
     it.each([
       ['falta el nombre', { ...TAZA, nombre: undefined }],
       ['nombre vacío', { ...TAZA, nombre: '   ' }],
@@ -75,6 +85,7 @@ describe('Administración de productos', () => {
       ['falta el stock', { ...TAZA, stock: undefined }],
       ['stock con decimales', { ...TAZA, stock: 1.5 }],
       ['stock negativo', { ...TAZA, stock: -1 }],
+      ['stock mayor que int32', { ...TAZA, stock: 2147483648 }],
       ['imagen que no es texto', { ...TAZA, imagen: 3 }],
       ['el cuerpo es una lista', [TAZA]],
     ])('responde 400 si los datos no son válidos: %s', async (_caso, cuerpoInvalido) => {

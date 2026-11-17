@@ -1,6 +1,3 @@
-
-
-export interface ActualizarCantidadCarritoRequest { 
+export interface ActualizarCantidadCarritoRequest {
   cantidad: number;
 }
-

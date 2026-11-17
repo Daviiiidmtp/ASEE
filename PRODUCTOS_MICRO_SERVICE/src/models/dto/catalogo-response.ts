@@ -1,8 +1,6 @@
 import { Producto } from './producto';
 
-
-export interface CatalogoResponse { 
+export interface CatalogoResponse {
   status: string;
   data: Array<Producto>;
 }
-

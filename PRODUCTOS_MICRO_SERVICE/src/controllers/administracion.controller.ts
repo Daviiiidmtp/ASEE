@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Param, Post, Put } from '@nestjs/common';
-import { Producto } from '../models/dto';
+import { Mensaje, Producto } from '../models/dto';
 import { RequiereRol } from '../security/requiere-rol.decorator';
 import { ProductoService } from '../services/producto.service';
 
@@ -20,7 +20,7 @@ export class AdministracionController {
   }
 
   @Delete(':id_producto')
-  async eliminarProducto(@Param('id_producto') idProducto: string): Promise<{ mensaje: string }> {
+  async eliminarProducto(@Param('id_producto') idProducto: string): Promise<Mensaje> {
     await this.productos.eliminar(idProducto);
     return { mensaje: 'Producto eliminado correctamente' };
   }

@@ -1,6 +1,9 @@
 import { ActualizarCantidadCarritoRequest, CarritoItemRequest, CompraRequest, ProductoRequest } from '../models/dto';
 import { ErrorServicio } from './error-servicio';
 
+/** Mayor entero que admite el formato int32 de la especificación (stock y cantidad). */
+const MAXIMO_INT32 = 2147483647;
+
 /**
  * Comprueba que el cuerpo recibido cumple el esquema `ProductoRequest` de la
  * especificación y lo devuelve ya limpio (solo con los campos del esquema).
@@ -19,8 +22,8 @@ export function validarProductoRequest(cuerpo: unknown): ProductoRequest {
   if (typeof precio !== 'number' || !Number.isFinite(precio) || precio < 0) {
     throw ErrorServicio.peticionInvalida('precio es obligatorio y debe ser un número mayor o igual que 0');
   }
-  if (typeof stock !== 'number' || !Number.isInteger(stock) || stock < 0) {
-    throw ErrorServicio.peticionInvalida('stock es obligatorio y debe ser un entero mayor o igual que 0');
+  if (typeof stock !== 'number' || !Number.isInteger(stock) || stock < 0 || stock > MAXIMO_INT32) {
+    throw ErrorServicio.peticionInvalida(`stock es obligatorio y debe ser un entero entre 0 y ${MAXIMO_INT32}`);
   }
   if (imagen !== undefined && imagen !== null && typeof imagen !== 'string') {
     throw ErrorServicio.peticionInvalida('imagen debe ser un texto o null');
@@ -60,8 +63,8 @@ function objeto(cuerpo: unknown): Record<string, unknown> {
 }
 
 function cantidadValida(cantidad: unknown): number {
-  if (typeof cantidad !== 'number' || !Number.isInteger(cantidad) || cantidad < 1) {
-    throw ErrorServicio.peticionInvalida('cantidad es obligatoria y debe ser un entero mayor o igual que 1');
+  if (typeof cantidad !== 'number' || !Number.isInteger(cantidad) || cantidad < 1 || cantidad > MAXIMO_INT32) {
+    throw ErrorServicio.peticionInvalida(`cantidad es obligatoria y debe ser un entero entre 1 y ${MAXIMO_INT32}`);
   }
   return cantidad;
 }

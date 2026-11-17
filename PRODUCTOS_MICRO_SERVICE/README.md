@@ -61,6 +61,13 @@ stock). Si ya hay productos no se toca nada, así que no se duplican al reinicia
 
 ## Pruebas
 
+Para poder arrancarlo primero hace falta asegurarse de que este comando está ejecutado.
+
+```
+npm rebuild mongodb-memory-server --foreground-scripts
+```
+Una vez que tengamos asegurado que esta dependencia está instalada ya podremos ejecutar normalmente los test.
+
 ```powershell
 npm test
 ```

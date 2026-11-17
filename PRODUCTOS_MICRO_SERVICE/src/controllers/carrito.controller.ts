@@ -18,7 +18,7 @@ export class CarritoController {
 
   @Post('items')
   @HttpCode(200) // La especificación pide 200 (NestJS responde 201 a los POST por defecto).
-  añadirProductoCarrito(@UsuarioActual() usuario: UsuarioRemoto, @Body() cuerpo: unknown): Promise<CarritoResponse> {
+  anadirProductoCarrito(@UsuarioActual() usuario: UsuarioRemoto, @Body() cuerpo: unknown): Promise<CarritoResponse> {
     return this.carrito.añadir(usuario.id, cuerpo);
   }
 

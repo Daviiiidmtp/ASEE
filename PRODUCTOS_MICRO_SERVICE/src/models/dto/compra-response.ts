@@ -1,6 +1,4 @@
-
-
-export interface CompraResponse { 
+export interface CompraResponse {
   status: string;
   mensaje: string;
   /**
@@ -8,4 +6,3 @@ export interface CompraResponse {
    */
   producto_id: string;
 }
-
