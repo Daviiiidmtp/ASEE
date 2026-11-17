@@ -817,3 +817,58 @@ footer {
   z-index: 10;
   transition: all 0.5s ease;
 }
+
+/* Icono del carrito en la barra de navegación */
+.nav-acciones {
+  display: flex;
+  align-items: center;
+}
+
+.nav-carrito {
+  position: relative;
+  color: #fff;
+  font-size: 18px;
+  margin-right: 16px;
+  text-decoration: none;
+}
+
+.nav-carrito-contador {
+  position: absolute;
+  top: -8px;
+  right: -12px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--rojo);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* Líneas del carrito dentro del modal de pago */
+.checkout-fila small { color: var(--apagado); }
+
+/* Resultado de una acción (tienda, carrito, gestión de productos) */
+.mensaje-resultado {
+  margin-top: 20px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.mensaje-resultado.ok {
+  background: rgba(46, 204, 113, 0.12);
+  border: 1px solid rgba(46, 204, 113, 0.5);
+  color: #2ecc71;
+}
+
+.mensaje-resultado.error {
+  background: rgba(188, 8, 80, 0.12);
+  border: 1px solid var(--rojo);
+  color: #ff5c93;
+}
+
+.mensaje-resultado a { color: inherit; font-weight: 600; }

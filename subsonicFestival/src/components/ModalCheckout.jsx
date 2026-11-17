@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react';
 
 export default function ModalCheckout({ isOpen, onClose, ticketData, onConfirm, loading = false, checkoutType = 'festival' }) {
-  const [talla, setTalla] = useState('M');
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
   const [tarjeta, setTarjeta] = useState('');
   const [errorFormulario, setErrorFormulario] = useState('');
-  const esMerch = checkoutType === 'merch';
+  const esCarrito = checkoutType === 'carrito';
 
   useEffect(() => {
     if (isOpen) {
-      setTalla('M');
       setNombre('');
       setEmail('');
       setTarjeta('');
@@ -32,23 +30,25 @@ export default function ModalCheckout({ isOpen, onClose, ticketData, onConfirm, 
     }
 
     if (!loading && onConfirm) {
-      onConfirm({ talla, nombre: nombre.trim(), email: email.trim(), tarjeta: tarjetaNormalizada }); 
+      onConfirm({ nombre: nombre.trim(), email: email.trim(), tarjeta: tarjetaNormalizada });
     }
   };
   
   return (
     <div className="modal-overlay activo" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>{esMerch ? 'COMPRAR PRODUCTO' : 'COMPRAR ENTRADA'}</h3>
+        <h3>{esCarrito ? 'FINALIZAR COMPRA' : 'COMPRAR ENTRADA'}</h3>
         <p>Resumen de tu pedido</p>
         
         <div className="checkout-resumen">
-          {esMerch ? (
-            <>
-              <div className="checkout-fila"><span>Producto</span><span>{ticketData?.producto || ticketData?.tipo}</span></div>
-              <div className="checkout-fila"><span>Descripción</span><span>{ticketData?.descripcion || ticketData?.lugar}</span></div>
-              <div className="checkout-fila"><span>Talla</span><span>{talla}</span></div>
-            </>
+          {esCarrito ? (
+            // ticketData es el carrito: { items: [{ producto, cantidad, subtotal }], total }
+            ticketData?.items?.map(({ producto, cantidad, subtotal }) => (
+              <div className="checkout-fila" key={producto.id_producto}>
+                <span>{producto.nombre} <small>x{cantidad}</small></span>
+                <span>{subtotal.toFixed(2)} €</span>
+              </div>
+            ))
           ) : (
             <>
               <div className="checkout-fila"><span>Evento</span><span>{ticketData?.evento}</span></div>
@@ -57,22 +57,11 @@ export default function ModalCheckout({ isOpen, onClose, ticketData, onConfirm, 
               <div className="checkout-fila"><span>Tipo</span><span>{ticketData?.tipo}</span></div>
             </>
           )}
-          <div className="checkout-fila"><span>Total</span><span>{ticketData?.precio} €</span></div>
-        </div>
-
-        {esMerch && (
-          <div className="campo">
-            <label>Talla</label>
-            <select value={talla} onChange={(e) => setTalla(e.target.value)}>
-              <option value="XS">XS</option>
-              <option value="S">S</option>
-              <option value="M">M</option>
-              <option value="L">L</option>
-              <option value="XL">XL</option>
-            </select>
+          <div className="checkout-fila">
+            <span>Total</span>
+            <span>{esCarrito ? ticketData?.total?.toFixed(2) : ticketData?.precio} €</span>
           </div>
-          
-        )}
+        </div>
 
         <div className="campo">
           <label>Nombre completo</label>

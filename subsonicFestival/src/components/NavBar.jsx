@@ -4,6 +4,7 @@ import ModalLogin from './ModalLogin';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../firebase/firebaseConfig';
 import { obtenerUsuario } from '../firebase/userRoleService';
+import { useCarrito } from '../context/CarritoContext';
 
 export default function Navbar() {
   // Estado para controlar si el modal está abierto o cerrado
@@ -15,6 +16,9 @@ export default function Navbar() {
   // Detecta cambios de ruta (para actualizar la navbar al navegar)
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Unidades del carrito (solo los clientes tienen carrito)
+  const { esCliente, unidades } = useCarrito();
 
   // Sincroniza el estado de sesión y rol con Firebase.
   useEffect(() => {
@@ -91,9 +95,17 @@ export default function Navbar() {
         
         {/* Renderizado condicional: Si está iniciada la sesión, mostrar botón de Mi Perfil */}
         {rolValido ? (
-          <Link to="/perfil">
-            <button className="btn-nav">Mi Perfil</button>
-          </Link>
+          <div className="nav-acciones">
+            {esCliente && (
+              <Link to="/carrito" className="nav-carrito" aria-label="Ver carrito">
+                <i className="fa-solid fa-cart-shopping"></i>
+                {unidades > 0 && <span className="nav-carrito-contador">{unidades}</span>}
+              </Link>
+            )}
+            <Link to="/perfil">
+              <button className="btn-nav">Mi Perfil</button>
+            </Link>
+          </div>
         ) : ( // Si no hay sesión iniciada, mostrar botón de Iniciar Sesión
           <button className="btn-nav" onClick={() => setIsModalOpen(true)}>
             Iniciar sesión

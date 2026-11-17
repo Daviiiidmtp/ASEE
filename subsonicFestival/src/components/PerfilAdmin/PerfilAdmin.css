@@ -394,3 +394,65 @@
         grid-template-columns: 1fr; 
     }
 }
+
+/* ── GESTIÓN DE TIENDA (GestionProductos.jsx) ── */
+.perfil-admin .gestion-productos-form {
+  margin-bottom: 32px;
+  background: #1a1a1a;
+  padding: 30px;
+  border-radius: 12px;
+  border: 1px solid #333;
+}
+
+.gestion-productos-form h3 {
+  color: var(--color-admin);
+  margin-bottom: 20px;
+  font-size: 1.2rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.gestion-productos-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+}
+
+.gestion-productos-campos label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--apagado);
+  font-size: 0.9rem;
+}
+
+.perfil-admin .gestion-productos-campos input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  background: #222;
+  color: #fff;
+  border: 1px solid #444;
+  border-radius: 8px;
+  outline: none;
+}
+
+.perfil-admin .gestion-productos-campos input:focus {
+  border-color: var(--color-admin);
+}
+
+.gestion-productos-botones {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.gestion-productos-acciones {
+  display: flex;
+  gap: 8px;
+}
+
+.perfil-admin .gestion-productos-acciones .btn-secondary {
+  width: auto;
+  padding: 6px 12px;
+}

@@ -8,6 +8,8 @@ import { obtenerFestivales, guardarFestival, eliminarFestival } from '../../serv
 import { obtenerArtistas, guardarHorario, eliminarHorario } from '../../services/artistaService';
 import { obtenerEspacios, crearEspacio as crearEspacioServicio, actualizarEspacio as actualizarEspacioServicio, eliminarEspacio as eliminarEspacioServicio } from '../../services/espacioService';
 
+import GestionProductos from './GestionProductos';
+
 import './PerfilAdmin.css';
 
 export default function PerfilAdmin({ datos }) {
@@ -519,6 +521,11 @@ export default function PerfilAdmin({ datos }) {
             <li>
               <a href="#espacios" className={seccionActiva === 'espacios' ? 'active' : ''} onClick={(e) => { e.preventDefault(); setSeccionActiva('espacios'); }}>
                 <i className="fa-solid fa-map-location-dot"></i> Gestión de Espacios
+              </a>
+            </li>
+            <li>
+              <a href="#tienda" className={seccionActiva === 'tienda' ? 'active' : ''} onClick={(e) => { e.preventDefault(); setSeccionActiva('tienda'); }}>
+                <i className="fa-solid fa-shirt"></i> Gestión de Tienda
               </a>
             </li>
             <li>
@@ -1136,6 +1143,9 @@ export default function PerfilAdmin({ datos }) {
             </div>
           </div>
         )}
+
+        {/* GESTIÓN DE TIENDA (productos del microservicio de Productos) */}
+        {seccionActiva === 'tienda' && <GestionProductos />}
 
         {seccionActiva === 'finanzas' && (
           <div className="dashboard-section">

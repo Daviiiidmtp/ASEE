@@ -1,130 +1,124 @@
 import { useState, useEffect } from 'react';
-import ModalCheckout from '../../components/ModalCheckout';
-import { auth } from '../../firebase/firebaseConfig';
+import { Link } from 'react-router-dom';
+import { obtenerCatalogo, imagenProducto } from '../../services/productoService';
+import { useCarrito } from '../../context/CarritoContext';
 import './Tienda.css';
-const API_BASE_URL = import.meta.env.VITE_URL_MICRO_SERVICE_PRODUCTOS_BASE;
 
 export default function Tienda() {
-    // Estados para recibir los productos de tu backend
+    const { carrito, unidades, esCliente, sesionIniciada, sincronizar, anadir } = useCarrito();
+
     const [productos, setProductos] = useState([]);
     const [cargando, setCargando] = useState(true);
+    const [errorCatalogo, setErrorCatalogo] = useState('');
 
-    // Estado original para controlar tu Modal de Checkout
-    const [checkoutData, setCheckoutData] = useState(null);
+    // Producto que se está añadiendo (para mostrar el loader en su botón)
+    const [anadiendo, setAnadiendo] = useState(null);
+    // Resultado de la última acción: { tipo: 'ok' | 'error', texto }
+    const [mensaje, setMensaje] = useState(null);
 
-    const abrirCheckout = (idProducto, producto, precio, descripcion) => {
-        // comprobar que un cliente ha iniciado sesión antes de permitir la compra
-        if (!auth.currentUser) {
-        alert('Debes iniciar sesión para comprar merchandising.');
-        return;
-        }
-        setCheckoutData({ idProducto, producto, precio, descripcion });
-    };
+    useEffect(() => {
+        obtenerCatalogo()
+            .then(setProductos)
+            .catch((error) => {
+                console.error('Error al cargar el catálogo:', error);
+                setErrorCatalogo(error.message);
+            })
+            .finally(() => setCargando(false));
+    }, []);
 
-    // Lógica para procesar la compra cuando el usuario confirma en el ModalCheckout
-    const procesarCompraFinal = async () => {
-        // Cogemos el token que se guarda en Firebase para saber quién es el usuario actual cuando el usuario hace login
-        const currentUser = auth.currentUser; 
+    // Unidades de un producto que ya hay en el carrito
+    const unidadesEnCarrito = (idProducto) =>
+        carrito.items.find((item) => item.producto.id_producto === idProducto)?.cantidad || 0;
 
-        // Si no hay nadie, no le dejamos pasar
-        if (!currentUser) {
-            alert("Debes iniciar sesión para poder comprar merchandising.");
+    const anadirAlCarrito = async (producto) => {
+        if (!sesionIniciada) {
+            setMensaje({ tipo: 'error', texto: 'Debes iniciar sesión para comprar merchandising.' });
             return;
         }
 
+        setAnadiendo(producto.id_producto);
+        setMensaje(null);
         try {
-            const token = await currentUser.getIdToken();
-            //Esto lo pongo por si necesito ver lo que ocurre en la consola del navegador
-            console.log("Datos que envío a Python:", {
-                id_producto: checkoutData.idProducto,
-                cantidad: 1
-            });
-            const response = await fetch(`${API_BASE_URL}/api/merchandising/comprar`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}` // Ahora sí enviamos el token real
-                },
-                body: JSON.stringify({
-                    id_producto: checkoutData.idProducto,
-                    cantidad: 1
-                })
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                alert(data.mensaje); // ¡Compra realizada con éxito!
-                setCheckoutData(null); // Cerramos el modal
-            } else {
-                // Productos devuelve cada error como { mensaje: "..." } (sin stock, no es cliente, etc.)
-                const error = await response.json().catch(() => ({}));
-                alert(error.mensaje || "No se ha podido procesar la compra.");
+            // Si acaba de registrarse puede que aún no se supiera su rol: se vuelve a comprobar.
+            const cliente = esCliente || await sincronizar();
+            if (!cliente) {
+                setMensaje({ tipo: 'error', texto: 'Solo los clientes pueden comprar en la tienda.' });
+                return;
             }
+            await anadir(producto.id_producto, 1);
+            setMensaje({ tipo: 'ok', texto: `${producto.nombre} añadido al carrito.` });
         } catch (error) {
-            console.error("Error al procesar la compra:", error);
+            setMensaje({ tipo: 'error', texto: error.message });
+        } finally {
+            setAnadiendo(null);
         }
     };
 
-    // Conexión al backend 
-    useEffect(() => {
-        fetch(`${API_BASE_URL}/api/merchandising`)
-            .then((respuesta) => respuesta.json())
-            .then((resultado) => {
-                setProductos(resultado.data);
-                setCargando(false);
-            })
-            .catch((error) => {
-                console.error("Error al conectar con el backend:", error);
-                setCargando(false);
-            });
-    }, []);
-
     return (
-        <>
-            <div id="tienda" className="bg-gradient">
-                <section>
-                    <div className="section-label">Official Merch</div>
-                    <h2>TIENDA SUBSONIC</h2>
+        <div id="tienda" className="bg-gradient">
+            <section>
+                <div className="section-label">Official Merch</div>
+                <h2>TIENDA SUBSONIC</h2>
 
-                    {/* Si está cargando mostramos un texto, si no, pintamos el grid */}
-                    {cargando ? (
-                        <p style={{textAlign: "center", color: "white"}}>Cargando catálogo desde el servidor...</p>
-                    ) : (
-                        <div className="tienda-grid">
-                            {/* Mapeamos los productos reales de la Base de Datos */}
-                            {productos.map((producto) => (
-                                <div key={producto.id_producto} className="producto-card">
-                                    <img src={`/${producto.imagen}`} alt={producto.nombre} />
-                                    <div className="producto-info">
-                                        <span>{producto.nombre}</span>
-                                        <strong>{producto.precio}€</strong>
-                                        <button
-                                            className="btn-nav"
-                                            onClick={() => abrirCheckout(
-                                                producto.id_producto, // Pasamos el ID real del producto
-                                                producto.nombre,
-                                                producto.precio,
-                                                producto.descripcion
-                                            )}
-                                        >
-                                            Comprar
-                                        </button>
-                                    </div>
+                {esCliente && (
+                    <div className="tienda-barra">
+                        <Link to="/carrito" className="btn-nav">
+                            <i className="fa-solid fa-cart-shopping"></i> Ver carrito ({unidades})
+                        </Link>
+                    </div>
+                )}
+
+                {mensaje && (
+                    <p className={`mensaje-resultado ${mensaje.tipo}`}>
+                        {mensaje.texto}
+                        {mensaje.tipo === 'ok' && <> <Link to="/carrito">Ir al carrito →</Link></>}
+                    </p>
+                )}
+
+                {cargando && <p className="tienda-estado">Cargando catálogo...</p>}
+                {!cargando && errorCatalogo && <p className="tienda-estado">{errorCatalogo}</p>}
+                {!cargando && !errorCatalogo && productos.length === 0 && (
+                    <p className="tienda-estado">No hay productos en la tienda.</p>
+                )}
+
+                <div className="tienda-grid">
+                    {productos.map((producto) => {
+                        const enCarrito = unidadesEnCarrito(producto.id_producto);
+                        const agotado = producto.stock <= 0;
+                        const sinMasStock = enCarrito >= producto.stock;
+                        const ocupado = anadiendo === producto.id_producto;
+
+                        let textoBoton = <><i className="fa-solid fa-cart-plus"></i> Añadir al carrito</>;
+                        if (ocupado) textoBoton = <><i className="fa-solid fa-circle-notch fa-spin"></i> Añadiendo...</>;
+                        else if (agotado) textoBoton = 'Agotado';
+                        else if (sinMasStock) textoBoton = 'Sin más stock';
+
+                        return (
+                            <div key={producto.id_producto} className="producto-card">
+                                {imagenProducto(producto) && (
+                                    <img src={imagenProducto(producto)} alt={producto.nombre} />
+                                )}
+                                <div className="producto-info">
+                                    <span>{producto.nombre}</span>
+                                    {producto.descripcion && <small>{producto.descripcion}</small>}
+                                    <strong>{producto.precio.toFixed(2)} €</strong>
+                                    <small className={agotado ? 'producto-agotado' : 'producto-stock'}>
+                                        {agotado ? 'Sin stock' : `${producto.stock} disponibles`}
+                                        {enCarrito > 0 && ` · ${enCarrito} en tu carrito`}
+                                    </small>
+                                    <button
+                                        className="btn-nav"
+                                        onClick={() => anadirAlCarrito(producto)}
+                                        disabled={agotado || sinMasStock || anadiendo !== null}
+                                    >
+                                        {textoBoton}
+                                    </button>
                                 </div>
-                            ))}
-                        </div>
-                    )}
-                </section>
-            </div>
-
-            {/* MODAL DE COMPRA */}
-            <ModalCheckout
-                isOpen={!!checkoutData}
-                onClose={() => setCheckoutData(null)}
-                ticketData={checkoutData}
-                onConfirm={procesarCompraFinal}
-                checkoutType="merch"
-            />
-        </>
+                            </div>
+                        );
+                    })}
+                </div>
+            </section>
+        </div>
     );
 }

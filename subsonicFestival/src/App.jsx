@@ -5,9 +5,11 @@ import Footer from './components/Footer';
 import Inicio from './pages/Inicio';
 import Perfil from './pages/Perfil/Perfil';
 import Tienda from './pages/Tienda/Tienda';
+import Carrito from './pages/Carrito/Carrito';
 import Calendario from './pages/CalendarioEventos/CalendarioEventos';
 import DetallesEventos from './components/DetallesEventos/DetallesEventos';
 import PerfilAdmin from './components/PerfilAdmin/PerfilAdmin';
+import CarritoProvider from './context/CarritoProvider';
 
 function ScrollToHash() {
   const location = useLocation();
@@ -32,19 +34,23 @@ function ScrollToHash() {
 function App() {
   return (
     <BrowserRouter>
-      <ScrollToHash />
-      {/* El Navbar y Footer están fuera de las Routes para que se vean siempre */}
-      <Navbar /> 
-      
-      <Routes>
-        <Route path="/" element={<Inicio />} />
-        <Route path="/perfil" element={<Perfil />} />
-        <Route path="/calendario" element={<Calendario />} />
-        <Route path="/evento/:id" element={<DetallesEventos />} />
-        <Route path="/tienda" element={<Tienda />} />
-      </Routes>
+      {/* El carrito se comparte entre el Navbar, la Tienda y la página del carrito */}
+      <CarritoProvider>
+        <ScrollToHash />
+        {/* El Navbar y Footer están fuera de las Routes para que se vean siempre */}
+        <Navbar />
 
-      <Footer />
+        <Routes>
+          <Route path="/" element={<Inicio />} />
+          <Route path="/perfil" element={<Perfil />} />
+          <Route path="/calendario" element={<Calendario />} />
+          <Route path="/evento/:id" element={<DetallesEventos />} />
+          <Route path="/tienda" element={<Tienda />} />
+          <Route path="/carrito" element={<Carrito />} />
+        </Routes>
+
+        <Footer />
+      </CarritoProvider>
     </BrowserRouter>
   );
 }

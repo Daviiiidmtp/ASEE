@@ -43,3 +43,30 @@
   font-size: 22px;
   color: var(--rojo);
 }
+
+.producto-info small {
+  font-size: 13px;
+  color: rgba(255,255,255,0.6);
+}
+
+.producto-info .producto-stock { color: var(--apagado); }
+.producto-info .producto-agotado { color: var(--rojo); font-weight: 600; }
+
+.producto-info .btn-nav:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tienda-barra {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+.tienda-barra .btn-nav { text-decoration: none; }
+
+.tienda-estado {
+  text-align: center;
+  color: #fff;
+  margin-top: 40px;
+}
