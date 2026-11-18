@@ -1185,11 +1185,12 @@ export default function PerfilAdmin({ datos }) {
                 {eventos.map(evento => {
                   // Filtramos espacios que pertenecen a este festival
                   const espaciosDelEvento = espacios.filter(e => e.id_festival === evento.id);
+                  const ventasDelEvento = ventasPorEvento.find(v => v.id_festival === evento.id);
 
                   return (
                     <tr key={evento.id}>
                       <td style={{ fontWeight: 'bold', color: '#ff0055' }}>{evento.titulo}</td>
-                      <td>{evento.entradasVendidas} tickets / {evento.facturacion}€</td>
+                      <td>{ventasDelEvento?.volumen_de_visitas ?? 0} tickets / {(ventasDelEvento?.volumen_de_ventas_e_ingresos ?? 0).toLocaleString()}€</td>
                       <td>
                         {espaciosDelEvento.length > 0 ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>

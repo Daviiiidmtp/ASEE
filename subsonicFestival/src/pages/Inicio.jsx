@@ -58,14 +58,15 @@ export default function Inicio() {
   }, []);
 
   useEffect(() => {
-    fetch('http://127.0.0.1:8000/api/festivales/estadisticas')
+    fetch(`${import.meta.env.VITE_URL_MICRO_SERVICE_UTILIDADES_BASE}/api/estadisticas/festivales`)
       .then(respuesta => respuesta.json())
-      .then(datos => {
+      .then(lista => {
+        const datos = Array.isArray(lista) ? lista[0] : null;
         setEstadisticas({
-          festivales: Number(datos?.festivales) || 0,
-          artistas: Number(datos?.artistas) || 0,
-          asistentes: Number(datos?.asistentes) || 0,
-          escenarios: Number(datos?.escenarios) || 0,
+          festivales: Number(datos?.numero_de_festivales) || 0,
+          artistas: Number(datos?.numero_de_artistas) || 0,
+          asistentes: Number(datos?.numero_de_asistentes) || 0,
+          escenarios: Number(datos?.numero_de_escenarios) || 0,
         });
       })
       .catch(error => console.error("Error al cargar estadísticas:", error));

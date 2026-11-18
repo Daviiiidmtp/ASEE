@@ -1,6 +1,7 @@
 import { auth } from './firebaseConfig';
 
 const API_BASE_URL = import.meta.env.VITE_URL_MICRO_SERVICE_USUARIO_BASE;
+const UTILIDADES_BASE_URL = import.meta.env.VITE_URL_MICRO_SERVICE_UTILIDADES_BASE;
 const roles = new Set(['cliente', 'proveedor', 'admin']);
 
 const parseBackendError = async (response) => {
@@ -143,10 +144,38 @@ export async function actualizarRolUsuario(email, rol) {
   }
 }
 
+const callUtilidadesApi = async (path) => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('No hay usuario autenticado en Firebase.');
+  }
+
+  const requestWithToken = async (idToken) =>
+    fetch(`${UTILIDADES_BASE_URL}${path}`, {
+      headers: { Authorization: `Bearer ${idToken}` },
+    });
+
+  let response = await requestWithToken(await currentUser.getIdToken());
+  if (response.status === 401) {
+    response = await requestWithToken(await currentUser.getIdToken(true));
+  }
+
+  if (!response.ok) {
+    throw new Error(await parseBackendError(response));
+  }
+
+  return response.json();
+};
+
 export async function obtenerEstadisticasAdmin() {
   try {
-    const data = await callAuthApi('/api/auth/estadisticas', undefined, null, 'GET');
-    return data;
+    const [datos] = await callUtilidadesApi('/api/estadisticas/administrativas');
+    return {
+      entradas_vendidas: Number(datos?.volumen_de_visitas) || 0,
+      ingresos_totales: Number(datos?.volumen_de_ventas_e_ingresos) || 0,
+      proveedores_activos: Number(datos?.proveedores_activos) || 0,
+      eventos_registrados: Number(datos?.eventos_registrados) || 0,
+    };
   } catch (error) {
     console.error('Error al obtener las estadisticas admin:', error);
     throw error;
@@ -155,8 +184,8 @@ export async function obtenerEstadisticasAdmin() {
 
 export async function obtenerVentasPorEventoAdmin() {
   try {
-    const data = await callAuthApi('/api/auth/estadisticas/ventas-evento', undefined, null, 'GET');
-    return data;
+    const data = await callUtilidadesApi('/api/estadisticas/eventos');
+    return Array.isArray(data) ? data : [];
   } catch (error) {
     console.error('Error al obtener ventas por evento admin:', error);
     throw error;

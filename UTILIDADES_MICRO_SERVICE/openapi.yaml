@@ -1,0 +1,519 @@
+openapi: 3.0.3
+info:
+  title: API de Utilidades, Estadísticas y Soporte
+  description: |
+    API del microservicio de Utilidades, responsable de ofrecer estadísticas
+    operativas y administrativas del festival y gestionar las consultas de
+    soporte. Sus endpoints permiten consultar métricas generales, resumir
+    información por festival y dar seguimiento al estado de las solicitudes
+    de atención. Para construir los informes, Utilidades consulta datos de
+    Eventos, Artista, Espacios y Usuario mediante llamadas síncronas.
+  version: 0.0.1
+servers:
+  - url: /api
+    description: URI base de la API
+
+tags:
+  - name: Estadísticas
+    description: Consultas de métricas generales, administrativas y agrupadas por festival.
+  - name: Soporte
+    description: Creación, consulta y seguimiento de solicitudes de soporte.
+
+paths:
+  /estadisticas:
+    get:
+      tags:
+        - Estadísticas
+      summary: Obtener el listado de estadísticas del festival.
+      description: |
+        Devuelve las métricas generales de festivales, como visitas y volumen
+        de ventas e ingresos. Para obtener los datos de festivales y entradas,
+        Utilidades consulta al microservicio de Eventos.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Utilidades -> Eventos -> GET /festivales
+
+        Utilidades -> Eventos -> GET /entradas
+      operationId: obtener_estadisticas
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Estadísticas obtenidas correctamente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Estadisticas'
+        '401':
+          description: No autorizado.
+
+  /estadisticas/{id_estadistica}:
+    get:
+      tags:
+        - Estadísticas
+      summary: Obtener una estadística concreta por su ID.
+      description: Recupera una métrica propiedad de Utilidades mediante su identificador. No requiere consultar otros microservicios.
+      operationId: obtener_estadistica_por_id
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_estadistica
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identificador de la estadística.
+      responses:
+        '200':
+          description: Estadística obtenida correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Estadisticas'
+        '404':
+          description: Estadística no encontrada.
+
+  /estadisticas/festivales: ##########################
+    get:
+      tags:
+        - Estadísticas
+      summary: Obtener públicamente las cantidades de elementos del festival.
+      description: |
+        Devuelve cantidades agregadas de festivales, artistas, asistentes y
+        escenarios. Estos datos no incluyen información económica, por lo que
+        la consulta es pública y no requiere autenticación. Utilidades obtiene
+        la información de festivales y entradas en Eventos y los datos de
+        artistas y horarios en Artista.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Utilidades -> Eventos -> GET /festivales
+
+        Utilidades -> Eventos -> GET /entradas
+
+        Utilidades -> Artista -> GET /artistas
+
+        Utilidades -> Artista -> GET /horarios
+      operationId: obtener_estadisticas_festivales
+      responses:
+        '200':
+          description: Estadísticas obtenidas correctamente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EstadisticasFestival'
+  /estadisticas/administrativas: ##########################
+    get:
+      tags:
+        - Estadísticas
+      summary: Obtener las estadísticas administrativas del festival.
+      description: |
+        Devuelve indicadores administrativos de visitas, ventas e ingresos,
+        proveedores activos y eventos registrados. Utilidades consulta los
+        dominios responsables de los eventos, las entradas, los alquileres y
+        los perfiles de proveedores.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Utilidades -> Eventos -> GET /festivales
+
+        Utilidades -> Eventos -> GET /entradas
+
+        Utilidades -> Espacios -> GET /espacios
+
+        Utilidades -> Espacios -> GET /espacios/{id_espacio}/alquileres
+
+        Utilidades -> Usuario -> GET /users/proveedores
+      operationId: obtener_estadisticas_admin
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Estadísticas obtenidas correctamente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EstadisticasAdministrativas'
+        '401':
+          description: No autorizado.
+
+  /estadisticas/eventos: ##########################
+    get:
+      tags:
+        - Estadísticas
+      summary: Obtener datos de los eventos del festival.
+      description: |
+        Devuelve métricas de visitas y ventas e ingresos agrupadas por
+        festival. Utilidades consulta a Eventos para obtener los festivales y
+        las entradas asociadas.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Utilidades -> Eventos -> GET /festivales
+
+        Utilidades -> Eventos -> GET /entradas
+      operationId: obtener_estadisticas_eventos
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Estadísticas obtenidas correctamente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EstadisticasVentasPorEvento'
+        '401':
+          description: No autorizado.
+
+  /soporte:
+    get:
+      tags:
+        - Soporte
+      summary: Obtener todas las consultas de soporte.
+      description: |
+        Lista las consultas de soporte con su usuario, categoría y estado.
+        Utilidades consulta a Usuario para validar y completar los datos del
+        usuario asociado.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Utilidades -> Usuario -> GET /users
+      operationId: obtener_consultas_soporte
+      security:
+        - HTTPBearer: []
+      responses:
+        '200':
+          description: Consultas de soporte obtenidas correctamente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Soporte'
+        '401':
+          description: No autorizado.
+
+    post:
+      tags:
+        - Soporte
+      summary: Crear una nueva consulta de soporte.
+      description: |
+        Registra una consulta de soporte con el mensaje y la categoría
+        indicados, asociándola al usuario correspondiente. Antes de crearla,
+        consulta a Usuario para validar la identidad del usuario.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Utilidades -> Usuario -> GET /users
+      operationId: crear_consulta_soporte
+      security:
+        - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SoporteRequest'
+      responses:
+        '201':
+          description: Consulta creada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Soporte'
+        '400':
+          description: Datos de entrada incorrectos.
+
+  /soporte/{id_consulta}:
+    get:
+      tags:
+        - Soporte
+      summary: Obtener una consulta de soporte por su ID.
+      description: |
+        Recupera una consulta de soporte concreta, incluidos el usuario
+        asociado, su estado y su contenido. Utilidades consulta a Usuario para
+        resolver los datos del usuario.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Utilidades -> Usuario -> GET /users
+      operationId: obtener_consulta_soporte_por_id
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_consulta
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+          description: Identificador de la consulta.
+      responses:
+        '200':
+          description: Consulta obtenida correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Soporte'
+        '404':
+          description: Consulta no encontrada.
+
+    put:
+      tags:
+        - Soporte
+      summary: Actualizar el estado de una consulta de soporte.
+      description: Actualiza el estado, mensaje o categoría de una consulta de soporte propiedad de Utilidades. No requiere consultar otros microservicios.
+      operationId: actualizar_consulta_soporte
+      security:
+        - HTTPBearer: []
+      parameters:
+        - name: id_consulta
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+          description: Identificador de la consulta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mensaje:
+                  type: string
+                categoria_contacto:
+                  $ref: '#/components/schemas/CategoriaContacto'
+      responses:
+        '200':
+          description: Consulta actualizada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Soporte'
+        '404':
+          description: Consulta no encontrada.
+
+components:
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "Se debe enviar el token en la cabecera como: Authorization: Bearer <token>"
+
+  schemas:
+    Usuarios:
+      type: object
+      required:
+        - id
+        - nombre
+        - apellidos
+        - email
+        - rol
+      properties:
+        id:
+          type: string
+          example: "usr-001"
+        nombre:
+          type: string
+          example: "David"
+        apellidos:
+          type: string
+          example: "García López"
+        email:
+          type: string
+          format: email
+          example: "cliente@subsonic.com"
+        telefono:
+          type: string
+          nullable: true
+          example: "+34 600 111 222"
+        direccion:
+          type: string
+          nullable: true
+          example: "Calle Mayor 10, Cáceres"
+        rol:
+          type: string
+          enum: [cliente, proveedor, admin]
+          example: "cliente"
+        activo:
+          type: boolean
+          example: true
+
+    Estadisticas:
+      type: object
+      required:
+        - metrica
+        - evento_correspondiente
+        - volumen_de_visitas
+        - volumen_de_ventas_e_ingresos
+      properties:
+        metrica:
+          type: string
+          example: "Visitantes totales"
+        evento_correspondiente:
+          type: string
+          example: "Subsonic Belgium"
+        volumen_de_visitas:
+          type: integer
+          format: int32
+          example: 12500
+        volumen_de_ventas_e_ingresos:
+          type: integer
+          format: int32
+          example: 84500
+
+    EstadisticasRequest:
+      type: object
+      required:
+        - metrica
+        - evento_correspondiente
+        - volumen_de_visitas
+        - volumen_de_ventas_e_ingresos
+      properties:
+        metrica:
+          type: string
+        evento_correspondiente:
+          type: string
+        volumen_de_visitas:
+          type: integer
+          format: int32
+        volumen_de_ventas_e_ingresos:
+          type: integer
+          format: int32
+
+    EstadisticasFestival: ################
+      type: object
+      required:
+        - numero_de_festivales
+        - numero_de_artistas
+        - numero_de_asistentes
+        - numero_de_escenarios
+      properties:
+        numero_de_festivales:
+          type: integer
+          format: int32
+          example: 101
+        numero_de_artistas:
+          type: integer
+          format: int32
+          example: 101
+        numero_de_asistentes:
+          type: integer
+          format: int32
+          example: 101
+        numero_de_escenarios:
+          type: integer
+          format: int32
+          example: 101
+
+    EstadisticasAdministrativas: ###############
+      type: object
+      required:
+        - volumen_de_visitas 
+        - volumen_de_ventas_e_ingresos
+        - proveedores_activos
+        - eventos_registrados
+      properties:
+        volumen_de_visitas:
+          type: string
+          example: "ID del festival"
+        volumen_de_ventas_e_ingresos:
+          type: integer
+          format: int32
+          example: 500
+        proveedores_activos:
+          type: integer
+          format: int32
+          example: 12500
+        eventos_registrados:
+          type: integer
+          format: int32
+          example: 84500
+
+    EstadisticasVentasPorEvento: ###############
+      type: object
+      required:
+        - id_festival 
+        - evento_correspondiente
+        - volumen_de_visitas
+        - volumen_de_ventas_e_ingresos
+      properties:
+        id_festival:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Festival al que corresponden las ventas (id_festival del microservicio de Eventos).
+          example: 1
+        evento_correspondiente:
+          type: string
+          example: "Subsonic Belgium"
+        volumen_de_visitas:
+          type: integer
+          format: int32
+          example: 12500
+        volumen_de_ventas_e_ingresos:
+          type: integer
+          format: int32
+          example: 84500
+
+    EstadoConsulta:
+      type: string
+      enum: [pendiente, en_proceso, resuelta, cerrada]
+      example: pendiente
+
+    CategoriaContacto:
+      type: string
+      enum: [general, tecnico, pago, evento, soporte_operativo, otros]
+      example: tecnico
+
+    Soporte:
+      type: object
+      required:
+        - id_consulta
+        - usuario
+        - estado_consulta
+        - mensaje
+        - categoria_contacto
+      properties:
+        id_consulta:
+          type: integer
+          format: int32
+          example: 101
+        usuario:
+          $ref: '#/components/schemas/Usuarios'
+        estado_consulta:
+          $ref: '#/components/schemas/EstadoConsulta'
+        mensaje:
+          type: string
+          example: "Necesito ayuda con la cancelación de una entrada."
+        categoria_contacto:
+          $ref: '#/components/schemas/CategoriaContacto'
+
+    SoporteRequest:
+      type: object
+      required:
+        - usuario
+        - estado_consulta
+        - mensaje
+        - categoria_contacto
+      properties:
+        usuario:
+          $ref: '#/components/schemas/Usuarios'
+        estado_consulta:
+          $ref: '#/components/schemas/EstadoConsulta'
+        mensaje:
+          type: string
+        categoria_contacto:
+          $ref: '#/components/schemas/CategoriaContacto'
