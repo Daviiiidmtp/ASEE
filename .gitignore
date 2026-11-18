@@ -13,3 +13,6 @@ __pycache__/
 
 # Credenciales de Firebase (no subir a GitHub)
 firebase-claves.json
+
+# Configuración local de docker-compose (contraseñas)
+.env

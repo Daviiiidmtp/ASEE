@@ -1,0 +1,15 @@
+# Lo que no hace falta para construir la imagen
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log
+
+# Base de datos local (en Docker va en el volumen /data)
+*.db
+
+# Secretos: no se meten en la imagen. Las credenciales de Firebase se montan
+# como volumen en docker-compose.yml
+.env
+firebase-claves.json

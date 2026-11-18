@@ -1,20 +1,17 @@
-FROM python:3-alpine
+# Microservicio de Artistas (Python, Connexion).
+FROM python:3.12-slim
 
-RUN mkdir -p /usr/src/app /data
-WORKDIR /usr/src/app
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
 
-COPY requirements.txt /usr/src/app/
-
-RUN pip3 install --no-cache-dir -r requirements.txt
-
-COPY . /usr/src/app
-
-# La base de datos vive en un volumen para que los datos sobrevivan al contenedor.
-ENV ARTISTAS_DATABASE=/data/artistas.db
+# Dentro del contenedor tiene que escuchar en todas las interfaces, no solo en 127.0.0.1.
+# La base de datos SQLite vive en un volumen para que los datos sobrevivan al contenedor.
+ENV HOST=0.0.0.0 \
+    PORT=8080 \
+    ARTISTAS_DATABASE=/data/artistas.db
 VOLUME /data
-
 EXPOSE 8080
 
-ENTRYPOINT ["python3"]
-
-CMD ["-m", "openapi_server"]
+CMD ["python", "-m", "openapi_server"]

@@ -1,0 +1,157 @@
+# Subsonic Festival: los 5 microservicios con sus bases de datos.
+#
+#   docker compose up -d --build     construye las imágenes y arranca todo
+#   docker compose logs -f eventos   ver los logs de un servicio
+#   docker compose down              parar (los datos se conservan en los volúmenes)
+#   docker compose down -v           parar y BORRAR los datos
+#
+#   Para poblar:
+#   docker compose exec usuario python scripts/poblar_bd.py
+#   docker compose exec artista python scripts/poblar_bd.py
+#
+# Las contraseñas y algunos ajustes se leen del archivo .env de esta carpeta
+# (copia de .env.example). Si no existe, se usan los valores por defecto de abajo.
+#
+# El frontend (subsonicFestival) se sigue arrancando con "npm run dev": los
+# microservicios quedan en los mismos puertos de siempre (8080 a 8084).
+#
+# Dentro de Docker cada servicio llama a los demás por su nombre
+# (http://usuario:8081/api...), no por localhost.
+
+name: subsonic
+
+services:
+
+  # ------------------------------------------------------------------ bases de datos
+
+  eventos-mysql:
+    image: mysql:8.4
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci --default-time-zone=+00:00
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: eventos
+      MYSQL_USER: eventos
+      MYSQL_PASSWORD: ${EVENTOS_DB_PASSWORD:-eventos}
+    ports:
+      - "127.0.0.1:${EVENTOS_DB_PORT:-3306}:3306"
+    volumes:
+      - eventos-mysql-datos:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  espacios-postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: espacios
+      POSTGRES_USER: espacios
+      POSTGRES_PASSWORD: ${ESPACIOS_DB_PASSWORD:-espacios}
+    ports:
+      - "127.0.0.1:${ESPACIOS_DB_PORT:-5432}:5432"
+    volumes:
+      - espacios-postgres-datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U espacios -d espacios"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  productos-mongo:
+    image: mongo:8.0
+    ports:
+      - "127.0.0.1:${PRODUCTOS_DB_PORT:-27017}:27017"
+    volumes:
+      - productos-mongo-datos:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------ microservicios
+
+  artista:
+    build: ./ARTISTA_MICRO_SERVICE
+    environment:
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      USUARIO_URL: http://usuario:8081/api
+      EVENTOS_URL: http://eventos:8083/api
+      ESPACIOS_URL: http://espacios:8082/api
+    ports:
+      - "8080:8080"
+    volumes:
+      - artista-datos:/data
+    restart: unless-stopped
+
+  usuario:
+    build: ./USUARIO_MICRO_SERVICE
+    environment:
+      AUTH_DEV: "0"
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-admin@subsonic.com}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      ESPACIOS_URL: http://espacios:8082/api
+    ports:
+      - "8081:8081"
+    volumes:
+      - usuario-datos:/data
+      # Credenciales de Firebase: tienen que existir en USUARIO_MICRO_SERVICE/firebase-claves.json
+      - ./USUARIO_MICRO_SERVICE/firebase-claves.json:/app/firebase-claves.json:ro
+    restart: unless-stopped
+
+  espacios:
+    build: ./ESPACIOS_MICRO_SERVICE
+    environment:
+      ESPACIOS_DATABASE_URL: jdbc:postgresql://espacios-postgres:5432/espacios
+      ESPACIOS_DATABASE_USER: espacios
+      ESPACIOS_DATABASE_PASSWORD: ${ESPACIOS_DB_PASSWORD:-espacios}
+      USUARIO_URL: http://usuario:8081/api
+      EVENTOS_URL: http://eventos:8083/api
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "8082:8082"
+    depends_on:
+      espacios-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  eventos:
+    build: ./EVENTOS_MICRO_SERVICE
+    environment:
+      EVENTOS_DATABASE_URL: jdbc:mysql://eventos-mysql:3306/eventos?useUnicode=true&characterEncoding=UTF-8
+      EVENTOS_DATABASE_USER: eventos
+      EVENTOS_DATABASE_PASSWORD: ${EVENTOS_DB_PASSWORD:-eventos}
+      USUARIO_URL: http://usuario:8081/api
+      ARTISTAS_URL: http://artista:8080/api
+      ESPACIOS_URL: http://espacios:8082/api
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "8083:8083"
+    depends_on:
+      eventos-mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  productos:
+    build: ./PRODUCTOS_MICRO_SERVICE
+    environment:
+      PRODUCTOS_DATABASE_URL: mongodb://productos-mongo:27017/productos
+      USUARIO_URL: http://usuario:8081/api
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "8084:8084"
+    depends_on:
+      productos-mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  eventos-mysql-datos:
+  espacios-postgres-datos:
+  productos-mongo-datos:
+  artista-datos:
+  usuario-datos:
