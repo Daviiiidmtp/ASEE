@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from utilidades import config, errores
+from utilidades import errores
 from utilidades.clients import usuario_client
 
 log = logging.getLogger("utilidades")
@@ -24,24 +24,15 @@ class UsuarioActual:
         return self.rol == "admin"
 
 
-def _perfil_admin(token):
-    return {"id": "admin", "nombre": "Administrador", "apellidos": "Sistema",
-            "email": "admin@subsonic.com", "rol": "admin", "activo": True}
-
-
 def autenticar(token):
-    if config.ADMIN_TOKEN and token == config.ADMIN_TOKEN:
-        perfil = _perfil_admin(token)
-        return UsuarioActual(token, "admin", perfil["email"], perfil)
-    if usuario_client.configurado():
-        perfil = usuario_client.usuario_del_token(token)
-        if not isinstance(perfil, dict) or not perfil.get("email"):
-            raise errores.no_autorizado()
-        if perfil.get("activo") is False:
-            raise errores.acceso_denegado("La cuenta está desactivada")
-        return UsuarioActual(token, perfil.get("rol", "cliente"), perfil["email"].lower(), perfil)
-    perfil = _perfil_admin(token)
-    return UsuarioActual(token, "admin", perfil["email"], perfil)
+    """Valida el token (de Firebase) con GET /users de Usuario, que devuelve el perfil y el rol.
+    Si la cuenta está desactivada, Usuario responde 403 y ese 403 llega tal cual."""
+    if not usuario_client.configurado():
+        raise errores.servicio_no_disponible("Usuario")
+    perfil = usuario_client.usuario_del_token(token)
+    if not isinstance(perfil, dict) or not perfil.get("email"):
+        raise errores.no_autorizado()
+    return UsuarioActual(token, perfil.get("rol", "cliente"), perfil["email"].lower(), perfil)
 
 
 def usuario_actual(credenciales: HTTPAuthorizationCredentials = Depends(bearer)):
@@ -56,6 +47,6 @@ def admin_actual(usuario: UsuarioActual = Depends(usuario_actual)):
     return usuario
 
 
-def avisar_modo_desarrollo():
-    if not config.ADMIN_TOKEN and not usuario_client.configurado():
-        log.warning("Ni USUARIO_URL ni ADMIN_TOKEN están definidos: cualquier token se acepta como administrador (solo desarrollo).")
+def avisar_si_falta_usuario():
+    if not usuario_client.configurado():
+        log.warning("USUARIO_URL no está definida: no se puede validar ningún token (las rutas protegidas responden 503).")

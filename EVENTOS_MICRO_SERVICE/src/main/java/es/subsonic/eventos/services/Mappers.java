@@ -25,9 +25,9 @@ public final class Mappers {
                 e.estado(), e.compradorNombre(), e.compradorEmail(), e.codigoQr(), e.solicitudCancelacion());
     }
 
-    public static Festival festival(FestivalDB f, List<Horario> horarios, List<PaseDB> pases) {
+    public static Festival festival(FestivalDB f, List<Horario> horarios, List<PaseDB> pases, int entradasVendidas) {
         return new Festival(f.idFestival(), f.nombreEvento(), f.fechaInicio(), f.fechaFin(), f.ubicacion(),
                 f.espaciosUtilizados(), horarios, f.patrocinadores(), f.descripcion(), f.urlImagen(),
-                pases.stream().map(Mappers::pase).toList());
+                pases.stream().map(Mappers::pase).toList(), entradasVendidas);
     }
 }

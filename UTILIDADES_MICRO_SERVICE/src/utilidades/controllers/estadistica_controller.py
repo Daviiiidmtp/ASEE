@@ -30,7 +30,3 @@ def obtener_estadisticas_admin(usuario=Depends(admin_actual)):
 def obtener_estadisticas_eventos(usuario=Depends(admin_actual)):
     return estadistica_service.estadisticas_por_evento(usuario)
 
-
-@router.get("/{id_estadistica}", response_model=Estadisticas, operation_id="obtener_estadistica_por_id")
-def obtener_estadistica_por_id(id_estadistica: str, usuario=Depends(admin_actual)):
-    return estadistica_service.estadistica_por_id(id_estadistica)

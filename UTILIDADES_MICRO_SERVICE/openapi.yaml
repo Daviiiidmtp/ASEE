@@ -7,7 +7,7 @@ info:
     soporte. Sus endpoints permiten consultar métricas generales, resumir
     información por festival y dar seguimiento al estado de las solicitudes
     de atención. Para construir los informes, Utilidades consulta datos de
-    Eventos, Artista, Espacios y Usuario mediante llamadas síncronas.
+    Eventos, Artista y Usuario mediante llamadas síncronas.
   version: 0.0.1
 servers:
   - url: /api
@@ -27,8 +27,10 @@ paths:
       summary: Obtener el listado de estadísticas del festival.
       description: |
         Devuelve las métricas generales de festivales, como visitas y volumen
-        de ventas e ingresos. Para obtener los datos de festivales y entradas,
-        Utilidades consulta al microservicio de Eventos.
+        de ventas e ingresos: una fila con los totales de todos los festivales
+        y una fila por festival. Requiere permisos de administrador. Para
+        obtener los datos de festivales y entradas, Utilidades consulta al
+        microservicio de Eventos.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -48,35 +50,13 @@ paths:
                 items:
                   $ref: '#/components/schemas/Estadisticas'
         '401':
-          description: No autorizado.
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
 
-  /estadisticas/{id_estadistica}:
-    get:
-      tags:
-        - Estadísticas
-      summary: Obtener una estadística concreta por su ID.
-      description: Recupera una métrica propiedad de Utilidades mediante su identificador. No requiere consultar otros microservicios.
-      operationId: obtener_estadistica_por_id
-      security:
-        - HTTPBearer: []
-      parameters:
-        - name: id_estadistica
-          in: path
-          required: true
-          schema:
-            type: string
-          description: Identificador de la estadística.
-      responses:
-        '200':
-          description: Estadística obtenida correctamente.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Estadisticas'
-        '404':
-          description: Estadística no encontrada.
-
-  /estadisticas/festivales: ##########################
+  /estadisticas/festivales:
     get:
       tags:
         - Estadísticas
@@ -85,14 +65,13 @@ paths:
         Devuelve cantidades agregadas de festivales, artistas, asistentes y
         escenarios. Estos datos no incluyen información económica, por lo que
         la consulta es pública y no requiere autenticación. Utilidades obtiene
-        la información de festivales y entradas en Eventos y los datos de
-        artistas y horarios en Artista.
+        los festivales en Eventos, que incluyen el número de entradas vendidas
+        de cada uno (los asistentes), y los datos de artistas y horarios en
+        Artista.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
         Utilidades -> Eventos -> GET /festivales
-
-        Utilidades -> Eventos -> GET /entradas
 
         Utilidades -> Artista -> GET /artistas
 
@@ -107,26 +86,27 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/EstadisticasFestival'
-  /estadisticas/administrativas: ##########################
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+
+  /estadisticas/administrativas:
     get:
       tags:
         - Estadísticas
       summary: Obtener las estadísticas administrativas del festival.
       description: |
         Devuelve indicadores administrativos de visitas, ventas e ingresos,
-        proveedores activos y eventos registrados. Utilidades consulta los
-        dominios responsables de los eventos, las entradas, los alquileres y
-        los perfiles de proveedores.
+        proveedores activos y eventos registrados. Requiere permisos de
+        administrador. Utilidades consulta a Eventos los festivales y las
+        entradas, y a Usuario el resumen de proveedores. Un proveedor cuenta
+        como activo si su cuenta está activa y tiene algún alquiler activo
+        (Usuario obtiene los alquileres de Espacios).
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
         Utilidades -> Eventos -> GET /festivales
 
         Utilidades -> Eventos -> GET /entradas
-
-        Utilidades -> Espacios -> GET /espacios
-
-        Utilidades -> Espacios -> GET /espacios/{id_espacio}/alquileres
 
         Utilidades -> Usuario -> GET /users/proveedores
       operationId: obtener_estadisticas_admin
@@ -142,17 +122,21 @@ paths:
                 items:
                   $ref: '#/components/schemas/EstadisticasAdministrativas'
         '401':
-          description: No autorizado.
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
 
-  /estadisticas/eventos: ##########################
+  /estadisticas/eventos:
     get:
       tags:
         - Estadísticas
       summary: Obtener datos de los eventos del festival.
       description: |
         Devuelve métricas de visitas y ventas e ingresos agrupadas por
-        festival. Utilidades consulta a Eventos para obtener los festivales y
-        las entradas asociadas.
+        festival. Requiere permisos de administrador. Utilidades consulta a
+        Eventos para obtener los festivales y las entradas asociadas.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -172,7 +156,11 @@ paths:
                 items:
                   $ref: '#/components/schemas/EstadisticasVentasPorEvento'
         '401':
-          description: No autorizado.
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
 
   /soporte:
     get:
@@ -180,9 +168,10 @@ paths:
         - Soporte
       summary: Obtener todas las consultas de soporte.
       description: |
-        Lista las consultas de soporte con su usuario, categoría y estado.
-        Utilidades consulta a Usuario para validar y completar los datos del
-        usuario asociado.
+        Lista las consultas de soporte con su usuario, categoría y estado. Un
+        administrador recibe todas las consultas. Cualquier otro usuario
+        recibe solo las suyas. Utilidades consulta a Usuario para validar la
+        identidad y el rol del solicitante.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -200,7 +189,11 @@ paths:
                 items:
                   $ref: '#/components/schemas/Soporte'
         '401':
-          description: No autorizado.
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
 
     post:
       tags:
@@ -208,8 +201,9 @@ paths:
       summary: Crear una nueva consulta de soporte.
       description: |
         Registra una consulta de soporte con el mensaje y la categoría
-        indicados, asociándola al usuario correspondiente. Antes de crearla,
-        consulta a Usuario para validar la identidad del usuario.
+        indicados. La consulta se asocia al usuario del token y se crea en
+        estado pendiente. Antes de crearla, consulta a Usuario para validar la
+        identidad del usuario y obtener sus datos.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -231,7 +225,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Soporte'
         '400':
-          description: Datos de entrada incorrectos.
+          $ref: '#/components/responses/PeticionIncorrecta'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
 
   /soporte/{id_consulta}:
     get:
@@ -240,8 +240,9 @@ paths:
       summary: Obtener una consulta de soporte por su ID.
       description: |
         Recupera una consulta de soporte concreta, incluidos el usuario
-        asociado, su estado y su contenido. Utilidades consulta a Usuario para
-        resolver los datos del usuario.
+        asociado, su estado y su contenido. Solo pueden verla el usuario que
+        la creó y los administradores. Utilidades consulta a Usuario para
+        validar la identidad y el rol del solicitante.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -250,13 +251,7 @@ paths:
       security:
         - HTTPBearer: []
       parameters:
-        - name: id_consulta
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int32
-          description: Identificador de la consulta.
+        - $ref: '#/components/parameters/IdConsulta'
       responses:
         '200':
           description: Consulta obtenida correctamente.
@@ -264,45 +259,58 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Soporte'
+        '400':
+          $ref: '#/components/responses/PeticionIncorrecta'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
         '404':
-          description: Consulta no encontrada.
+          $ref: '#/components/responses/NoEncontrado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
 
     put:
       tags:
         - Soporte
       summary: Actualizar el estado de una consulta de soporte.
-      description: Actualiza el estado, mensaje o categoría de una consulta de soporte propiedad de Utilidades. No requiere consultar otros microservicios.
+      description: |
+        Cambia el estado de una consulta de soporte propiedad de Utilidades.
+        Solo modifica el estado: el mensaje y la categoría no se pueden
+        cambiar. Requiere permisos de administrador. Utilidades consulta a
+        Usuario para validar la identidad y el rol del solicitante.
+
+        Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
+
+        Utilidades -> Usuario -> GET /users
       operationId: actualizar_consulta_soporte
       security:
         - HTTPBearer: []
       parameters:
-        - name: id_consulta
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int32
-          description: Identificador de la consulta.
+        - $ref: '#/components/parameters/IdConsulta'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                mensaje:
-                  type: string
-                categoria_contacto:
-                  $ref: '#/components/schemas/CategoriaContacto'
+              $ref: '#/components/schemas/EstadoConsultaRequest'
       responses:
         '200':
-          description: Consulta actualizada correctamente.
+          description: Estado de la consulta actualizado correctamente.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Soporte'
+        '400':
+          $ref: '#/components/responses/PeticionIncorrecta'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
         '404':
-          description: Consulta no encontrada.
+          $ref: '#/components/responses/NoEncontrado'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
 
 components:
   securitySchemes:
@@ -312,7 +320,59 @@ components:
       bearerFormat: JWT
       description: "Se debe enviar el token en la cabecera como: Authorization: Bearer <token>"
 
+  parameters:
+    IdConsulta:
+      name: id_consulta
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+      description: Identificador de la consulta.
+
+  responses:
+    PeticionIncorrecta:
+      description: Datos de entrada incorrectos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
+    NoAutorizado:
+      description: No autorizado. Falta el token o no es válido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
+    AccesoDenegado:
+      description: Acceso denegado. La cuenta está desactivada o no tiene permisos para esta operación.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
+    NoEncontrado:
+      description: Consulta no encontrada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
+    ServicioNoDisponible:
+      description: Un microservicio consultado o la base de datos no está disponible.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Mensaje'
+
   schemas:
+    Mensaje:
+      type: object
+      required:
+        - mensaje
+      properties:
+        mensaje:
+          type: string
+          example: "Consulta no encontrada"
+
     Usuarios:
       type: object
       required:
@@ -324,7 +384,8 @@ components:
       properties:
         id:
           type: string
-          example: "usr-001"
+          description: Identificador del usuario en el microservicio de Usuario.
+          example: "1"
         nombre:
           type: string
           example: "David"
@@ -347,9 +408,6 @@ components:
           type: string
           enum: [cliente, proveedor, admin]
           example: "cliente"
-        activo:
-          type: boolean
-          example: true
 
     Estadisticas:
       type: object
@@ -374,26 +432,7 @@ components:
           format: int32
           example: 84500
 
-    EstadisticasRequest:
-      type: object
-      required:
-        - metrica
-        - evento_correspondiente
-        - volumen_de_visitas
-        - volumen_de_ventas_e_ingresos
-      properties:
-        metrica:
-          type: string
-        evento_correspondiente:
-          type: string
-        volumen_de_visitas:
-          type: integer
-          format: int32
-        volumen_de_ventas_e_ingresos:
-          type: integer
-          format: int32
-
-    EstadisticasFestival: ################
+    EstadisticasFestival:
       type: object
       required:
         - numero_de_festivales
@@ -418,34 +457,35 @@ components:
           format: int32
           example: 101
 
-    EstadisticasAdministrativas: ###############
+    EstadisticasAdministrativas:
       type: object
       required:
-        - volumen_de_visitas 
+        - volumen_de_visitas
         - volumen_de_ventas_e_ingresos
         - proveedores_activos
         - eventos_registrados
       properties:
         volumen_de_visitas:
-          type: string
-          example: "ID del festival"
-        volumen_de_ventas_e_ingresos:
-          type: integer
-          format: int32
-          example: 500
-        proveedores_activos:
           type: integer
           format: int32
           example: 12500
-        eventos_registrados:
+        volumen_de_ventas_e_ingresos:
           type: integer
           format: int32
           example: 84500
+        proveedores_activos:
+          type: integer
+          format: int32
+          example: 12
+        eventos_registrados:
+          type: integer
+          format: int32
+          example: 3
 
-    EstadisticasVentasPorEvento: ###############
+    EstadisticasVentasPorEvento:
       type: object
       required:
-        - id_festival 
+        - id_festival
         - evento_correspondiente
         - volumen_de_visitas
         - volumen_de_ventas_e_ingresos
@@ -504,16 +544,22 @@ components:
     SoporteRequest:
       type: object
       required:
-        - usuario
-        - estado_consulta
         - mensaje
         - categoria_contacto
       properties:
-        usuario:
-          $ref: '#/components/schemas/Usuarios'
-        estado_consulta:
-          $ref: '#/components/schemas/EstadoConsulta'
         mensaje:
           type: string
+          minLength: 1
+          pattern: '\S'
+          description: Texto de la consulta. No puede estar vacío ni tener solo espacios.
+          example: "Necesito ayuda con la cancelación de una entrada."
         categoria_contacto:
           $ref: '#/components/schemas/CategoriaContacto'
+
+    EstadoConsultaRequest:
+      type: object
+      required:
+        - estado_consulta
+      properties:
+        estado_consulta:
+          $ref: '#/components/schemas/EstadoConsulta'

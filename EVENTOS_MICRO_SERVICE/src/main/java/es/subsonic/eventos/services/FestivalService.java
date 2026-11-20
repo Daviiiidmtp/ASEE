@@ -24,6 +24,7 @@ import es.subsonic.eventos.clients.ArtistaClient;
 import es.subsonic.eventos.clients.ArtistaClient.HorarioArtistas;
 import es.subsonic.eventos.clients.EspaciosClient;
 import es.subsonic.eventos.clients.UsuarioClient;
+import es.subsonic.eventos.dao.EntradaDAO;
 import es.subsonic.eventos.dao.FestivalDAO;
 import es.subsonic.eventos.dao.PaseDAO;
 import es.subsonic.eventos.models.dto.ArtistaResumeResponse;
@@ -49,14 +50,16 @@ public class FestivalService {
 
     private final FestivalDAO festivales;
     private final PaseDAO pases;
+    private final EntradaDAO entradas;
     private final ArtistaClient artistas;
     private final EspaciosClient espacios;
     private final UsuarioClient usuarios;
 
-    public FestivalService(FestivalDAO festivales, PaseDAO pases, ArtistaClient artistas, EspaciosClient espacios,
-            UsuarioClient usuarios) {
+    public FestivalService(FestivalDAO festivales, PaseDAO pases, EntradaDAO entradas, ArtistaClient artistas,
+            EspaciosClient espacios, UsuarioClient usuarios) {
         this.festivales = festivales;
         this.pases = pases;
+        this.entradas = entradas;
         this.artistas = artistas;
         this.espacios = espacios;
         this.usuarios = usuarios;
@@ -81,7 +84,8 @@ public class FestivalService {
 
     public Festival obtener(int idFestival) {
         FestivalDB festival = buscar(idFestival);
-        return Mappers.festival(festival, horariosSinFallo(idFestival), pases.listarPorFestival(idFestival));
+        return Mappers.festival(festival, horariosSinFallo(idFestival), pases.listarPorFestival(idFestival),
+                entradas.contarVendidas(idFestival));
     }
 
     public List<Festival> buscar(String texto, String fecha, String ubicacion) {
@@ -213,10 +217,11 @@ public class FestivalService {
                 log.warn("Artistas no disponible: festivales sin horarios", e);
             }
         }
+        Map<Integer, Integer> vendidas = entradas.contarVendidasPorFestival();
         List<Festival> resultado = new ArrayList<>();
         for (FestivalDB f : lista) {
             resultado.add(Mappers.festival(f, horariosPorFestival.getOrDefault(f.idFestival(), List.of()),
-                    pases.listarPorFestival(f.idFestival())));
+                    pases.listarPorFestival(f.idFestival()), vendidas.getOrDefault(f.idFestival(), 0)));
         }
         return resultado;
     }
@@ -267,7 +272,7 @@ public class FestivalService {
             festivales.eliminar(id);
             throw e;
         }
-        return Mappers.festival(festival, creados, pases.listarPorFestival(id));
+        return Mappers.festival(festival, creados, pases.listarPorFestival(id), entradas.contarVendidas(id));
     }
 
     /**
@@ -317,7 +322,8 @@ public class FestivalService {
                 }
             }
         }
-        return Mappers.festival(buscar(idFestival), horarios, pases.listarPorFestival(idFestival));
+        return Mappers.festival(buscar(idFestival), horarios, pases.listarPorFestival(idFestival),
+                entradas.contarVendidas(idFestival));
     }
 
     /** Borra también la escaleta en Artistas. Las entradas vendidas se conservan. */

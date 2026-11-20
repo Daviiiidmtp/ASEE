@@ -2,7 +2,9 @@ package es.subsonic.eventos.dao;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -16,6 +18,9 @@ public class EntradaDAOSQL implements EntradaDAO {
 
     private static final String COLUMNAS = "id_entrada, id_festival, evento, fecha, lugar, tipo, precio, estado,"
             + " comprador_nombre, comprador_email, codigo_qr, solicitud_cancelacion";
+
+    /** Las entradas canceladas no cuentan como vendidas. */
+    private static final String VENDIDA = "estado <> 'cancelada'";
 
     private final JdbcTemplate jdbc;
 
@@ -55,6 +60,23 @@ public class EntradaDAOSQL implements EntradaDAO {
     public Optional<EntradaDB> buscar(String idEntrada) {
         return jdbc.query("SELECT " + COLUMNAS + " FROM entradas WHERE id_entrada = ?", EntradaDAOSQL::fila,
                 idEntrada).stream().findFirst();
+    }
+
+    @Override
+    public Map<Integer, Integer> contarVendidasPorFestival() {
+        Map<Integer, Integer> vendidas = new HashMap<>();
+        jdbc.query("SELECT id_festival, COUNT(*) AS total FROM entradas WHERE " + VENDIDA + " GROUP BY id_festival",
+                rs -> {
+                    vendidas.put(rs.getInt("id_festival"), rs.getInt("total"));
+                });
+        return vendidas;
+    }
+
+    @Override
+    public int contarVendidas(int idFestival) {
+        Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM entradas WHERE id_festival = ? AND " + VENDIDA,
+                Integer.class, idFestival);
+        return total == null ? 0 : total;
     }
 
     @Override

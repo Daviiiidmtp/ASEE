@@ -627,10 +627,11 @@ paths:
         - Festival
       summary: Listado de todos los festivales.
       description: |
-        Devuelve festivales propiedad de Eventos. Para incluir los horarios,
-        Eventos consulta al microservicio de Artista mediante GET /horarios.
-        Si Artista no está disponible, los festivales se devuelven igualmente
-        con horarios vacío.
+        Devuelve festivales propiedad de Eventos. Cada festival incluye el
+        número de entradas vendidas, sin datos de los compradores. Para incluir
+        los horarios, Eventos consulta al microservicio de Artista mediante
+        GET /horarios. Si Artista no está disponible, los festivales se
+        devuelven igualmente con horarios vacío.
 
         Se trata de una COMUNICACIÓN SÍNCRONA de tipo CONSULTA:
 
@@ -1355,6 +1356,7 @@ components:
         - fecha_inicio
         - fecha_fin
         - ubicacion
+        - entradas_vendidas
       properties:
         id_festival:
           type: integer
@@ -1389,6 +1391,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Pase'
+        entradas_vendidas:
+          type: integer
+          format: int32
+          minimum: 0
+          readOnly: true
+          description: Número de entradas vendidas del festival (las canceladas no cuentan). Es un dato público y no incluye información de los compradores.
+          example: 1250
 
     FestivalRequest:
       type: object

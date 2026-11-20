@@ -1,7 +1,6 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 CANCELADA = "cancelada"
-ALQUILER_CANCELADO = "cancelado"
 
 
 def entradas_validas(entradas):
@@ -30,13 +29,15 @@ def agrupar_por_festival(festivales, entradas):
     return resultado
 
 
+def asistentes(festivales):
+    """Suma de las entradas vendidas (no canceladas) que Eventos indica en cada festival."""
+    return sum(int(f.get("entradas_vendidas") or 0) for f in festivales)
+
+
 def contar_escenarios(horarios):
     return len({str(h.get("stage")).strip().lower() for h in horarios if h.get("stage")})
 
 
-def proveedores_con_alquiler(alquileres):
-    return {
-        str(a.get("proveedor_id")).strip().lower()
-        for a in alquileres
-        if a.get("proveedor_id") and a.get("estado") != ALQUILER_CANCELADO
-    }
+def proveedores_activos(proveedores):
+    """Proveedores con la cuenta activa y algún alquiler activo, según GET /users/proveedores de Usuario."""
+    return sum(1 for p in proveedores if p.get("estado") == "activo" and (p.get("alquileres_activos") or 0) > 0)

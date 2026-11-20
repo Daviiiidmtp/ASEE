@@ -31,12 +31,11 @@ docker compose up --build
 | `PORT` / `HOST` | Puerto (8085) y dirección de escucha |
 | `MONGO_URL` / `MONGO_DB` | Conexión a MongoDB y nombre de la base de datos |
 | `USUARIO_URL` | Valida el token con `GET /users` de Usuario |
-| `EVENTOS_URL`, `ARTISTAS_URL`, `ESPACIOS_URL` | Microservicios consultados para las estadísticas |
-| `ADMIN_TOKEN` | Token fijo de administrador (desarrollo y pruebas) |
-| `SERVICE_TOKEN` | Token con el que Utilidades consulta las entradas en Eventos para la estadística pública. Por defecto, `ADMIN_TOKEN`. Debe coincidir con el `ADMIN_TOKEN` de Eventos |
+| `EVENTOS_URL`, `ARTISTAS_URL` | Microservicios consultados para las estadísticas |
 | `CORS_ORIGINS` | Orígenes permitidos para el frontend |
 
-Si no se define `USUARIO_URL` ni `ADMIN_TOKEN`, se acepta cualquier token como administrador (solo desarrollo).
+Todas las rutas protegidas validan el token de Firebase del usuario con `GET /users` de Usuario, así que `USUARIO_URL` es obligatoria: sin ella responden 503.
+Ese mismo token es el que se reenvía a Eventos y Usuario para las estadísticas de administrador.
 Si no se define la URL de un microservicio, sus datos cuentan como vacíos.
 
 ## Colecciones de MongoDB
@@ -44,7 +43,6 @@ Si no se define la URL de un microservicio, sus datos cuentan como vacíos.
 | Colección | Contenido |
 |---|---|
 | `soporte` | Consultas de soporte (`id_consulta`, `usuario`, `estado_consulta`, `mensaje`, `categoria_contacto`, fechas) |
-| `estadisticas` | Última foto de las métricas generales (`_id` = `total` o el `id_festival`) |
 | `contadores` | Secuencia para generar `id_consulta` enteros |
 
 ## Endpoints
@@ -52,14 +50,13 @@ Si no se define la URL de un microservicio, sus datos cuentan como vacíos.
 | Método | Ruta | Acceso | Consulta a |
 |---|---|---|---|
 | GET | `/api/estadisticas` | Admin | Eventos |
-| GET | `/api/estadisticas/{id_estadistica}` | Admin | — |
-| GET | `/api/estadisticas/festivales` | Público | Eventos, Artista |
-| GET | `/api/estadisticas/administrativas` | Admin | Eventos, Espacios, Usuario |
+| GET | `/api/estadisticas/festivales` | Público | Eventos (`entradas_vendidas` de cada festival), Artista |
+| GET | `/api/estadisticas/administrativas` | Admin | Eventos, Usuario |
 | GET | `/api/estadisticas/eventos` | Admin | Eventos |
 | GET | `/api/soporte` | Usuario (admin ve todas) | Usuario |
-| POST | `/api/soporte` | Usuario | Usuario |
+| POST | `/api/soporte` | Usuario (la consulta es suya y empieza `pendiente`) | Usuario |
 | GET | `/api/soporte/{id_consulta}` | Propietario o admin | Usuario |
-| PUT | `/api/soporte/{id_consulta}` | Propietario o admin (solo admin cambia el estado) | — |
+| PUT | `/api/soporte/{id_consulta}` | Admin (solo cambia el estado) | Usuario |
 
 ## Criterios de cálculo
 
@@ -67,9 +64,9 @@ Si no se define la URL de un microservicio, sus datos cuentan como vacíos.
 |---|---|
 | Visitas | Entradas no canceladas |
 | Ventas e ingresos | Suma de precios de las entradas no canceladas, redondeada a euros |
-| Asistentes | Entradas no canceladas |
+| Asistentes | Suma de `entradas_vendidas` de los festivales de Eventos (entradas no canceladas, dato público) |
 | Escenarios | Nombres de `stage` distintos en los horarios |
-| Proveedores activos | Proveedores activos en Usuario con algún alquiler no cancelado en Espacios |
+| Proveedores activos | Proveedores con la cuenta activa y algún alquiler activo, según `GET /users/proveedores` de Usuario (que los consulta en Espacios) |
 | Eventos registrados | Festivales de Eventos |
 
 ## Pruebas

@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timezone
 
 from utilidades.database import obtener_db, siguiente_id
@@ -25,7 +26,8 @@ def crear(usuario, estado, mensaje, categoria):
 
 
 def listar(email=None):
-    filtro = {"usuario.email": email} if email else {}
+    # Sin distinguir mayúsculas, por si hay consultas antiguas guardadas con el email tal cual
+    filtro = {"usuario.email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}} if email else {}
     return [_limpiar(d) for d in obtener_db().soporte.find(filtro).sort("id_consulta", 1)]
 
 

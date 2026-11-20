@@ -17,5 +17,6 @@ public record Festival(
         @JsonProperty("patrocinadores") List<String> patrocinadores,
         @JsonProperty("descripcion") String descripcion,
         @JsonProperty("url_imagen") String urlImagen,
-        @JsonProperty("pases") List<Pase> pases) {
+        @JsonProperty("pases") List<Pase> pases,
+        @JsonProperty("entradas_vendidas") Integer entradasVendidas) {
 }

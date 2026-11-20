@@ -17,9 +17,5 @@ def no_encontrado(mensaje):
     return ErrorApi(404, mensaje)
 
 
-def peticion_invalida(mensaje):
-    return ErrorApi(400, mensaje)
-
-
 def servicio_no_disponible(servicio):
     return ErrorApi(503, f"El microservicio de {servicio} no está disponible")

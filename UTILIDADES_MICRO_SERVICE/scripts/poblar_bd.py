@@ -7,18 +7,17 @@ from utilidades.database import crear_indices, obtener_db
 from utilidades.repositories import soporte_repository
 
 CONSULTAS = [
-    ({"id": "1", "nombre": "Ana", "apellidos": "López", "email": "cliente@subsonic.com", "rol": "cliente", "activo": True},
+    ({"id": "1", "nombre": "Ana", "apellidos": "López", "email": "cliente@subsonic.com", "rol": "cliente"},
      "pendiente", "No me ha llegado el correo con la entrada.", "tecnico"),
-    ({"id": "2", "nombre": "Pepe", "apellidos": "Ruiz", "email": "proveedor@subsonic.com", "rol": "proveedor", "activo": True},
+    ({"id": "2", "nombre": "Pepe", "apellidos": "Ruiz", "email": "proveedor@subsonic.com", "rol": "proveedor"},
      "en_proceso", "¿Cuándo se confirma mi alquiler del espacio?", "soporte_operativo"),
-    ({"id": "1", "nombre": "Ana", "apellidos": "López", "email": "cliente@subsonic.com", "rol": "cliente", "activo": True},
+    ({"id": "1", "nombre": "Ana", "apellidos": "López", "email": "cliente@subsonic.com", "rol": "cliente"},
      "resuelta", "Me han cobrado dos veces el pase VIP.", "pago"),
 ]
 
 if __name__ == "__main__":
     db = obtener_db()
     db.soporte.delete_many({})
-    db.estadisticas.delete_many({})
     db.contadores.delete_many({})
     crear_indices()
     for usuario, estado, mensaje, categoria in CONSULTAS:

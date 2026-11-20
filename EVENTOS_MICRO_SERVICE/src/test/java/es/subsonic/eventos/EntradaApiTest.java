@@ -163,6 +163,23 @@ class EntradaApiTest extends ApiTest {
     }
 
     @Test
+    void elFestivalCuentaPublicamenteSusEntradasVendidas() throws Exception {
+        mvc.perform(get("/api/festivales/" + idFestival)).andExpect(jsonPath("$.entradas_vendidas").value(0));
+        comprar(ADMIN);
+        String cancelada = comprar(ADMIN);
+        String solicitada = comprar(ADMIN);
+        mvc.perform(cambiarEstado(cancelada, ADMIN, "cancelada")).andExpect(status().isOk());
+        mvc.perform(cambiarEstado(solicitada, ADMIN, "cancelacion_solicitada")).andExpect(status().isOk());
+        // Sin token: solo el número, las canceladas no cuentan
+        mvc.perform(get("/api/festivales/" + idFestival))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entradas_vendidas").value(2));
+        mvc.perform(get("/api/festivales"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].entradas_vendidas").value(2));
+    }
+
+    @Test
     void elAdminDecideLaCancelacion() throws Exception {
         String id = comprar(ADMIN);
         mvc.perform(cambiarEstado(id, ADMIN, "cancelacion_solicitada")).andExpect(status().isOk());

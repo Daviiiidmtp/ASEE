@@ -2,11 +2,11 @@ import pytest
 from conftest import ADMIN, cabecera
 
 from utilidades import errores
-from utilidades.clients import artista_client, espacios_client, eventos_client, usuario_client
+from utilidades.clients import artista_client, eventos_client, usuario_client
 
 FESTIVALES = [
-    {"id_festival": 1, "nombre_evento": "Subsonic Belgium"},
-    {"id_festival": 2, "nombre_evento": "Subsonic Japan"},
+    {"id_festival": 1, "nombre_evento": "Subsonic Belgium", "entradas_vendidas": 2},
+    {"id_festival": 2, "nombre_evento": "Subsonic Japan", "entradas_vendidas": 1},
 ]
 ENTRADAS = [
     {"id_festival": 1, "precio": 199.0, "estado": "activa"},
@@ -23,19 +23,12 @@ def remotos(monkeypatch):
     monkeypatch.setattr(artista_client, "artistas", lambda: [{"id_artista": 1}, {"id_artista": 2}, {"id_artista": 3}])
     monkeypatch.setattr(artista_client, "horarios", lambda: [
         {"stage": "Main Stage"}, {"stage": "main stage"}, {"stage": "Techno Tent"}])
-    monkeypatch.setattr(espacios_client, "espacios", lambda: [{"id": 10}, {"id": 11}])
-    alquileres = {
-        10: [{"proveedor_id": "prov@test.com", "estado": "confirmado"},
-             {"proveedor_id": "baja@test.com", "estado": "pendiente"}],
-        11: [{"proveedor_id": "otro@test.com", "estado": "cancelado"},
-             {"proveedor_id": "7", "estado": "confirmado"}],
-    }
-    monkeypatch.setattr(espacios_client, "alquileres_de_espacio", lambda id_espacio, token: alquileres[id_espacio])
+    # Resumen de GET /users/proveedores: activo con alquileres, inactivo, activo sin alquileres activos
     monkeypatch.setattr(usuario_client, "proveedores", lambda token: [
-        {"email": "prov@test.com", "estado": "activo"},
-        {"email": "baja@test.com", "estado": "inactivo"},
-        {"email": "otro@test.com", "estado": "activo"},
-        {"id": "7", "email": "porid@test.com", "estado": "activo"},
+        {"id": "2", "email": "prov@test.com", "estado": "activo", "alquileres_activos": 2},
+        {"id": "4", "email": "baja@test.com", "estado": "inactivo", "alquileres_activos": 1},
+        {"id": "5", "email": "otro@test.com", "estado": "activo", "alquileres_activos": 0},
+        {"id": "7", "email": "porid@test.com", "estado": "activo", "alquileres_activos": 1},
     ])
 
 
@@ -44,6 +37,14 @@ def test_festivales_es_publico(client, remotos):
     assert r.status_code == 200
     assert r.json() == [{"numero_de_festivales": 2, "numero_de_artistas": 3,
                          "numero_de_asistentes": 3, "numero_de_escenarios": 2}]
+
+
+def test_festivales_no_lee_las_entradas(client, remotos, monkeypatch):
+    # Es pública: los asistentes salen de entradas_vendidas, sin pedir las entradas a Eventos
+    def no_llamar(token):
+        raise AssertionError("no debe pedir las entradas")
+    monkeypatch.setattr(eventos_client, "entradas", no_llamar)
+    assert client.get("/api/estadisticas/festivales").json()[0]["numero_de_asistentes"] == 3
 
 
 def test_festivales_sin_servicios_configurados(client):
@@ -70,20 +71,18 @@ def test_administrativas(client, remotos):
                          "proveedores_activos": 2, "eventos_registrados": 2}]
 
 
-def test_generales_y_por_id(client, remotos):
+def test_generales(client, remotos):
     r = client.get("/api/estadisticas", headers=ADMIN)
     assert r.status_code == 200
     assert len(r.json()) == 3
-    assert r.json()[0]["volumen_de_ventas_e_ingresos"] == 599
-    total = client.get("/api/estadisticas/total", headers=ADMIN)
-    assert total.status_code == 200
-    assert total.json()["evento_correspondiente"] == "Todos los festivales"
-    festival = client.get("/api/estadisticas/2", headers=ADMIN)
-    assert festival.json()["evento_correspondiente"] == "Subsonic Japan"
+    assert r.json()[0] == {"metrica": "Totales de todos los festivales", "evento_correspondiente": "Todos los festivales",
+                           "volumen_de_visitas": 3, "volumen_de_ventas_e_ingresos": 599}
+    assert r.json()[2]["evento_correspondiente"] == "Subsonic Japan"
 
 
-def test_estadistica_inexistente(client):
-    assert client.get("/api/estadisticas/999", headers=ADMIN).status_code == 404
+def test_no_existe_estadistica_por_id(client):
+    # El endpoint /estadisticas/{id_estadistica} ya no existe
+    assert client.get("/api/estadisticas/total", headers=ADMIN).status_code == 404
 
 
 def test_requiere_token(client):

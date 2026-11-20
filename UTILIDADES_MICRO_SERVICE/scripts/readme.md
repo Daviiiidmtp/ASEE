@@ -1,6 +1,6 @@
 # Datos de prueba
 
-Borra las colecciones de Utilidades e inserta consultas de soporte de ejemplo:
+Borra las consultas de soporte de Utilidades e inserta consultas de soporte de ejemplo:
 
 ```bash
 python scripts/poblar_bd.py

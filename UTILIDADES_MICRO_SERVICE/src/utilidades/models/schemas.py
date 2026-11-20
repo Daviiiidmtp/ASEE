@@ -1,7 +1,7 @@
 from enum import Enum
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class Rol(str, Enum):
@@ -36,7 +36,6 @@ class Usuarios(BaseModel):
     telefono: Optional[str] = None
     direccion: Optional[str] = None
     rol: Rol
-    activo: Optional[bool] = True
 
 
 class Estadisticas(BaseModel):
@@ -76,16 +75,20 @@ class Soporte(BaseModel):
 
 
 class SoporteRequest(BaseModel):
-    usuario: Usuarios
-    estado_consulta: EstadoConsulta
+    """La consulta se asocia al usuario del token y siempre se crea pendiente."""
     mensaje: str = Field(min_length=1)
     categoria_contacto: CategoriaContacto
 
+    @field_validator("mensaje")
+    @classmethod
+    def mensaje_con_texto(cls, valor):
+        if not valor.strip():
+            raise ValueError("no puede estar vacío ni tener solo espacios")
+        return valor
 
-class SoporteUpdateRequest(BaseModel):
-    mensaje: Optional[str] = Field(default=None, min_length=1)
-    categoria_contacto: Optional[CategoriaContacto] = None
-    estado_consulta: Optional[EstadoConsulta] = None
+
+class EstadoConsultaRequest(BaseModel):
+    estado_consulta: EstadoConsulta
 
 
 class Mensaje(BaseModel):

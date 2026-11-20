@@ -2,8 +2,8 @@ from typing import List
 
 from fastapi import APIRouter, Depends, Path
 
-from utilidades.models.schemas import Soporte, SoporteRequest, SoporteUpdateRequest
-from utilidades.security.auth import usuario_actual
+from utilidades.models.schemas import EstadoConsultaRequest, Soporte, SoporteRequest
+from utilidades.security.auth import admin_actual, usuario_actual
 from utilidades.services import soporte_service
 
 router = APIRouter(prefix="/soporte", tags=["Soporte"])
@@ -25,5 +25,6 @@ def obtener_consulta_soporte_por_id(id_consulta: int = Path(ge=1), usuario=Depen
 
 
 @router.put("/{id_consulta}", response_model=Soporte, operation_id="actualizar_consulta_soporte")
-def actualizar_consulta_soporte(peticion: SoporteUpdateRequest, id_consulta: int = Path(ge=1), usuario=Depends(usuario_actual)):
-    return soporte_service.actualizar(id_consulta, peticion, usuario)
+def actualizar_consulta_soporte(peticion: EstadoConsultaRequest, id_consulta: int = Path(ge=1), usuario=Depends(admin_actual)):
+    # Solo el administrador cambia el estado; el mensaje y la categoría no se modifican
+    return soporte_service.cambiar_estado(id_consulta, peticion.estado_consulta)

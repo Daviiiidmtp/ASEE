@@ -11,7 +11,7 @@ from utilidades import config
 from utilidades.controllers import estadistica_controller, soporte_controller
 from utilidades.database import crear_indices
 from utilidades.errores import ErrorApi
-from utilidades.security.auth import avisar_modo_desarrollo
+from utilidades.security.auth import avisar_si_falta_usuario
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("utilidades")
@@ -23,7 +23,7 @@ async def lifespan(app):
         crear_indices()
     except Exception as error:
         log.warning("No se pudo conectar con MongoDB al arrancar: %s", error)
-    avisar_modo_desarrollo()
+    avisar_si_falta_usuario()
     yield
 
 
@@ -56,8 +56,8 @@ async def manejar_mongo(request: Request, error: PyMongoError):
 
 @app.exception_handler(RequestValidationError)
 async def manejar_validacion(request: Request, error: RequestValidationError):
-    detalles = [f"{'.'.join(str(p) for p in e['loc'][1:])}: {e['msg']}" for e in error.errors()]
-    return JSONResponse(status_code=400, content={"mensaje": "Datos de entrada incorrectos", "errores": detalles})
+    detalles = "; ".join(f"{'.'.join(str(p) for p in e['loc'][1:]) or 'cuerpo'}: {e['msg']}" for e in error.errors())
+    return JSONResponse(status_code=400, content={"mensaje": f"Datos de entrada incorrectos ({detalles})"})
 
 
 app.include_router(estadistica_controller.router, prefix="/api")
