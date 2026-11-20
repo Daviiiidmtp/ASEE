@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { obtenerMusicaFestival } from '../services/artistaService';
 import { obtenerFestivales, buscarFestivales } from '../services/eventoService';
+import { obtenerEstadisticasFestivales } from '../services/estadisticaService';
 
 export default function Inicio() {
   // Estado para manejar la búsqueda
@@ -19,12 +20,8 @@ export default function Inicio() {
   // Variable para guardar los festivales que vengan de Python
   const [catalogoEventos, setCatalogoEventos] = useState([]);
   const [eventosBackend, setEventosBackend] = useState([]);
-  const [estadisticas, setEstadisticas] = useState({
-    festivales: 0,
-    artistas: 0,
-    asistentes: 0,
-    escenarios: 0,
-  });
+  // Estadísticas del microservicio de Utilidades (null mientras cargan o si fallan)
+  const [estadisticas, setEstadisticas] = useState(null);
   const [datosArtistas, setDatosArtistas] = useState([]);
   const [artistaActivo, setArtistaActivo] = useState(null);
   const [videoActivo, setVideoActivo] = useState(null);
@@ -58,17 +55,8 @@ export default function Inicio() {
   }, []);
 
   useEffect(() => {
-    fetch(`${import.meta.env.VITE_URL_MICRO_SERVICE_UTILIDADES_BASE}/api/estadisticas/festivales`)
-      .then(respuesta => respuesta.json())
-      .then(lista => {
-        const datos = Array.isArray(lista) ? lista[0] : null;
-        setEstadisticas({
-          festivales: Number(datos?.numero_de_festivales) || 0,
-          artistas: Number(datos?.numero_de_artistas) || 0,
-          asistentes: Number(datos?.numero_de_asistentes) || 0,
-          escenarios: Number(datos?.numero_de_escenarios) || 0,
-        });
-      })
+    obtenerEstadisticasFestivales()
+      .then(setEstadisticas)
       .catch(error => console.error("Error al cargar estadísticas:", error));
   }, []);
 
@@ -98,6 +86,9 @@ export default function Inicio() {
   }, []);
 
   const formatearAsistentes = (total) => {
+    if (total == null) {
+      return '—';
+    }
     if (total >= 1000) {
       return `${(total / 1000).toFixed(1).replace('.0', '')}K`;
     }
@@ -330,10 +321,10 @@ export default function Inicio() {
       </div>
             </div>
             <div className="stats-bar">
-              <div className="stat"><div className="stat-num">{estadisticas.festivales}</div><div className="stat-label">Festivales</div></div>
-              <div className="stat"><div className="stat-num">{estadisticas.artistas}</div><div className="stat-label">Artistas</div></div>
-              <div className="stat"><div className="stat-num">{formatearAsistentes(estadisticas.asistentes)}</div><div className="stat-label">Asistentes</div></div>
-              <div className="stat"><div className="stat-num">{estadisticas.escenarios}</div><div className="stat-label">Escenarios</div></div>
+              <div className="stat"><div className="stat-num">{estadisticas?.festivales ?? '—'}</div><div className="stat-label">Festivales</div></div>
+              <div className="stat"><div className="stat-num">{estadisticas?.artistas ?? '—'}</div><div className="stat-label">Artistas</div></div>
+              <div className="stat"><div className="stat-num">{formatearAsistentes(estadisticas?.asistentes)}</div><div className="stat-label">Asistentes</div></div>
+              <div className="stat"><div className="stat-num">{estadisticas?.escenarios ?? '—'}</div><div className="stat-label">Escenarios</div></div>
             </div>
           </div>
         </section>

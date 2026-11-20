@@ -79,45 +79,6 @@ Por favor, coloca ambos archivos en la raíz de la carpeta `/backend` antes de e
 
 ### Pasos
 
-```bash
-# Clonar el repositorio
-git clone https://github.com/jnogalesg/SubsonicFestival_L3G1
-cd subsonicfestival_l3g1
-cd subsonicFestival
-```
-
-A partir de aquí, necesitas abrir **dos terminales**: una para arrancar el servidor Backend (Python) y otra para el Frontend (React).
-
-#### ⚙️ Backend 
-Abre tu primera terminal
-```bash
-# Navega a la carpeta del backend
-cd backend
-
-# Crear y activar el entorno virtual
-python -m venv .venv  # (Si falla 'python', prueba con 'python3' o 'py')
-
-# En Windows (PowerShell):
-.\.venv\Scripts\Activate.ps1
-# En Windows (CMD):
-.\.venv\Scripts\activate.bat
-# En Mac/Linux:
-source .venv/bin/activate
-
-# Para salir del entorno virtual más adelante, simplemente ejecuta el comando deactivate.
-
-# Instalar las dependencias del backend
-pip install -r requirements.txt
-
-# Poblar la base de datos (Datos de prueba iniciales):
-python scripts/poblar_bd.py
-
-# Arrancar el servidor de FastAPI
-python main.py
-```
-✅ El servidor Backend estará disponible en: http://127.0.0.1:8000 
-(Puede verse la documentación de la API en http://127.0.0.1:8000/docs)
-
 #### 💻 Frontend 
 Abre una segunda terminal, asegúrate de estar en la raíz del proyecto: 
 ```bash
@@ -131,6 +92,129 @@ npm install
 npm run dev
 ```
 ✅ El Frontend estará disponible en: **http://localhost:5173**
+
+---
+
+## 🐳 Levantar todos los microservicios con Docker
+
+Con un solo comando se levantan los 6 microservicios y sus bases de datos. El frontend se sigue arrancando aparte con `npm run dev`.
+
+### 📌 Requisitos
+
+* **[Docker Desktop](https://www.docker.com/products/docker-desktop/)** abierto y en marcha (en Windows, con el motor WSL 2). Incluye `docker compose`.
+* **[Node.js](https://nodejs.org/)** (versión LTS), solo para el frontend.
+* No hace falta instalar Java, Maven, Python ni bases de datos: cada imagen compila y arranca su microservicio dentro de Docker.
+* Tener libres estos puertos: `8080` a `8085` (microservicios), `3306`, `5432`, `27017` y `27018` (bases de datos).
+
+### 🧩 Qué se levanta
+
+| Microservicio | Puerto | Imagen (Dockerfile) | Base de datos (contenedor propio) |
+|---|---|---|---|
+| Artista | 8080 | `ARTISTA_MICRO_SERVICE/Dockerfile` (Python 3.12) | SQLite en el volumen `artista-datos` |
+| Usuario | 8081 | `USUARIO_MICRO_SERVICE/Dockerfile` (Python 3.12) | SQLite en el volumen `usuario-datos` |
+| Espacios | 8082 | `ESPACIOS_MICRO_SERVICE/Dockerfile` (Maven + Java 17) | PostgreSQL 17 (`espacios-postgres`, puerto 5432) |
+| Eventos | 8083 | `EVENTOS_MICRO_SERVICE/Dockerfile` (Maven + Java 17) | MySQL 8.4 (`eventos-mysql`, puerto 3306) |
+| Productos | 8084 | `PRODUCTOS_MICRO_SERVICE/Dockerfile` (Node 22) | MongoDB 8 (`productos-mongo`, puerto 27017) |
+| Utilidades | 8085 | `UTILIDADES_MICRO_SERVICE/Dockerfile` (Python 3.12) | MongoDB 8 (`utilidades-mongo`, puerto 27018) |
+
+Todo está definido en `docker-compose.yml`, en la raíz del proyecto. Dentro de Docker los microservicios se llaman entre sí por su nombre (`http://usuario:8081/api`...). Los puertos de las bases de datos son para entrar con DBeaver o Compass. Los de MySQL, PostgreSQL y el MongoDB de Productos solo se abren en tu propio ordenador (`127.0.0.1`). El MongoDB de Utilidades se abre en el `27018` para toda la red, sin usuario ni contraseña.
+
+### 📁 Archivos que tienes que preparar antes
+
+| Archivo | ¿Obligatorio? | Cómo conseguirlo |
+|---|---|---|
+| `USUARIO_MICRO_SERVICE/firebase-claves.json` | **Sí** | Credenciales de la cuenta de servicio de Firebase. Copia el que viene en el `.zip` de la entrega, o descárgalo en la consola de Firebase (*Configuración del proyecto* → *Cuentas de servicio* → *Generar nueva clave privada*). La estructura es la de `firebase-claves.example.json`. No se sube a GitHub. |
+| `.env` (en la raíz) | No | Copia de `.env.example`. Solo hace falta para cambiar contraseñas de las bases de datos, puertos, los emails de administrador (`ADMIN_EMAILS`) o los orígenes del frontend (`CORS_ORIGINS`). Si no existe, se usan los valores por defecto. |
+| `subsonicFestival/.env` | **Sí** (para el frontend) | Copia de `subsonicFestival/.env.example`. Tiene las URLs de los 6 microservicios (`http://127.0.0.1:8080` a `8085`). |
+
+> Los `.env` que hay dentro de cada carpeta de microservicio **no se usan con Docker**: son para arrancarlos a mano. Con Docker, la configuración de cada contenedor está en `docker-compose.yml`.
+
+### 🚀 Paso a paso
+
+Todos los comandos se ejecutan en PowerShell desde la raíz del proyecto (la carpeta que contiene `docker-compose.yml`).
+
+**1. Colocar las credenciales de Firebase.** Copia tu `firebase-claves.json` en la carpeta de Usuario (cambia la ruta de origen por la tuya):
+```bash
+Copy-Item C:\ruta\a\firebase-claves.json USUARIO_MICRO_SERVICE\firebase-claves.json
+```
+Comprueba que está (tiene que responder `True`):
+```bash
+Test-Path USUARIO_MICRO_SERVICE\firebase-claves.json
+```
+
+**2. (Opcional) Crear el `.env` de la raíz**, solo si quieres cambiar contraseñas o puertos:
+```bash
+Copy-Item .env.example .env
+```
+
+**3. Parar contenedores antiguos que usen los mismos puertos** (si no existen, dará un error que puedes ignorar):
+```bash
+docker stop eventos-mysql espacios-postgres productos-mongo
+```
+
+**4. Construir las imágenes y arrancar todo.** La primera vez tarda varios minutos (descarga las imágenes base y compila Maven y npm):
+```bash
+docker compose up -d --build
+```
+
+**5. Comprobar que todo está levantado.** Las bases de datos tienen que salir `healthy` y los microservicios `Up`:
+```bash
+docker compose ps
+```
+
+**6. Cargar los datos de prueba** (solo la primera vez y en este orden). Eventos, Espacios y Productos cargan sus datos de ejemplo solos al arrancar:
+```bash
+docker compose exec usuario python scripts/poblar_bd.py
+docker compose exec artista python scripts/poblar_bd.py
+docker compose exec utilidades python scripts/poblar_bd.py
+```
+El de Usuario tiene que ir antes de que nadie se registre desde la web: crea `cliente@subsonic.com` (id 1), `proveedor@subsonic.com` (id 2) y `admin@subsonic.com` (id 3), que son los ids que usan los datos de ejemplo de los demás microservicios. Para iniciar sesión con ellos, esas cuentas tienen que existir también en Firebase Authentication (contraseña `123456`).
+
+**7. Arrancar el frontend**, en otra terminal:
+```bash
+cd subsonicFestival
+Copy-Item .env.example .env   # solo la primera vez
+npm install                   # solo la primera vez
+npm run dev
+```
+✅ La web estará en **http://localhost:5173**
+
+### 🔎 Comprobar que responde cada microservicio
+
+| Microservicio | Prueba sin token | Documentación |
+|---|---|---|
+| Artista | http://127.0.0.1:8080/api/artistas | http://127.0.0.1:8080/api/ui |
+| Usuario | — (todo requiere token) | http://127.0.0.1:8081/docs |
+| Espacios | http://127.0.0.1:8082/api/espacios | http://127.0.0.1:8082/swagger-ui.html |
+| Eventos | http://127.0.0.1:8083/api/festivales | http://127.0.0.1:8083/swagger-ui.html |
+| Productos | http://127.0.0.1:8084/api/merchandising | — |
+| Utilidades | http://127.0.0.1:8085/api/estadisticas/festivales | http://127.0.0.1:8085/docs |
+
+> Usa `127.0.0.1` en lugar de `localhost`: en Windows, `localhost` puede ir primero por IPv6 y no llegar a los contenedores.
+
+### 🛠️ Comandos útiles
+
+| Para | Comando |
+|---|---|
+| Ver los logs de un servicio | `docker compose logs -f eventos` |
+| Parar todo (los datos se conservan) | `docker compose down` |
+| Volver a arrancar | `docker compose up -d` |
+| Reconstruir tras cambiar código | `docker compose up -d --build` |
+| Reconstruir solo un microservicio | `docker compose up -d --build utilidades` |
+| Parar y **borrar todos los datos** | `docker compose down -v` |
+
+### ❗ Problemas frecuentes
+
+* **`port is already allocated`**: otro programa o contenedor usa ese puerto. Páralo (paso 3) o cambia el puerto de la base de datos en el `.env` de la raíz (`EVENTOS_DB_PORT`, `ESPACIOS_DB_PORT`, `PRODUCTOS_DB_PORT`, `UTILIDADES_DB_PORT`).
+* **Usuario no arranca o da error con Firebase**: falta `USUARIO_MICRO_SERVICE/firebase-claves.json`. Si no existía al hacer `docker compose up`, Docker crea en su lugar una carpeta con ese nombre: bórrala, copia el archivo y vuelve a ejecutar `docker compose up -d usuario`.
+* **Eventos se reinicia sin parar con `Host '...' is not allowed to connect to this MySQL server`**: la primera inicialización de MySQL se cortó a medias. Borra solo su volumen y vuelve a levantarlo (se pierden solo los datos de Eventos, que se recargan solos):
+  ```bash
+  docker compose rm -sf eventos eventos-mysql
+  docker volume rm subsonic_eventos-mysql-datos
+  docker compose up -d eventos
+  ```
+* **Al iniciar sesión sale "Token inválido o caducado"**: suele ser el reloj de Windows desajustado. *Configuración* → *Hora e idioma* → *Fecha y hora* → *Sincronizar ahora*.
+* **La web no carga datos de algún microservicio**: comprueba con `docker compose ps` que está `Up`, mira sus logs y revisa que `subsonicFestival/.env` tiene las 6 URLs.
 
 ---
 

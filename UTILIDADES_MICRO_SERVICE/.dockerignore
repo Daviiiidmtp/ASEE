@@ -1,5 +1,9 @@
+# Lo que no hace falta para construir la imagen
 .env
-__pycache__
-.pytest_cache
-.venv
-tests
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tests/
+test-requirements.txt

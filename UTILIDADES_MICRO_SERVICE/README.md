@@ -5,7 +5,7 @@ Implementado con **FastAPI** y **MongoDB** (pymongo) a partir de `openapi.yaml`.
 
 ## Puesta en marcha (local)
 
-Requisitos: Python 3.10+ y MongoDB en `localhost:27017` (o `docker compose up mongo-utilidades`).
+Requisitos: Python 3.10+ y MongoDB en `localhost:27017`.
 
 ```bash
 pip install -r requirements.txt
@@ -19,10 +19,8 @@ Documentación interactiva: http://localhost:8085/docs
 
 ## Docker
 
-```bash
-cp .env.example .env
-docker compose up --build
-```
+Utilidades se levanta junto con el resto de microservicios y su propio MongoDB (`utilidades-mongo`)
+con el `docker-compose.yml` de la raíz del proyecto. Los pasos están en el `README.md` de la raíz.
 
 ## Configuración (.env)
 

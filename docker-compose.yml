@@ -1,4 +1,4 @@
-# Subsonic Festival: los 5 microservicios con sus bases de datos.
+# Subsonic Festival: los 6 microservicios con sus bases de datos.
 #
 #   docker compose up -d --build     construye las imágenes y arranca todo
 #   docker compose logs -f eventos   ver los logs de un servicio
@@ -8,12 +8,13 @@
 #   Para poblar:
 #   docker compose exec usuario python scripts/poblar_bd.py
 #   docker compose exec artista python scripts/poblar_bd.py
+#   docker compose exec utilidades python scripts/poblar_bd.py
 #
 # Las contraseñas y algunos ajustes se leen del archivo .env de esta carpeta
 # (copia de .env.example). Si no existe, se usan los valores por defecto de abajo.
 #
 # El frontend (subsonicFestival) se sigue arrancando con "npm run dev": los
-# microservicios quedan en los mismos puertos de siempre (8080 a 8084).
+# microservicios quedan en los mismos puertos de siempre (8080 a 8085).
 #
 # Dentro de Docker cada servicio llama a los demás por su nombre
 # (http://usuario:8081/api...), no por localhost.
@@ -66,6 +67,19 @@ services:
       - "127.0.0.1:${PRODUCTOS_DB_PORT:-27017}:27017"
     volumes:
       - productos-mongo-datos:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  utilidades-mongo:
+    image: mongo:8.0
+    ports:
+      - "${UTILIDADES_DB_PORT:-27018}:27017"
+    volumes:
+      - utilidades-mongo-datos:/data/db
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
       interval: 5s
@@ -149,9 +163,26 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  utilidades:
+    build: ./UTILIDADES_MICRO_SERVICE
+    environment:
+      MONGO_URL: mongodb://utilidades-mongo:27017
+      MONGO_DB: utilidades
+      USUARIO_URL: http://usuario:8081/api
+      EVENTOS_URL: http://eventos:8083/api
+      ARTISTAS_URL: http://artista:8080/api
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "8085:8085"
+    depends_on:
+      utilidades-mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   eventos-mysql-datos:
   espacios-postgres-datos:
   productos-mongo-datos:
   artista-datos:
   usuario-datos:
+  utilidades-mongo-datos:
