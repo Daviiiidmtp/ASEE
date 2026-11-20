@@ -621,6 +621,10 @@
     border-color: rgba(188, 8, 80, 0.5);
 }
 
+.favorito-content {
+    flex: 1;
+}
+
 .favorito-content h4 {
     margin: 0 0 4px;
     color: #ffffff;

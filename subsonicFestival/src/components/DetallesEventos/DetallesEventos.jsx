@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom'; // Para leer la URL
+import { onAuthStateChanged } from 'firebase/auth';
 import ModalCheckout from '../ModalCheckout';
 import { auth } from '../../firebase/firebaseConfig';
 import { obtenerPerfilCompleto } from '../../firebase/userRoleService';
 import { obtenerFestival, obtenerPasesFestival, comprarEntrada } from '../../services/eventoService';
+import { obtenerFavoritos, esFavorito, alternarFavorito } from '../../services/favoritoService';
 import './DetallesEventos.css';
 
 export default function DetallesEventos() {
@@ -16,7 +18,15 @@ export default function DetallesEventos() {
   const [checkoutData, setCheckoutData] = useState(null);
   const [comprando, setComprando] = useState(false);
   const [pasesDisponibles, setPasesDisponibles] = useState([]);
-  const [artistas_favoritos, setArtistasFavoritos] = useState([]);
+  // Artistas favoritos del usuario, guardados en el navegador (ver favoritoService)
+  const [favoritos, setFavoritos] = useState([]);
+
+  useEffect(() => {
+    const dejarDeEscuchar = onAuthStateChanged(auth, (usuario) => {
+      setFavoritos(obtenerFavoritos(usuario?.uid));
+    });
+    return dejarDeEscuchar;
+  }, []);
 
   useEffect(() => {
     let cancelado = false;
@@ -37,11 +47,6 @@ export default function DetallesEventos() {
         if (!cancelado) {
           setEvento(data);
           setPasesDisponibles(pases);
-          
-          // Cargar favoritos si hay usuario autenticado
-          if (auth.currentUser) {
-            await cargarFavoritos(id);
-          }
         }
       } catch (error) {
         console.error('Error al cargar el detalle del festival:', error);
@@ -63,60 +68,12 @@ export default function DetallesEventos() {
     };
   }, [id]);
 
-  const cargarFavoritos = async (idFestival) => {
-    try {
-      const token = await auth.currentUser.getIdToken();
-      const response = await fetch(`http://127.0.0.1:8000/api/artistas-favoritos/lista/${idFestival}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        setArtistasFavoritos(data.favoritos || []);
-      }
-    } catch (error) {
-      console.error('Error al cargar favoritos:', error);
-    }
-  };
-
-  const toggleFavorito = async (nombreArtista) => {
+  const toggleFavorito = (artista) => {
     if (!auth.currentUser) {
       alert('Debes iniciar sesión para guardar favoritos.');
       return;
     }
-
-    try {
-      const token = await auth.currentUser.getIdToken();
-      const esFavorito = artistas_favoritos.includes(nombreArtista);
-
-      const endpoint = esFavorito ? '/eliminar' : '/agregar';
-      const response = await fetch(`http://127.0.0.1:8000/api/artistas-favoritos${endpoint}`, {
-        method: esFavorito ? 'DELETE' : 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          nombre_artista: nombreArtista,
-          id_festival: evento.id
-        })
-      });
-
-      if (response.ok) {
-        if (esFavorito) {
-          setArtistasFavoritos(artistas_favoritos.filter(a => a !== nombreArtista));
-        } else {
-          setArtistasFavoritos([...artistas_favoritos, nombreArtista]);
-        }
-      } else {
-        alert('Error al guardar favorito');
-      }
-    } catch (error) {
-      console.error('Error al cambiar favorito:', error);
-      alert('Error al guardar favorito');
-    }
+    setFavoritos(alternarFavorito(auth.currentUser.uid, artista, evento));
   };
 
   const abrirCheckout = (tipo, precio, evt, fecha, lugar) => {
@@ -130,6 +87,14 @@ export default function DetallesEventos() {
 
   if (cargando) return <div className="detalles-error">Cargando festival...</div>;
   if (!evento) return <div className="detalles-error">Evento no encontrado en la base de datos</div>;
+
+  // Artistas del cartel sin repetir (un artista puede tocar en varios escenarios)
+  const artistasDelEvento = [];
+  (evento.horarios || []).forEach((stage) => stage.acts.forEach((act) => {
+    if (!artistasDelEvento.some((a) => a.id_artista === act.id_artista)) {
+      artistasDelEvento.push({ id_artista: act.id_artista, nombre: act.artist });
+    }
+  }));
 
   const procesarCompraFinal = async () => {
     const currentUser = auth.currentUser;
@@ -207,19 +172,22 @@ export default function DetallesEventos() {
             {/* ARTISTAS */}
             {tab === 'artistas' && (
               <div className="artistas-container-nuevo">
-                {evento.horarios && evento.horarios.length > 0 ? (
-                  [...new Set(evento.horarios.flatMap(stage => stage.acts.map(act => act.artist)))].map((artista, idx) => (
-                    <div key={idx} className="artista-badge">
-                      <span>{artista}</span>
-                      <button 
-                        className={`btn-favorito ${artistas_favoritos.includes(artista) ? 'favorito-activo' : ''}`}
-                        onClick={() => toggleFavorito(artista)}
-                        title={artistas_favoritos.includes(artista) ? 'Quitar de favoritos' : 'Agregar a favoritos'}
-                      >
-                        <i className={`fa-${artistas_favoritos.includes(artista) ? 'solid' : 'regular'} fa-heart`}></i>
-                      </button>
-                    </div>
-                  ))
+                {artistasDelEvento.length > 0 ? (
+                  artistasDelEvento.map((artista) => {
+                    const favorito = esFavorito(favoritos, artista.id_artista, evento.id);
+                    return (
+                      <div key={artista.id_artista} className="artista-badge">
+                        <span>{artista.nombre}</span>
+                        <button
+                          className={`btn-favorito ${favorito ? 'favorito-activo' : ''}`}
+                          onClick={() => toggleFavorito(artista)}
+                          title={favorito ? 'Quitar de favoritos' : 'Agregar a favoritos'}
+                        >
+                          <i className={`fa-${favorito ? 'solid' : 'regular'} fa-heart`}></i>
+                        </button>
+                      </div>
+                    );
+                  })
                 ) : (
                   <div className="sin-datos-aviso">
                     No hay artistas confirmados todavía para este evento.

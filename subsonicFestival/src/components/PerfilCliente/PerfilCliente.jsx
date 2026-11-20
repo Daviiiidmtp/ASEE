@@ -1,7 +1,7 @@
 // src/components/perfil/PerfilCliente.jsx
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { signOut } from 'firebase/auth';
+import { signOut, onAuthStateChanged } from 'firebase/auth';
 import QRCode from 'react-qr-code';
 import { auth } from '../../firebase/firebaseConfig';
 
@@ -9,6 +9,7 @@ import '../PerfilCliente/PerfilCliente.css';
 
 import { obtenerPerfilCompleto, actualizarPerfilUsuario, desactivarCuentaUsuario, eliminarCuentaUsuario } from '../../firebase/userRoleService';
 import { obtenerFestivales, obtenerMisEntradas, obtenerEntrada, solicitarCancelacion } from '../../services/eventoService';
+import { obtenerFavoritos, eliminarFavorito as quitarFavorito } from '../../services/favoritoService';
 
 export default function PerfilCliente({ datos }) {
   const [seccionActiva, setSeccionActiva] = useState('inicio');
@@ -32,8 +33,8 @@ export default function PerfilCliente({ datos }) {
     notificacionesApp: true
   });
   const [editando, setEditando] = useState(false);
+  // Los favoritos se guardan en el navegador (se añaden con el corazón de la página de cada evento)
   const [artistasFavoritos, setArtistasFavoritos] = useState([]);
-  const [cargandoFavoritos, setCargandoFavoritos] = useState(false);
 
   const [artistaActivo, setArtistaActivo] = useState(null);
 
@@ -91,65 +92,18 @@ export default function PerfilCliente({ datos }) {
     cargarEntradas();
   }, [datos?.email]);
 
-  // Cargar artistas favoritos
   useEffect(() => {
-    const cargarFavoritos = async () => {
-      if (!auth.currentUser) return;
-      
-      setCargandoFavoritos(true);
-      try {
-        const token = await auth.currentUser.getIdToken();
-        const response = await fetch('http://127.0.0.1:8000/api/artistas-favoritos/todos', {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
-        
-        if (response.ok) {
-          const data = await response.json();
-          setArtistasFavoritos(data.favoritos || []);
-        }
-      } catch (error) {
-        console.error('Error al cargar favoritos:', error);
-        setArtistasFavoritos([]);
-      } finally {
-        setCargandoFavoritos(false);
-      }
-    };
-
-    cargarFavoritos();
+    const dejarDeEscuchar = onAuthStateChanged(auth, (usuario) => {
+      setArtistasFavoritos(obtenerFavoritos(usuario?.uid));
+    });
+    return dejarDeEscuchar;
   }, []);
 
-  const eliminarFavorito = async (nombreArtista, idFestival) => {
-    if (!window.confirm(`¿Quieres eliminar a ${nombreArtista} de tus favoritos?`)) {
+  const eliminarFavorito = (favorito) => {
+    if (!window.confirm(`¿Quieres eliminar a ${favorito.nombre} de tus favoritos?`)) {
       return;
     }
-
-    try {
-      const token = await auth.currentUser.getIdToken();
-      const response = await fetch('http://127.0.0.1:8000/api/artistas-favoritos/eliminar', {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          nombre_artista: nombreArtista,
-          id_festival: idFestival
-        })
-      });
-
-      if (response.ok) {
-        setArtistasFavoritos(artistasFavoritos.filter(
-          fav => !(fav.nombre_artista === nombreArtista && fav.id_festival === idFestival)
-        ));
-      } else {
-        alert('Error al eliminar el favorito');
-      }
-    } catch (error) {
-      console.error('Error al eliminar favorito:', error);
-      alert('Error al eliminar el favorito');
-    }
+    setArtistasFavoritos(quitarFavorito(auth.currentUser?.uid, favorito.id_artista, favorito.id_festival));
   };
 
   const cancelarEntrada = async (id_entrada) => {
@@ -645,28 +599,24 @@ export default function PerfilCliente({ datos }) {
               <p>{artistasFavoritos.length > 0 ? `Tienes ${artistasFavoritos.length} artista${artistasFavoritos.length !== 1 ? 's' : ''} favorito${artistasFavoritos.length !== 1 ? 's' : ''}` : 'Cuando guardes artistas favoritos, aparecerán aquí.'}</p>
             </header>
 
-            {cargandoFavoritos ? (
+            {artistasFavoritos.length === 0 ? (
               <div className="music-player-card" style={{ minHeight: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <p style={{ opacity: 0.7, margin: 0 }}>Cargando favoritos...</p>
-              </div>
-            ) : artistasFavoritos.length === 0 ? (
-              <div className="music-player-card" style={{ minHeight: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <p style={{ opacity: 0.7, margin: 0 }}>No hay artistas favoritos guardados todavía.</p>
+                <p style={{ opacity: 0.7, margin: 0 }}>No hay artistas favoritos guardados todavía. Pulsa el corazón de un artista en la pestaña Artistas de cualquier evento.</p>
               </div>
             ) : (
               <div className="favoritos-list">
-                {artistasFavoritos.map((artista, idx) => (
-                  <div key={idx} className="favorito-item">
+                {artistasFavoritos.map((artista) => (
+                  <div key={`${artista.id_festival}-${artista.id_artista}`} className="favorito-item">
                     <div className="favorito-content">
-                      <h4>{artista.nombre_artista}</h4>
-                      <p className="favorito-festival">{artista.id_festival}</p>
+                      <h4>{artista.nombre}</h4>
+                      <p className="favorito-festival">{artista.festival}</p>
                       <p className="favorito-date-small">
                         Agregado el {new Date(artista.fecha_favorito).toLocaleDateString('es-ES')}
                       </p>
                     </div>
                     <button 
                       className="btn-eliminar-favorito"
-                      onClick={() => eliminarFavorito(artista.nombre_artista, artista.id_festival)}
+                      onClick={() => eliminarFavorito(artista)}
                       title="Eliminar de favoritos"
                     >
                       <i className="fa-solid fa-trash"></i> Quitar

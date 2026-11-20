@@ -13,6 +13,13 @@
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-000000?style=for-the-badge&logo=sqlalchemy&logoColor=white)
 ![Pydantic](https://img.shields.io/badge/Pydantic-009688?style=for-the-badge&logo=pydantic&logoColor=white)
 ![Uvicorn](https://img.shields.io/badge/Uvicorn-FF4088?style=for-the-badge&logo=uvicorn&logoColor=white)
+![Java](https://img.shields.io/badge/java_17-%23ED8B00.svg?style=for-the-badge&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
+![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=for-the-badge&logo=nestjs&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 
 > Proyecto de la asignatura Programación en Internet en el sexto semestre de *Ingeniería del Software en la Universidad de Extremadura, curso 2025 - 2026.*
 
@@ -20,7 +27,7 @@ Bienvenido al repositorio de **Subsonic Festival**, una plataforma web Full Stac
 
 **Incluye** venta de entradas, tienda de merchandising, perfiles de usuario (Cliente, Proveedor, Administrador), alquiler de espacios comerciales y gestión de artistas favoritos, con un panel de administración en tiempo real.
 
-Este proyecto consiste en una **Single Page Application (SPA)** moderna utilizando **React** y **Vite** en el frontend, y una API RESTful construida con **FastAPI** en el backend, con autenticación gestionada por **Firebase Authentication**.
+Este proyecto consiste en una **Single Page Application (SPA)** moderna utilizando **React** y **Vite** en el frontend, y un backend dividido en **6 microservicios** independientes (Artista, Usuario, Espacios, Eventos, Productos y Utilidades), cada uno con su propia API REST y su propia base de datos, con autenticación gestionada por **Firebase Authentication**.
 
 ---
 
@@ -45,56 +52,23 @@ La aplicación ha sido diseñada para soportar cuatro perfiles de usuario intera
 - **FontAwesome**: Sistema de iconografía vectorial para la interfaz.
 - **React QR Code**: Generación de códigos QR para las entradas.
 - **Firebase Authentication**: Sistema de autenticación seguro con soporte para Google Sign-In.
-- **Firebase Admin SDK**: Verificación de tokens y gestión de autenticación desde el backend.
-- **FastAPI**: Framework backend para la creación de una API RESTful eficiente y escalable.
-- **Python**: Lenguaje base del backend.
-- **SQLAlchemy**: ORM utilizado para el acceso y gestión de la base de datos.
-- **Pydantic**: Validación y serialización de datos mediante DTOs.
-- **Uvicorn**: Servidor ASGI para ejecutar la API de FastAPI.
-- **SQLite**: Base de datos ligera utilizada para el almacenamiento local del proyecto.
+- **Firebase Admin SDK**: Verificación de los tokens en el microservicio de Usuario.
+
+**Microservicios:**
+
+| Microservicio | Tecnología | Base de datos |
+|---|---|---|
+| Artista | Python, Connexion (Flask), SQLAlchemy | SQLite |
+| Usuario | Python, FastAPI, SQLAlchemy, Pydantic, Uvicorn | SQLite |
+| Espacios | Java 17, Spring Boot, Spring JDBC | PostgreSQL |
+| Eventos | Java 17, Spring Boot, Spring JDBC | MySQL |
+| Productos | TypeScript, NestJS, Mongoose | MongoDB |
+| Utilidades | Python, FastAPI, pymongo, Pydantic, Uvicorn | MongoDB |
+
+- **OpenAPI**: Cada microservicio está definido por su especificación en la carpeta `OpenApi/`.
+- **Docker y Docker Compose**: Levantan todos los microservicios y sus bases de datos con un solo comando.
 
 ---
-## 🚀 Instalación y Despliegue Local
-
-### 📌 Requisitos Previos
-
-Antes de ejecutar este proyecto, asegúrate de tener instalado en tu sistema lo siguiente:
-
-* **[Node.js](https://nodejs.org/)** (Recomendado versión LTS): Entorno de ejecución necesario para instalar paquetes y correr el servidor de desarrollo frontend. Al instalar Node.js, también se instalará automáticamente **npm** (Node Package Manager).
-* **[Python 3.10+](https://www.python.org/)**: Para el servidor backend y la base de datos.
-* **[Git](https://git-scm.com/)**: Para poder clonar el repositorio en tu equipo.
-
-### ⚠️ Nota importante para la corrección (Variables de Entorno y Firebase)
-
-Por motivos de seguridad, los archivos de credenciales de Firebase y variables de entorno **no están incluidos en este repositorio**. 
-
-Para poder ejecutar el backend y probar la autenticación, necesitas los archivos originales. 
-Junto con la entrega en el Campus Virtual, se ha adjuntado un archivo `.zip` que contiene:
-1. La documentación completa del proyecto (`L3-G1_Entrega 03.pdf`)
-2. El archivo `.env`
-3. El archivo `firebase-claves.json`
-
-**Instrucciones:**
-Por favor, coloca ambos archivos en la raíz de la carpeta `/backend` antes de ejecutar `python main.py`. Tienes los archivos `.example` en la carpeta como referencia de la estructura esperada.
-
-### Pasos
-
-#### 💻 Frontend 
-Abre una segunda terminal, asegúrate de estar en la raíz del proyecto: 
-```bash
-# Navega a la carpeta del frontend
-cd subsonicFestival
-
-# Instalar las dependencias (solo la primera vez)
-npm install
-
-# Arrancar el servidor de desarrollo
-npm run dev
-```
-✅ El Frontend estará disponible en: **http://localhost:5173**
-
----
-
 ## 🐳 Levantar todos los microservicios con Docker
 
 Con un solo comando se levantan los 6 microservicios y sus bases de datos. El frontend se sigue arrancando aparte con `npm run dev`.
@@ -102,7 +76,8 @@ Con un solo comando se levantan los 6 microservicios y sus bases de datos. El fr
 ### 📌 Requisitos
 
 * **[Docker Desktop](https://www.docker.com/products/docker-desktop/)** abierto y en marcha (en Windows, con el motor WSL 2). Incluye `docker compose`.
-* **[Node.js](https://nodejs.org/)** (versión LTS), solo para el frontend.
+* **[Node.js](https://nodejs.org/)** (versión LTS), solo para el frontend. Incluye **npm**.
+* **[Git](https://git-scm.com/)**, para clonar el repositorio.
 * No hace falta instalar Java, Maven, Python ni bases de datos: cada imagen compila y arranca su microservicio dentro de Docker.
 * Tener libres estos puertos: `8080` a `8085` (microservicios), `3306`, `5432`, `27017` y `27018` (bases de datos).
 
@@ -220,44 +195,39 @@ npm run dev
 
 ## 📂 Arquitectura del Proyecto
 
-La arquitectura del proyecto está dividida en **dos bloques independientes** (Frontend y Backend).
+El proyecto está dividido en el **frontend** y **6 microservicios** independientes. El frontend llama a cada microservicio por su URL, y los microservicios se comunican entre sí por HTTP (por ejemplo, todos validan el token con Usuario).
 
-* **El FrontEnd** sigue una estructura modular basada en componentes, con una clara separación entre vistas (pages) y componentes reutilizables.
-* **El BackEnd** está organizado siguiendo los patrones de diseño MVC, DAO, DTO y Factory para una mejor organización y escalabilidad:
+* **El FrontEnd** sigue una estructura modular basada en componentes, con una clara separación entre vistas (pages), componentes reutilizables y servicios que hacen las peticiones a cada microservicio.
+* **Cada microservicio** está organizado en capas: controladores (endpoints), servicios (lógica de negocio), repositorios o DAO (acceso a la base de datos) y DTO. Cada uno tiene su propio `README.md` con sus detalles.
 
 ```text
-SubsonicFestival_L3G1/
-├── backend/                       # BACKEND FASTAPI (PYTHON)
-│   ├── config/                    # Configuraciones generales
-│   │   ├── cors_config.py         # Configuración de políticas CORS
-│   │   └── database.py            # Conexión principal a SQLite (SQLAlchemy)
-│   ├── controller/                # Endpoints y Rutas de la API (Endpoints)                  
-│   ├── model/                     # Base de Datos y Transferencia
-│   │   ├── dao/                   # Lógica de persistencia (Consultas BD)
-│   │   ├── dto/                   # Objetos de Transferencia de Datos (Validación Pydantic)
-│   │   ├── factory/               # Factory Method para inyección de DAOs
-│   │   └── models.py              # Definición de Tablas SQLAlchemy (ORM)
-│   ├── scripts/                   # Scripts de inicialización
-│   │   └── poblar_bd.py           # Script para crear y rellenar tablas iniciales
-│   ├── main.py                    # Punto de entrada de FastAPI
-|   │   
-│   └── README.md                  # Documentación del backend
+ASEE/
+├── ARTISTA_MICRO_SERVICE/         # Artistas, canciones y horarios (Python, puerto 8080)
+├── USUARIO_MICRO_SERVICE/         # Autenticación, perfiles y roles (Python, puerto 8081)
+├── ESPACIOS_MICRO_SERVICE/        # Espacios y alquileres de proveedores (Java, puerto 8082)
+├── EVENTOS_MICRO_SERVICE/         # Festivales, pases y entradas (Java, puerto 8083)
+├── PRODUCTOS_MICRO_SERVICE/       # Productos de merchandising (NestJS, puerto 8084)
+├── UTILIDADES_MICRO_SERVICE/      # Estadísticas y soporte (Python, puerto 8085)
+├── OpenApi/                       # Especificación OpenAPI de cada microservicio
 │
 ├── subsonicFestival/              # FRONTEND REACT (JAVASCRIPT)
 │   ├── public/                    # Assets estáticos directos e imágenes
 │   ├── src/
 │   │   ├── assets/                # Imágenes y recursos del bundle (vite)
-│   │   ├── components/            # Componentes UI reutilizables (Co-location con CSS)    
-│   │   ├── data/                  # Datos estáticos temporales (mock data)
+│   │   ├── components/            # Componentes UI reutilizables (Co-location con CSS)
+│   │   ├── context/               # Estado compartido (carrito)
 │   │   ├── firebase/              # Configuración y servicios de Autenticación
 │   │   │   ├── firebaseConfig.js  # Conexión principal con Google Firebase
-│   │   │   └── userRoleService.js # Puente de peticiones FETCH al Backend
+│   │   │   └── userRoleService.js # Peticiones a Usuario y a las estadísticas de administrador
 │   │   ├── pages/                 # Vistas principales de la aplicación (Rutas)
+│   │   ├── services/              # Peticiones a cada microservicio y favoritos (localStorage)
 │   │   ├── App.jsx                # Router principal de React
 │   │   ├── main.jsx               # Punto de entrada de React
 │   │   └── main.css               # Estilos globales y paleta de colores
 │   ├── index.html                 # Esqueleto HTML principal
 │   └── package.json               # Dependencias de npm y scripts
 │
+├── docker-compose.yml             # Levanta los 6 microservicios y sus bases de datos
+├── .env.example                   # Configuración opcional de docker-compose
 └── README.md                      # Documentación del proyecto
 ```
