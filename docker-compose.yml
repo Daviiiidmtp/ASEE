@@ -178,6 +178,28 @@ services:
       utilidades-mongo:
         condition: service_healthy
     restart: unless-stopped
+  
+  api-gateway:
+    build: ./API_GATEWAY_MICRO_SERVICE
+    environment:
+      ARTISTA_URL: http://artista:8080
+      USUARIO_URL: http://usuario:8081
+      ESPACIOS_URL: http://espacios:8082
+      EVENTOS_URL: http://eventos:8083
+      PRODUCTOS_URL: http://productos:8084
+      UTILIDADES_URL: http://utilidades:8085
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - artista
+      - usuario
+      - espacios
+      - eventos
+      - productos
+      - utilidades
+    restart: unless-stopped
+
 
 volumes:
   eventos-mysql-datos:

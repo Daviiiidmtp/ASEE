@@ -27,7 +27,7 @@ Bienvenido al repositorio de **Subsonic Festival**, una plataforma web Full Stac
 
 **Incluye** venta de entradas, tienda de merchandising, perfiles de usuario (Cliente, Proveedor, Administrador), alquiler de espacios comerciales y gestión de artistas favoritos, con un panel de administración en tiempo real.
 
-Este proyecto consiste en una **Single Page Application (SPA)** moderna utilizando **React** y **Vite** en el frontend, y un backend dividido en **6 microservicios** independientes (Artista, Usuario, Espacios, Eventos, Productos y Utilidades), cada uno con su propia API REST y su propia base de datos, con autenticación gestionada por **Firebase Authentication**.
+Este proyecto consiste en una **Single Page Application (SPA)** moderna utilizando **React** y **Vite** en el frontend, y un backend dividido en **6 microservicios** independientes (Artista, Usuario, Espacios, Eventos, Productos y Utilidades), cada uno con su propia API REST y su propia base de datos, más un **API Gateway** que sirve de punto de entrada único, con autenticación gestionada por **Firebase Authentication**.
 
 ---
 
@@ -64,6 +64,7 @@ La aplicación ha sido diseñada para soportar cuatro perfiles de usuario intera
 | Eventos | Java 17, Spring Boot, Spring JDBC | MySQL |
 | Productos | TypeScript, NestJS, Mongoose | MongoDB |
 | Utilidades | Python, FastAPI, pymongo, Pydantic, Uvicorn | MongoDB |
+| API Gateway | Java 17, Spring Boot (reenvío con el `HttpClient` de Java) | — |
 
 - **OpenAPI**: Cada microservicio está definido por su especificación en la carpeta `OpenApi/`.
 - **Docker y Docker Compose**: Levantan todos los microservicios y sus bases de datos con un solo comando.
@@ -71,7 +72,7 @@ La aplicación ha sido diseñada para soportar cuatro perfiles de usuario intera
 ---
 ## 🐳 Levantar todos los microservicios con Docker
 
-Con un solo comando se levantan los 6 microservicios y sus bases de datos. El frontend se sigue arrancando aparte con `npm run dev`.
+Con un solo comando se levantan los 6 microservicios, sus bases de datos y el API Gateway. El frontend se sigue arrancando aparte con `npm run dev`.
 
 ### 📌 Requisitos
 
@@ -79,7 +80,7 @@ Con un solo comando se levantan los 6 microservicios y sus bases de datos. El fr
 * **[Node.js](https://nodejs.org/)** (versión LTS), solo para el frontend. Incluye **npm**.
 * **[Git](https://git-scm.com/)**, para clonar el repositorio.
 * No hace falta instalar Java, Maven, Python ni bases de datos: cada imagen compila y arranca su microservicio dentro de Docker.
-* Tener libres estos puertos: `8080` a `8085` (microservicios), `3306`, `5432`, `27017` y `27018` (bases de datos).
+* Tener libres estos puertos: `8000` (API Gateway), `8080` a `8085` (microservicios), `3306`, `5432`, `27017` y `27018` (bases de datos).
 
 ### 🧩 Qué se levanta
 
@@ -91,8 +92,9 @@ Con un solo comando se levantan los 6 microservicios y sus bases de datos. El fr
 | Eventos | 8083 | `EVENTOS_MICRO_SERVICE/Dockerfile` (Maven + Java 17) | MySQL 8.4 (`eventos-mysql`, puerto 3306) |
 | Productos | 8084 | `PRODUCTOS_MICRO_SERVICE/Dockerfile` (Node 22) | MongoDB 8 (`productos-mongo`, puerto 27017) |
 | Utilidades | 8085 | `UTILIDADES_MICRO_SERVICE/Dockerfile` (Python 3.12) | MongoDB 8 (`utilidades-mongo`, puerto 27018) |
+| API Gateway | 8000 | `API_GATEWAY_MICRO_SERVICE/Dockerfile` (Maven + Java 17) | — (no guarda datos) |
 
-Todo está definido en `docker-compose.yml`, en la raíz del proyecto. Dentro de Docker los microservicios se llaman entre sí por su nombre (`http://usuario:8081/api`...). Los puertos de las bases de datos son para entrar con DBeaver o Compass. Los de MySQL, PostgreSQL y el MongoDB de Productos solo se abren en tu propio ordenador (`127.0.0.1`). El MongoDB de Utilidades se abre en el `27018` para toda la red, sin usuario ni contraseña.
+Todo está definido en `docker-compose.yml`, en la raíz del proyecto. Dentro de Docker los microservicios se llaman entre sí por su nombre (`http://usuario:8081/api`...), sin pasar por el gateway. Los puertos de las bases de datos son para entrar con DBeaver o Compass. Los de MySQL, PostgreSQL y el MongoDB de Productos solo se abren en tu propio ordenador (`127.0.0.1`). El MongoDB de Utilidades se abre en el `27018` para toda la red, sin usuario ni contraseña.
 
 ### 📁 Archivos que tienes que preparar antes
 
@@ -100,7 +102,7 @@ Todo está definido en `docker-compose.yml`, en la raíz del proyecto. Dentro de
 |---|---|---|
 | `USUARIO_MICRO_SERVICE/firebase-claves.json` | **Sí** | Credenciales de la cuenta de servicio de Firebase. Copia el que viene en el `.zip` de la entrega, o descárgalo en la consola de Firebase (*Configuración del proyecto* → *Cuentas de servicio* → *Generar nueva clave privada*). La estructura es la de `firebase-claves.example.json`. No se sube a GitHub. |
 | `.env` (en la raíz) | No | Copia de `.env.example`. Solo hace falta para cambiar contraseñas de las bases de datos, puertos, los emails de administrador (`ADMIN_EMAILS`) o los orígenes del frontend (`CORS_ORIGINS`). Si no existe, se usan los valores por defecto. |
-| `subsonicFestival/.env` | **Sí** (para el frontend) | Copia de `subsonicFestival/.env.example`. Tiene las URLs de los 6 microservicios (`http://127.0.0.1:8080` a `8085`). |
+| `subsonicFestival/.env` | **Sí** (para el frontend) | Copia de `subsonicFestival/.env.example`. Tiene las URLs de los 6 microservicios (`http://127.0.0.1:8080` a `8085`). Para que el frontend pase por el API Gateway, mira el apartado siguiente al paso 7. |
 
 > Los `.env` que hay dentro de cada carpeta de microservicio **no se usan con Docker**: son para arrancarlos a mano. Con Docker, la configuración de cada contenedor está en `docker-compose.yml`.
 
@@ -154,6 +156,21 @@ npm run dev
 ```
 ✅ La web estará en **http://localhost:5173**
 
+### 🚪 Usar el API Gateway desde el frontend
+
+El API Gateway (`API_GATEWAY_MICRO_SERVICE`, puerto **8000**) es un punto de entrada único: recibe cualquier petición a `/api/...` y la reenvía al microservicio que toca según el primer segmento de la ruta (`/api/festivales/3` → Eventos). Además centraliza CORS, limita las peticiones por IP (`429` si se superan) y devuelve `503` si el microservicio está caído.
+
+Con el `.env.example` del frontend, la web llama a cada microservicio directamente y el gateway no se usa. Para que todo pase por él, pon la misma URL en las 6 variables de `subsonicFestival/.env` y reinicia `npm run dev`:
+```bash
+VITE_URL_MICRO_SERVICE_USUARIO_BASE=http://127.0.0.1:8000
+VITE_URL_MICRO_SERVICE_ARTISTA_BASE=http://127.0.0.1:8000
+VITE_URL_MICRO_SERVICE_EVENTOS_BASE=http://127.0.0.1:8000
+VITE_URL_MICRO_SERVICE_ESPACIOS_BASE=http://127.0.0.1:8000
+VITE_URL_MICRO_SERVICE_PRODUCTOS_BASE=http://127.0.0.1:8000
+VITE_URL_MICRO_SERVICE_UTILIDADES_BASE=http://127.0.0.1:8000
+```
+No hace falta cambiar nada más: el frontend ya llama a rutas `/api/...` y el gateway sabe a qué microservicio va cada una. Las rutas y su configuración están en el `README.md` de `API_GATEWAY_MICRO_SERVICE`.
+
 ### 🔎 Comprobar que responde cada microservicio
 
 | Microservicio | Prueba sin token | Documentación |
@@ -164,6 +181,7 @@ npm run dev
 | Eventos | http://127.0.0.1:8083/api/festivales | http://127.0.0.1:8083/swagger-ui.html |
 | Productos | http://127.0.0.1:8084/api/merchandising | — |
 | Utilidades | http://127.0.0.1:8085/api/estadisticas/festivales | http://127.0.0.1:8085/docs |
+| API Gateway | http://127.0.0.1:8000/health/servicios (estado de los 6) | — (la documentación se ve en cada microservicio) |
 
 > Usa `127.0.0.1` en lugar de `localhost`: en Windows, `localhost` puede ir primero por IPv6 y no llegar a los contenedores.
 
@@ -190,12 +208,13 @@ npm run dev
   ```
 * **Al iniciar sesión sale "Token inválido o caducado"**: suele ser el reloj de Windows desajustado. *Configuración* → *Hora e idioma* → *Fecha y hora* → *Sincronizar ahora*.
 * **La web no carga datos de algún microservicio**: comprueba con `docker compose ps` que está `Up`, mira sus logs y revisa que `subsonicFestival/.env` tiene las 6 URLs.
+* **El API Gateway responde `503` ("no está disponible")**: el microservicio de esa ruta está parado o todavía arrancando. Mira http://127.0.0.1:8000/health/servicios y los logs con `docker compose logs -f api-gateway`. Si responde `429`, se han hecho demasiadas peticiones seguidas: espera un segundo.
 
 ---
 
 ## 📂 Arquitectura del Proyecto
 
-El proyecto está dividido en el **frontend** y **6 microservicios** independientes. El frontend llama a cada microservicio por su URL, y los microservicios se comunican entre sí por HTTP (por ejemplo, todos validan el token con Usuario).
+El proyecto está dividido en el **frontend**, **6 microservicios** independientes y un **API Gateway**. El frontend llama a cada microservicio por su URL, o a todos a través del gateway (puerto 8000), y los microservicios se comunican entre sí por HTTP (por ejemplo, todos validan el token con Usuario).
 
 * **El FrontEnd** sigue una estructura modular basada en componentes, con una clara separación entre vistas (pages), componentes reutilizables y servicios que hacen las peticiones a cada microservicio.
 * **Cada microservicio** está organizado en capas: controladores (endpoints), servicios (lógica de negocio), repositorios o DAO (acceso a la base de datos) y DTO. Cada uno tiene su propio `README.md` con sus detalles.
@@ -208,6 +227,7 @@ ASEE/
 ├── EVENTOS_MICRO_SERVICE/         # Festivales, pases y entradas (Java, puerto 8083)
 ├── PRODUCTOS_MICRO_SERVICE/       # Productos de merchandising (NestJS, puerto 8084)
 ├── UTILIDADES_MICRO_SERVICE/      # Estadísticas y soporte (Python, puerto 8085)
+├── API_GATEWAY_MICRO_SERVICE/     # Punto de entrada único que reenvía a los 6 (Java, puerto 8000)
 ├── OpenApi/                       # Especificación OpenAPI de cada microservicio
 │
 ├── subsonicFestival/              # FRONTEND REACT (JAVASCRIPT)
@@ -227,7 +247,7 @@ ASEE/
 │   ├── index.html                 # Esqueleto HTML principal
 │   └── package.json               # Dependencias de npm y scripts
 │
-├── docker-compose.yml             # Levanta los 6 microservicios y sus bases de datos
+├── docker-compose.yml             # Levanta los 6 microservicios, el gateway y las bases de datos
 ├── .env.example                   # Configuración opcional de docker-compose
 └── README.md                      # Documentación del proyecto
 ```
