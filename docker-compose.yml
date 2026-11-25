@@ -13,8 +13,10 @@
 # Las contraseñas y algunos ajustes se leen del archivo .env de esta carpeta
 # (copia de .env.example). Si no existe, se usan los valores por defecto de abajo.
 #
-# El frontend (subsonicFestival) se sigue arrancando con "npm run dev": los
-# microservicios quedan en los mismos puertos de siempre (8080 a 8085).
+# El frontend (npm run dev) queda en http://localhost:5173 y llama solo al
+# API Gateway (http://127.0.0.1:8000), que reenvía cada petición a su microservicio.
+#
+# Todos los contenedores están en la red "subsonic-net".
 #
 # Dentro de Docker cada servicio llama a los demás por su nombre
 # (http://usuario:8081/api...), no por localhost.
@@ -43,6 +45,8 @@ services:
       timeout: 5s
       retries: 30
     restart: unless-stopped
+    networks:
+      - subsonic-net
 
   espacios-postgres:
     image: postgres:17
@@ -60,6 +64,8 @@ services:
       timeout: 5s
       retries: 30
     restart: unless-stopped
+    networks:
+      - subsonic-net
 
   productos-mongo:
     image: mongo:8.0
@@ -73,11 +79,13 @@ services:
       timeout: 5s
       retries: 30
     restart: unless-stopped
+    networks:
+      - subsonic-net
 
   utilidades-mongo:
     image: mongo:8.0
     ports:
-      - "${UTILIDADES_DB_PORT:-27018}:27017"
+      - "127.0.0.1:${UTILIDADES_DB_PORT:-27018}:27017"
     volumes:
       - utilidades-mongo-datos:/data/db
     healthcheck:
@@ -86,6 +94,8 @@ services:
       timeout: 5s
       retries: 30
     restart: unless-stopped
+    networks:
+      - subsonic-net
 
   # ------------------------------------------------------------------ microservicios
 
@@ -101,6 +111,8 @@ services:
     volumes:
       - artista-datos:/data
     restart: unless-stopped
+    networks:
+      - subsonic-net
 
   usuario:
     build: ./USUARIO_MICRO_SERVICE
@@ -116,6 +128,8 @@ services:
       # Credenciales de Firebase: tienen que existir en USUARIO_MICRO_SERVICE/firebase-claves.json
       - ./USUARIO_MICRO_SERVICE/firebase-claves.json:/app/firebase-claves.json:ro
     restart: unless-stopped
+    networks:
+      - subsonic-net
 
   espacios:
     build: ./ESPACIOS_MICRO_SERVICE
@@ -132,6 +146,8 @@ services:
       espacios-postgres:
         condition: service_healthy
     restart: unless-stopped
+    networks:
+      - subsonic-net
 
   eventos:
     build: ./EVENTOS_MICRO_SERVICE
@@ -149,6 +165,8 @@ services:
       eventos-mysql:
         condition: service_healthy
     restart: unless-stopped
+    networks:
+      - subsonic-net
 
   productos:
     build: ./PRODUCTOS_MICRO_SERVICE
@@ -162,6 +180,8 @@ services:
       productos-mongo:
         condition: service_healthy
     restart: unless-stopped
+    networks:
+      - subsonic-net
 
   utilidades:
     build: ./UTILIDADES_MICRO_SERVICE
@@ -178,6 +198,8 @@ services:
       utilidades-mongo:
         condition: service_healthy
     restart: unless-stopped
+    networks:
+      - subsonic-net
   
   api-gateway:
     build: ./API_GATEWAY_MICRO_SERVICE
@@ -199,7 +221,32 @@ services:
       - productos
       - utilidades
     restart: unless-stopped
+    networks:
+      - subsonic-net
 
+  # ------------------------------------------------------------------ frontend
+
+  frontend:
+    build: ./subsonicFestival
+    environment:
+      # El frontend (npm run dev) llama siempre al API Gateway
+      VITE_URL_MICRO_SERVICE_ARTISTA_BASE: http://127.0.0.1:8000
+      VITE_URL_MICRO_SERVICE_USUARIO_BASE: http://127.0.0.1:8000
+      VITE_URL_MICRO_SERVICE_ESPACIOS_BASE: http://127.0.0.1:8000
+      VITE_URL_MICRO_SERVICE_EVENTOS_BASE: http://127.0.0.1:8000
+      VITE_URL_MICRO_SERVICE_PRODUCTOS_BASE: http://127.0.0.1:8000
+      VITE_URL_MICRO_SERVICE_UTILIDADES_BASE: http://127.0.0.1:8000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+    networks:
+      - subsonic-net
+
+networks:
+  subsonic-net:
+    driver: bridge
 
 volumes:
   eventos-mysql-datos:
