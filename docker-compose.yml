@@ -102,7 +102,7 @@ services:
   artista:
     build: ./ARTISTA_MICRO_SERVICE
     environment:
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       USUARIO_URL: http://usuario:8081/api
       EVENTOS_URL: http://eventos:8083/api
       ESPACIOS_URL: http://espacios:8082/api
@@ -119,7 +119,7 @@ services:
     environment:
       AUTH_DEV: "0"
       ADMIN_EMAILS: ${ADMIN_EMAILS:-admin@subsonic.com}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       ESPACIOS_URL: http://espacios:8082/api
     ports:
       - "8081:8081"
@@ -139,7 +139,7 @@ services:
       ESPACIOS_DATABASE_PASSWORD: ${ESPACIOS_DB_PASSWORD:-espacios}
       USUARIO_URL: http://usuario:8081/api
       EVENTOS_URL: http://eventos:8083/api
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
     ports:
       - "8082:8082"
     depends_on:
@@ -158,7 +158,7 @@ services:
       USUARIO_URL: http://usuario:8081/api
       ARTISTAS_URL: http://artista:8080/api
       ESPACIOS_URL: http://espacios:8082/api
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
     ports:
       - "8083:8083"
     depends_on:
@@ -173,7 +173,7 @@ services:
     environment:
       PRODUCTOS_DATABASE_URL: mongodb://productos-mongo:27017/productos
       USUARIO_URL: http://usuario:8081/api
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
     ports:
       - "8084:8084"
     depends_on:
@@ -191,7 +191,7 @@ services:
       USUARIO_URL: http://usuario:8081/api
       EVENTOS_URL: http://eventos:8083/api
       ARTISTAS_URL: http://artista:8080/api
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
     ports:
       - "8085:8085"
     depends_on:
@@ -210,7 +210,7 @@ services:
       EVENTOS_URL: http://eventos:8083
       PRODUCTOS_URL: http://productos:8084
       UTILIDADES_URL: http://utilidades:8085
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
     ports:
       - "8000:8000"
     depends_on:
